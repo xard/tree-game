@@ -1,0 +1,33 @@
+// Состав колод (раздел 4 спецификации + решения Q-12, Q-20).
+
+export const DECKS = {
+  trunk: { trunk: 10 },
+  branch: { branch: 21 },
+  buff: { bird: 3, woodpecker: 2, nest: 4, flower: 4, bee: 2, bush: 2, bark: 3, grass: 3, squirrel: 2 },
+  debuff: {
+    snake: 3, cuckoo: 2, beaver: 8, beetle: 3, // бобров 8 вместо 4 — баланс Q-37, 03.12.2026
+    caterpillarGreen: 2, caterpillarBlack: 2, bear: 3, eagle: 1,
+  },
+  weather: { rain: 8, sun: 8, wind: 8, lightning: 4, wildfire: 8 }, // пожаров 8 вместо 4 — Q-37
+  leaf: { leaf: 20 },
+};
+
+// Живые существа (раздел 4 + Q-23: бобр и короед тоже живые).
+export const LIVING = new Set([
+  'bird', 'eagle', 'woodpecker', 'bee', 'snake', 'cuckoo', 'chick',
+  'caterpillarGreen', 'caterpillarBlack', 'bear', 'squirrel', 'butterfly',
+  'beaver', 'beetle',
+]);
+
+export const CATERPILLARS = new Set(['caterpillarGreen', 'caterpillarBlack']);
+
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+export const TURNS = 32;
+export const TRUNK_MAX = 10;
+export const BRANCH_LEN = 3;
+export const MAX_BRANCHES = 7;
+export const HAND_MAX = 4;
+
+export function seasonOf(turn) {
+  return SEASONS[Math.min(3, Math.floor((turn - 1) / 8))];
+}

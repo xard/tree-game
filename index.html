@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2f6b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Дерево</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <strong id="title">Дерево</strong>
+  <span id="turn"></span>
+  <span class="grow"></span>
+  <button id="btn-rules"></button>
+  <button id="btn-lang"></button>
+  <button id="btn-full"></button>
+  <button id="btn-new"></button>
+</header>
+<main>
+  <section id="field">
+    <canvas id="track"></canvas>
+    <canvas id="board"></canvas>
+  </section>
+  <section id="side">
+    <div id="status"></div>
+    <div id="effects"></div>
+    <div id="hand-row">
+      <div id="hand"></div>
+    </div>
+    <div id="actions">
+      <span id="hand-count"></span>
+      <button id="btn-discard" hidden></button>
+      <button id="btn-end" class="primary"></button>
+    </div>
+    <details id="log-box" open>
+      <summary id="log-title"></summary>
+      <div id="log"></div>
+    </details>
+    <div id="meta"><span id="seed"></span> · <span id="decks"></span></div>
+  </section>
+</main>
+<div id="banner" hidden>
+  <div><p id="banner-text"></p><button id="banner-new" class="primary"></button></div>
+</div>
+<div id="rules" hidden>
+  <div class="sheet"><button id="rules-close">×</button><div id="rules-body"></div></div>
+</div>
+<script type="module" src="src/ui/app.js"></script>
+</body>
+</html>

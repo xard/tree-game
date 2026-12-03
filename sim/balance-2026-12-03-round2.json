@@ -1,0 +1,252 @@
+[
+ {
+  "v": "как сейчас",
+  "idle": 33,
+  "idleEarly": 45,
+  "random": 55,
+  "randomEarly": 31,
+  "greedy": 58,
+  "greedyEarly": 30,
+  "games": 300
+ },
+ {
+  "v": "старт с 2 клетками",
+  "idle": 56,
+  "idleEarly": 15,
+  "random": 79,
+  "randomEarly": 6,
+  "greedy": 85,
+  "greedyEarly": 5,
+  "games": 300
+ },
+ {
+  "v": "старт с 3 клетками",
+  "idle": 63,
+  "idleEarly": 11,
+  "random": 86,
+  "randomEarly": 1,
+  "greedy": 89,
+  "greedyEarly": 1,
+  "games": 300
+ },
+ {
+  "v": "тихие 3 хода",
+  "idle": 69,
+  "idleEarly": 0,
+  "random": 89,
+  "randomEarly": 0,
+  "greedy": 94,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "тихие 5 ходов",
+  "idle": 80,
+  "idleEarly": 0,
+  "random": 98,
+  "randomEarly": 0,
+  "greedy": 99,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "рост не стопорится до 3 клеток",
+  "idle": 96,
+  "idleEarly": 0,
+  "random": 99,
+  "randomEarly": 0,
+  "greedy": 99,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "старт 2, дебафы 1-2-2-2",
+  "idle": 55,
+  "idleEarly": 15,
+  "random": 77,
+  "randomEarly": 6,
+  "greedy": 82,
+  "greedyEarly": 5,
+  "games": 300
+ },
+ {
+  "v": "старт 2, дебафы 2-2-2-2",
+  "idle": 53,
+  "idleEarly": 16,
+  "random": 65,
+  "randomEarly": 9,
+  "greedy": 74,
+  "greedyEarly": 7,
+  "games": 300
+ },
+ {
+  "v": "тихие 3, дебафы 1-2-2-2",
+  "idle": 75,
+  "idleEarly": 0,
+  "random": 87,
+  "randomEarly": 0,
+  "greedy": 93,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "тихие 3, дебафы 2-2-2-2",
+  "idle": 70,
+  "idleEarly": 0,
+  "random": 86,
+  "randomEarly": 0,
+  "greedy": 88,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "тихие 3, дебафы 2-2-3-3",
+  "idle": 71,
+  "idleEarly": 0,
+  "random": 80,
+  "randomEarly": 0,
+  "greedy": 87,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "тихие 3, дебафы 3-3-3-3",
+  "idle": 72,
+  "idleEarly": 0,
+  "random": 74,
+  "randomEarly": 0,
+  "greedy": 82,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "тихие 3",
+  "idle": 69,
+  "idleEarly": 0,
+  "random": 89,
+  "randomEarly": 0,
+  "greedy": 94,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "тихие 3 + голодные",
+  "idle": 47,
+  "idleEarly": 0,
+  "random": 89,
+  "randomEarly": 0,
+  "greedy": 91,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "тихие 3 + больше бобров и пожаров",
+  "idle": 51,
+  "idleEarly": 0,
+  "random": 85,
+  "randomEarly": 0,
+  "greedy": 87,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "тихие 3 + голодные + больше",
+  "idle": 30,
+  "idleEarly": 0,
+  "random": 78,
+  "randomEarly": 0,
+  "greedy": 81,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "голодные (без тихого начала)",
+  "idle": 12,
+  "idleEarly": 70,
+  "random": 41,
+  "randomEarly": 44,
+  "greedy": 44,
+  "greedyEarly": 41,
+  "games": 300
+ },
+ {
+  "v": "голодные + больше (без тихого начала)",
+  "idle": 6,
+  "idleEarly": 75,
+  "random": 27,
+  "randomEarly": 52,
+  "greedy": 30,
+  "greedyEarly": 50,
+  "games": 300
+ },
+ {
+  "v": "Т+Г+Б, дебафы 1-2-2-2",
+  "idle": 27,
+  "idleEarly": 0,
+  "random": 65,
+  "randomEarly": 0,
+  "greedy": 72,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "Т+Г+Б, дебафы 2-2-2-2",
+  "idle": 29,
+  "idleEarly": 0,
+  "random": 54,
+  "randomEarly": 0,
+  "greedy": 68,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "Т+Г+ещё больше (бобры 8, пожары 8)",
+  "idle": 18,
+  "idleEarly": 0,
+  "random": 61,
+  "randomEarly": 0,
+  "greedy": 72,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "Т+Г, дебафы 2-2-2-2",
+  "idle": 43,
+  "idleEarly": 0,
+  "random": 66,
+  "randomEarly": 0,
+  "greedy": 77,
+  "greedyEarly": 0,
+  "games": 300
+ },
+ {
+  "v": "Т+Г+бобры 8, пожары 8, дебафы 1-2-2-2",
+  "idle": 16,
+  "idleEarly": 0,
+  "random": 48,
+  "randomEarly": 0,
+  "greedy": 61,
+  "greedyEarly": 0,
+  "games": 500
+ },
+ {
+  "v": "Т+Г+бобры 8, пожары 8, дебафы 2-2-2-2",
+  "idle": 22,
+  "idleEarly": 0,
+  "random": 49,
+  "randomEarly": 0,
+  "greedy": 57,
+  "greedyEarly": 0,
+  "games": 500
+ },
+ {
+  "v": "Т+Г+бобры 8, пожары 8, дебафы 1-1-2-2",
+  "idle": 17,
+  "idleEarly": 0,
+  "random": 54,
+  "randomEarly": 0,
+  "greedy": 66,
+  "greedyEarly": 0,
+  "games": 500
+ }
+]

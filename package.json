@@ -1,0 +1,9 @@
+{
+  "name": "tree-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "sim": "node sim/simulate.js"
+  }
+}
