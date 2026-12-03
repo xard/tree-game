@@ -11,14 +11,26 @@ const TRUNK_COL = 3;
 
 // --- кеш спрайтов: каждый спрайт один раз рисуется в offscreen-canvas 16×16
 const cache = new Map();
-export function spriteCanvas(name) {
-  if (cache.has(name)) return cache.get(name);
+// outline — светлая обводка в 1 пиксель спрайта, чтобы существо не сливалось со стволом.
+export function spriteCanvas(name, outline = false) {
+  const key = outline ? `${name}+o` : name;
+  if (cache.has(key)) return cache.get(key);
   const rows = SPRITES[name];
   if (!rows) return null;
   const c = document.createElement('canvas');
   c.width = SIZE;
   c.height = SIZE;
   const g = c.getContext('2d');
+  const on = (x, y) => x >= 0 && y >= 0 && x < SIZE && y < SIZE && rows[y][x] !== '.';
+  if (outline) {
+    g.fillStyle = OUTLINE;
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        if (on(x, y)) continue;
+        if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) g.fillRect(x, y, 1, 1);
+      }
+    }
+  }
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {
       const ch = rows[y][x];
@@ -27,15 +39,17 @@ export function spriteCanvas(name) {
       g.fillRect(x, y, 1, 1);
     }
   }
-  cache.set(name, c);
+  cache.set(key, c);
   return c;
 }
+const OUTLINE = '#fff3c4';
 
 export const CARD_ICON = { branch: 'cardBranch', leaf: 'cardLeaf', bark: 'cardBark', trunk: 'cardTrunk' };
 const ENT_SPRITE = { nutsFallen: 'nut' };
 
+// Существа на поле рисуются с обводкой (решение 03.12.2026: бобр и медведь сливались со стволом).
 export function drawSprite(g, name, x, y, size, alpha = 1) {
-  const c = spriteCanvas(name);
+  const c = spriteCanvas(name, LIVING.has(name));
   if (!c) return;
   if (alpha !== 1) g.globalAlpha = alpha;
   g.drawImage(c, Math.round(x), Math.round(y), size, size);
@@ -83,6 +97,26 @@ export function targetRect(s, type, t, C) {
   if (!p) return null;
   if (type === 'leaf') return { x: p.x, y: p.y + (t.slot === 'leafTop' ? 0 : C / 2), w: C, h: C / 2 };
   return { x: p.x, y: p.y, w: C, h: C };
+}
+
+// Прямоугольник места по записи журнала { kind, row, side, k }.
+export function posRect(pos, C) {
+  if (!pos) return null;
+  if (pos.kind === 'trunk') return { x: TRUNK_COL * C, y: (10 - pos.row) * C, w: C, h: C };
+  if (pos.kind === 'branch') {
+    const col = TRUNK_COL + (pos.side === 'L' ? -(pos.k + 1) : pos.k + 1);
+    return { x: col * C, y: (10 - pos.row) * C, w: C, h: C };
+  }
+  if (pos.kind === 'bush') return { x: (TRUNK_COL + 1) * C, y: 10 * C, w: C, h: C };
+  if (pos.kind === 'root') return { x: TRUNK_COL * C, y: 10 * C, w: C, h: C };
+  return null;
+}
+
+function occupied(s, pos) {
+  const t = s.trunk[pos.row - 1];
+  if (pos.kind === 'trunk') return !!t;
+  if (pos.kind === 'branch') return !!(t && t[pos.side][pos.k]);
+  return true;
 }
 
 export function cellRect(s, cellId, C) {
@@ -192,6 +226,18 @@ export function drawBoard(g, s, C, ui = {}) {
     }
   }
 
+  // что пропало за прошлый ход: метки на тех местах, где оно было
+  for (const m of ui.lost || []) {
+    const r = posRect(m.pos, C);
+    if (!r) continue;
+    if (m.icon && !occupied(s, m.pos)) drawSprite(g, m.icon, r.x, r.y, C, 0.55);
+    g.strokeStyle = '#d13a22';
+    g.lineWidth = Math.max(2, C / 16);
+    g.setLineDash([C / 8, C / 10]);
+    g.strokeRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
+    g.setLineDash([]);
+  }
+
   // эффекты
   if (s.fx.fireRing) {
     drawSprite(g, 'fire', 0, 10 * C, C, 0.9);
@@ -265,7 +311,7 @@ function drawBranchEnts(g, s, b, x, y, C, small) {
 // --- шкала погоды: 2 ряда по 16 клеток
 const SEASON_BG = { spring: '#d9f0c9', summer: '#fbe9a6', autumn: '#f3c99a', winter: '#dfe7f1' };
 
-export function drawTrack(g, s, W) {
+export function drawTrack(g, s, W, sel = null) {
   const cw = Math.floor(W / 16);
   const icon = cw >= 20 ? 16 : Math.max(8, cw - 4);
   g.imageSmoothingEnabled = false;
@@ -281,6 +327,11 @@ export function drawTrack(g, s, W) {
       g.strokeStyle = '#c0392b';
       g.lineWidth = 2;
       g.strokeRect(x + 1, y + 1, cw - 3, cw - 3);
+    }
+    if (i === sel) {
+      g.strokeStyle = '#3a6ee0';
+      g.lineWidth = 2;
+      g.strokeRect(x + 2, y + 2, cw - 5, cw - 5);
     }
   }
   return cw * 2;

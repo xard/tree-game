@@ -4,7 +4,8 @@
 import { createGame, applyAction, legalTargets, canEnd } from '../engine/engine.js';
 import { HAND_MAX, seasonOf } from '../engine/cards.js';
 import * as B from '../engine/board.js';
-import { STRINGS, detectLang, eventText } from '../i18n.js';
+import { STRINGS, detectLang, fmt } from '../i18n.js';
+import { renderLogInto } from './log.js';
 import {
   COLS, ROWS, drawBoard, drawTrack, drawSprite, targetRect, cellRect, cellAt, CARD_ICON,
 } from './render.js';
@@ -147,12 +148,28 @@ function drawAll() {
     targets: currentTargets().map((x) => x.r),
     options: game.phase === 'choice' ? game.pending.options.map((id) => cellRect(game, id, C)) : [],
     flash,
-    info: info ? cellRect(game, info.cell, C) : null,
+    info: info && info.cell ? cellRect(game, info.cell, C) : null,
+    lost: recentLosses(),
   };
   drawBoard(bg, game, C, ui);
   const tg = $('track').getContext('2d');
   tg.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawTrack(tg, game, COLS * C);
+  drawTrack(tg, game, COLS * C, info && info.track != null ? info.track : null);
+}
+
+// Что дерево потеряло с конца вашего прошлого хода — показывается метками, пока вы ходите.
+const LOSS_ICON = { fire: 'fire', lightning: 'lightning' };
+function recentLosses() {
+  if (game.phase === 'over') return [];
+  const out = [];
+  for (let n = game.log.length - 1; n >= 0; n--) {
+    const e = game.log[n];
+    if (e.turn < game.turn - 1) break;
+    const fresh = e.turn === game.turn ? e.ph === 'grow' : ['creatures', 'debuff', 'weather', 'end'].includes(e.ph);
+    if (!fresh || !e.pos) continue;
+    if (e.type === 'branchCellLost' || e.type === 'trunkLost') out.push({ pos: e.pos, icon: LOSS_ICON[e.cause] || null });
+  }
+  return out;
 }
 
 function renderAll(resized = false) {
@@ -260,48 +277,7 @@ function renderHand() {
 }
 
 function renderLog() {
-  const box = $('log');
-  box.innerHTML = '';
-  // Группы по ходам: новые ходы сверху, внутри хода — тоже новые сверху, заголовок первым.
-  const groups = [];
-  let g = null;
-  let deal = [];
-  const flushDeal = () => {
-    if (deal.length && g) {
-      g.lines.push({ cls: 'deal', text: `${lang === 'ru' ? 'На руку' : 'To hand'}: ${deal.join(', ')}` });
-      deal = [];
-    }
-  };
-  for (const e of game.log.slice(-400)) {
-    if (!g || e.turn !== g.turn) {
-      flushDeal();
-      g = { turn: e.turn, lines: [] };
-      groups.push(g);
-    }
-    if (e.type === 'gain' && e.why === 'deal') {
-      deal.push(S.names[e.what]);
-      continue;
-    }
-    flushDeal();
-    const text = eventText(lang, e);
-    if (text) g.lines.push({ cls: e.type, text });
-  }
-  flushDeal();
-  let n = 0;
-  for (const grp of groups.reverse()) {
-    if (n > 150) break;
-    const head = document.createElement('div');
-    head.className = 'ev ev-turn';
-    head.textContent = `${S.turn} ${grp.turn}`;
-    box.appendChild(head);
-    for (const l of grp.lines.reverse()) {
-      const div = document.createElement('div');
-      div.className = `ev ev-${l.cls}`;
-      div.textContent = l.text;
-      box.appendChild(div);
-      n++;
-    }
-  }
+  renderLogInto($('log'), game, lang);
 }
 
 // ---------------------------------------------------------------- справка о клетке
@@ -356,8 +332,30 @@ function onBoardTap(ev) {
   drawAll();
 }
 
+// Нажатие на клетку шкалы погоды: что эта погода сделала (или что ход ещё впереди).
+function onTrackTap(ev) {
+  const rect = $('track').getBoundingClientRect();
+  const cw = Math.floor((COLS * C) / 16);
+  const col = Math.floor((ev.clientX - rect.left) / cw);
+  const row = Math.floor((ev.clientY - rect.top) / cw);
+  if (col < 0 || col > 15 || row < 0 || row > 1) return;
+  const i = row * 16 + col;
+  const n = i + 1;
+  const season = seasonOf(n);
+  const w = game.track[i];
+  const text = w
+    ? fmt(S.trackPast, { n, season: S.seasons[season], what: S.names[w], effect: S.weatherDesc[`${w}:${season}`] })
+    : fmt(S.trackFuture, { n, season: S.seasons[season] });
+  selected = null;
+  info = info && info.track === i ? null : { track: i, text };
+  renderStatus();
+  renderHand();
+  drawAll();
+}
+
 function bind() {
   $('board').addEventListener('click', onBoardTap);
+  $('track').addEventListener('click', onTrackTap);
   $('btn-end').onclick = () => act({ type: 'end' });
   $('btn-discard').onclick = () => selected && act({ type: 'discard', card: selected });
   $('btn-new').onclick = () => startGame(newSeed());

@@ -57,12 +57,16 @@ main { display: flex; flex-direction: column; align-items: center; gap: 6px; pad
 
 #log-box summary { cursor: pointer; opacity: 0.85; }
 #log { max-height: 30vh; overflow-y: auto; font-size: 12px; padding: 4px 2px; }
-.ev { padding: 1px 0; }
-.ev-turn { margin-top: 6px; font-weight: 600; color: #c9e3a5; border-top: 1px solid #3c5435; padding-top: 3px; }
-.ev-deal, .ev-play { opacity: 0.7; }
-.ev-weather { color: #9ed4ff; }
-.ev-debuff, .ev-trunkLost { color: #ffb19a; }
-.ev-gameOver { color: #fff; font-weight: 600; }
+.lt { margin-top: 8px; font-weight: 700; color: #f1f6ea; border-top: 1px solid #3c5435; padding-top: 4px; }
+.lh { margin: 4px 0 1px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #9fb596; }
+.ln { display: flex; gap: 5px; align-items: flex-start; padding: 1px 0 1px 5px; border-left: 3px solid transparent; color: #e6eee0; }
+.ln.bad { border-left-color: #e0553c; }
+.ln.good { border-left-color: #59b852; }
+.ln.sub { margin-left: 14px; }
+.ln.note { color: #b9c9b2; font-style: italic; }
+.ln .ic { display: inline-flex; gap: 1px; flex: none; min-width: 16px; }
+.ln .ic img { image-rendering: pixelated; display: block; }
+.ln .wh { color: #a7b8a0; font-size: 11px; }
 #meta { font-size: 11px; opacity: 0.55; }
 
 #banner, #rules {
@@ -82,3 +86,4 @@ main { display: flex; flex-direction: column; align-items: center; gap: 6px; pad
 body.wide main { flex-direction: row; align-items: flex-start; justify-content: center; gap: 16px; }
 body.wide #side { width: 380px; }
 body.wide #log { max-height: calc(100vh - 330px); }
+#track { cursor: pointer; }

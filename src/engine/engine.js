@@ -19,6 +19,7 @@ export function createGame(seed, opts = {}) {
     rng: hashSeed(seed),
     turn: 1,
     phase: 'player', // player | choice | over
+    ph: 'grow', // часть хода — для журнала
     result: null, // win | lose
     seq: 0,
     cardSeq: 0,
@@ -67,9 +68,21 @@ export function createGame(seed, opts = {}) {
 
 // ---------------------------------------------------------------- служебное
 
+// Запись журнала. ph — часть хода (рост, раздача, игрок, существа, дебаф, погода, конец),
+// pos — где на дереве это было в момент события (для журнала и меток на поле).
 function log(s, type, data = {}) {
   s.stats.events[type] = (s.stats.events[type] || 0) + 1;
-  if (!s.noLog) s.log.push({ type, turn: s.turn, ...data });
+  if (s.noLog) return null;
+  const e = { type, turn: s.turn, ph: s.ph, ...data };
+  if (e.cell && !e.pos) e.pos = where(s, e.cell);
+  s.log.push(e);
+  return e;
+}
+
+function where(s, cellId) {
+  const l = B.locate(s, cellId);
+  if (!l) return null;
+  return l.kind === 'branch' ? { kind: 'branch', row: l.row, side: l.side, k: l.k } : { kind: l.kind, row: l.row };
 }
 
 function bump(map, key) {
@@ -155,15 +168,17 @@ function removeEnt(s, id, dest, cause) {
 // Потеря клеток ветки с k-й наружу. Клетки ветки всегда возвращаются в колоду веток,
 // содержимое — в dest.
 function removeBranchFrom(s, i, side, k, dest, cause) {
-  const t = s.trunk[i];
-  const removed = t[side].splice(k);
-  for (const b of removed.reverse()) {
+  const br = s.trunk[i][side];
+  // снаружи внутрь; клетки вырезаются в конце, чтобы журнал успел записать, где всё было
+  for (let j = br.length - 1; j >= k; j--) {
+    const b = br[j];
     cardTo(s, b.leafTop, dest);
     cardTo(s, b.leafBottom, dest);
     for (const e of B.entsAt(s, b.id)) removeEnt(s, e.id, dest, cause);
     cardTo(s, b.card, 'deck');
-    log(s, 'branchCellLost', { cell: b.id, cause });
+    log(s, 'branchCellLost', { cell: b.id, cause, pos: { kind: 'branch', row: i + 1, side, k: j } });
   }
+  br.splice(k);
 }
 
 // Q-11: если что-то должно убрать клетку ветки, вместо неё убирается лист.
@@ -199,7 +214,7 @@ function loseTrunkCell(s, i, cause, exempt = []) {
   cardTo(s, t.bark, 'discard');
   s.trunk.splice(i, 1);
   cardTo(s, t.card, 'deck');
-  log(s, 'trunkLost', { cell: t.id, row: i + 1, cause });
+  log(s, 'trunkLost', { cell: t.id, row: i + 1, cause, pos: { kind: 'trunk', row: i + 1 } });
 }
 
 // Удар по клетке ствола с защитой (раздел 9): кора → полные ветки (сначала левая,
@@ -241,6 +256,7 @@ function finish(s, result, reason = null) {
 // ---------------------------------------------------------------- ход
 
 function startTurn(s) {
+  s.ph = 'grow';
   if (s.turn === 25) {
     // конец осени: дым и быстрая змея заканчиваются
     if (s.fx.smoke || s.fx.snakeFast) log(s, 'autumnOver');
@@ -249,7 +265,7 @@ function startTurn(s) {
   }
   // 1. Рост
   const blocked = growthBlocked(s);
-  if (blocked) log(s, 'growBlocked', { why: blocked });
+  if (blocked) log(s, 'growBlocked', { why: blocked, pests: blocked === 'pest' ? pestList(s) : undefined });
   else if (s.trunk.length < TRUNK_MAX) {
     const c = draw(s, 'trunk');
     if (c) {
@@ -260,6 +276,7 @@ function startTurn(s) {
   }
   if (s.trunk.length >= TRUNK_MAX) return finish(s, 'win', 'grown');
   // 2. Раздача: 1 ветка + 2 бафа (Q-1)
+  s.ph = 'deal';
   give(s, draw(s, 'branch'), 'deal');
   give(s, draw(s, 'buff', s.boost.buff), 'deal');
   give(s, draw(s, 'buff', s.boost.buff), 'deal');
@@ -278,9 +295,19 @@ function growthBlocked(s) {
   return null;
 }
 
+// Кто из вредителей сейчас на дереве и где — для строки журнала «ствол не вырос».
+function pestList(s) {
+  if (s.noLog) return undefined;
+  return B.ents(s)
+    .filter((e) => PESTS.has(e.type))
+    .sort((a, b) => a.seq - b.seq)
+    .map((e) => ({ what: e.type, hungry: !!e.hungry, bush: e.type === 'beaver' && !!B.bush(s), pos: where(s, e.at) }));
+}
+
 export function applyAction(state, action) {
   const s = structuredClone(state);
   if (s.phase === 'over') throw new Error('game over');
+  s.ph = 'player';
   switch (action.type) {
     case 'play': {
       if (s.phase !== 'player') throw new Error('not player phase');
@@ -339,6 +366,7 @@ function endPlayerPhase(s) {
 function resolveChoice(s, target) {
   const p = s.pending;
   s.pending = null;
+  s.ph = 'weather';
   if (p.type === 'removeBranchCell') {
     const loc = B.locate(s, target);
     log(s, 'sunPrune', { cell: target });
@@ -349,6 +377,7 @@ function resolveChoice(s, target) {
 }
 
 function finishTurn(s) {
+  s.ph = 'end';
   endOfTurn(s);
   // Решение владельца 03.12.2026 (заменяет Q-34): ствол потерял все клетки — поражение.
   if (!s.trunk.length) return finish(s, 'lose', 'noTrunk');
@@ -394,11 +423,8 @@ export function legalTargets(s, cardId) {
       }
       break;
     case 'flower': {
+      // Решение владельца 03.12.2026 (вместо Q-17): цветок — только на клетку ветки, не на куст.
       for (const b of cells) if (B.isEmptyBranchCell(s, b.id)) out.push({ cell: b.id });
-      if (B.bush(s)) {
-        const used = B.bushFlowers(s).map((f) => f.slot);
-        for (const k of [0, 1]) if (!used.includes(k)) out.push({ cell: 'bush', slot: k }); // Q-17: 2 цветка
-      }
       break;
     }
     case 'bee':
@@ -406,8 +432,8 @@ export function legalTargets(s, cardId) {
       for (const f of B.entsOfType(s, 'flower')) if (!B.occupantOf(s, f.id)) out.push({ cell: f.at, obj: f.id });
       break;
     case 'hive':
+      // Решение владельца 03.12.2026: улей — только на клетку ветки, не на куст.
       for (const b of cells) if (B.isEmptyBranchCell(s, b.id)) out.push({ cell: b.id });
-      if (B.bush(s) && !B.ents(s).some((e) => e.type === 'hive' && e.at === 'bush')) out.push({ cell: 'bush' });
       break;
     case 'bark':
       for (const t of s.trunk) if (!t.bark) out.push({ cell: t.id }); // Q-15: максимум 1
@@ -437,7 +463,7 @@ function playCard(s, cardId, target) {
   const type = s.cards[cardId].type;
   s.hand.splice(s.hand.indexOf(cardId), 1);
   bump(s.stats.played, type);
-  log(s, 'play', { what: type, card: cardId, cell: target.cell, side: target.side, slot: target.slot });
+  log(s, 'play', { what: type, card: cardId, cell: target.cell, side: target.side, slot: target.slot, obj: target.obj });
   switch (type) {
     case 'branch': {
       const t = B.trunkCell(s, target.cell);
@@ -496,6 +522,7 @@ function playCard(s, cardId, target) {
 // ---------------------------------------------------------------- фаза существ
 
 function creaturePhase(s) {
+  s.ph = 'creatures';
   // Q-36: снег (−1) и зимнее солнце (+1) складываются и гасят друг друга.
   const moves = Math.max(0, 1 + s.moveBonus);
   if (s.moveBonus) log(s, moves === 0 ? 'frozen' : 'extraMoves', { moves });
@@ -701,8 +728,7 @@ function actButterflyBee(s, e) {
   const at = f ? f.at : e.at;
   if (f) removeEnt(s, f.id, 'deck', 'hive');
   else removeEnt(s, e.id, 'deck', 'hive');
-  const bushOk = at === 'bush' && B.bush(s) && !B.ents(s).some((x) => x.type === 'hive' && x.at === 'bush');
-  if (bushOk || B.branchCell(s, at)) {
+  if (B.branchCell(s, at)) {
     addEnt(s, 'hive', at);
     log(s, 'hiveAppears', { cell: at, cause: 'butterfly' });
   }
@@ -1034,12 +1060,26 @@ function nutsFall(s, t) {
 // ---------------------------------------------------------------- фаза дебафа
 
 function debuffPhase(s) {
+  s.ph = 'debuff';
   const c = draw(s, 'debuff', s.boost.debuff);
   s.boost.debuff = null;
   if (!c) return;
   const type = s.cards[c].type;
   bump(s.stats.drawn, type);
-  log(s, 'debuff', { what: type });
+  const entry = log(s, 'debuff', { what: type });
+  placeDebuff(s, c, type);
+  // куда сел дебаф (если сел) — для журнала
+  if (entry) {
+    const e = B.ents(s).find((x) => x.card === c);
+    entry.placed = !!e;
+    if (e) {
+      entry.pos = where(s, e.at);
+      entry.hungry = !!e.hungry;
+    }
+  }
+}
+
+function placeDebuff(s, c, type) {
   const back = (why) => {
     cardTo(s, c, 'deck');
     log(s, 'debuffBack', { what: type, why });
@@ -1166,6 +1206,7 @@ function cuckooArrives(s, c, back) {
 // ---------------------------------------------------------------- фаза погоды
 
 function weatherPhase(s) {
+  s.ph = 'weather';
   let c = draw(s, 'weather');
   // тихое начало (Q-37): пожар возвращается в колоду, тянется другая погода
   for (let k = 0; c && k < 20 && s.turn <= s.cfg.calmTurns && s.cards[c].type === 'wildfire'; k++) {

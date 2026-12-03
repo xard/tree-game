@@ -211,14 +211,15 @@ test('дятел прыгает к короеду и съедает его, ду
   assert.ok(row(s, 1).bark, 'кора цела — короед не успел');
 });
 
-test('цветок на кусте: максимум 2 (Q-17)', () => {
+test('цветок и улей — только на клетку ветки, на куст нельзя (решение 03.12)', () => {
   let s = blank();
   ent(s, 'bush', 'root');
-  const ts = legalTargets(s, hand(s, 'flower')).filter((t) => t.cell === 'bush');
-  assert.equal(ts.length, 2);
-  s = applyAction(s, { type: 'play', card: s.hand[0], target: ts[0] });
-  s = play(s, 'flower', ts[1]);
-  assert.equal(legalTargets(s, hand(s, 'flower')).filter((t) => t.cell === 'bush').length, 0);
+  addBranch(s, 1, 'L', 1);
+  for (const type of ['flower', 'hive']) {
+    const ts = legalTargets(s, hand(s, type));
+    assert.ok(ts.length > 0, type);
+    assert.ok(ts.every((t) => t.cell !== 'bush' && t.cell !== 'root'), type);
+  }
 });
 
 test('пчела: 2 опыления → улей на руку, пчела в колоду (Q-13)', () => {
