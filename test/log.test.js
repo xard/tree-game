@@ -1,0 +1,83 @@
+// Журнал событий: части хода, места, сводки «кто ушёл», слияние повторов (решение 03.12.2026).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildLog } from '../src/ui/log.js';
+import { blank, addBranch, ent, nextDraw, endTurn, row, events } from './helpers.js';
+
+const lines = (s, turn, ph) =>
+  buildLog(s, 'ru', 40)
+    .find((t) => t.turn === turn)
+    .secs.filter((x) => x.ph === ph)
+    .flatMap((x) => x.lines);
+
+test('журнал: весенний гром перечисляет, кто ушёл с дерева', () => {
+  let s = blank({ turn: 4 });
+  const [b] = addBranch(s, 1, 'L', 2);
+  ent(s, 'bird', b.id);
+  ent(s, 'bee', row(s, 2).id);
+  ent(s, 'bee', row(s, 3).id);
+  nextDraw(s, 'lightning');
+  s = endTurn(s);
+  const w = lines(s, 4, 'weather').map((l) => l.text);
+  assert.ok(w.some((t) => t.startsWith('Погода: Молния, весна')), w.join('\n'));
+  assert.ok(w.includes('Гром — ушли с дерева: Птица, Пчела ×2'), w.join('\n'));
+});
+
+test('журнал: гром без существ — «никого не задело»', () => {
+  let s = blank({ turn: 4 });
+  nextDraw(s, 'lightning');
+  s = endTurn(s);
+  assert.ok(lines(s, 4, 'weather').some((l) => l.text === 'На дереве никого не задело'));
+});
+
+test('журнал: змея кусает двух бобров — одна строка «×2», место указано', () => {
+  let s = blank({ turn: 10 });
+  s.moveBonus = -1; // снег: бобры в этот ход не грызут
+  ent(s, 'beaver', row(s, 1).id);
+  ent(s, 'beaver', row(s, 1).id);
+  nextDraw(s, 'snake');
+  s = endTurn(s);
+  const bites = lines(s, 10, 'debuff').filter((l) => l.text === 'Змея укусила: Бобр');
+  assert.equal(bites.length, 1);
+  assert.equal(bites[0].n, 2);
+  assert.deepEqual(bites[0].where, ['клетка ствола 1']);
+  assert.equal(bites[0].tone, 'good');
+});
+
+test('журнал: дебаф говорит, куда сел и что будет делать', () => {
+  let s = blank({ turn: 10 });
+  const [b] = addBranch(s, 2, 'R', 1);
+  b.leafTop = 'x0';
+  nextDraw(s, 'caterpillarGreen');
+  s = endTurn(s);
+  const d = lines(s, 10, 'debuff');
+  assert.equal(d[0].text, 'Дебаф: Зелёная гусеница');
+  assert.deepEqual(d[0].where, ['правая ветка у клетки 2']);
+  assert.match(d[1].text, /Съест лист/);
+  assert.match(d[1].text, /ствол не растёт/);
+});
+
+test('журнал: «ствол не вырос» называет вредителя, его дело и место', () => {
+  let s = blank({ turn: 10 });
+  s.decks.trunk = [];
+  ent(s, 'beaver', row(s, 1).id);
+  s = endTurn(s);
+  const g = lines(s, 11, 'grow');
+  assert.equal(g[0].text, 'Ствол не вырос — мешает вредитель:');
+  assert.equal(g[1].text, 'Бобр — грызёт ствол снизу');
+  assert.deepEqual(g[1].where, ['клетка ствола 1']);
+});
+
+test('журнал: сгоревшие клетки веток записаны с местом — для меток на поле', () => {
+  let s = blank({ turn: 12 });
+  addBranch(s, 2, 'L', 2);
+  nextDraw(s, 'wildfire');
+  s = endTurn(s);
+  const lost = events(s, 'branchCellLost');
+  assert.equal(lost.length, 2);
+  assert.deepEqual(lost.map((e) => e.pos), [
+    { kind: 'branch', row: 2, side: 'L', k: 1 },
+    { kind: 'branch', row: 2, side: 'L', k: 0 },
+  ]);
+  assert.ok(lost.every((e) => e.ph === 'weather' && e.cause === 'fire'));
+});
