@@ -153,30 +153,31 @@ function addEnt(s, type, at, extra = {}) {
   return e;
 }
 
-function removeEnt(s, id, dest, cause) {
+// via — вместе с чем пропало: 'trunk' (клетка ствола), 'branch' (клетка ветки), 'bush' (куст), 'eaten' (сам куст съеден).
+function removeEnt(s, id, dest, cause, via = null) {
   const e = s.ents[id];
   if (!e) return;
-  for (const c of B.contents(s, id)) removeEnt(s, c.id, dest, cause);
+  for (const c of B.contents(s, id)) removeEnt(s, c.id, dest, cause, via);
   if (e.type === 'bush') {
-    for (const c of B.ents(s).filter((x) => x.at === 'bush')) removeEnt(s, c.id, dest, cause);
+    for (const c of B.ents(s).filter((x) => x.at === 'bush')) removeEnt(s, c.id, dest, cause, 'bush');
   }
   delete s.ents[id];
   cardTo(s, e.card, dest);
-  log(s, 'removed', { what: e.type, id, cell: e.at, dest, cause });
+  log(s, 'removed', { what: e.type, id, cell: e.at, dest, cause, via });
 }
 
 // Потеря клеток ветки с k-й наружу. Клетки ветки всегда возвращаются в колоду веток,
 // содержимое — в dest.
-function removeBranchFrom(s, i, side, k, dest, cause) {
+function removeBranchFrom(s, i, side, k, dest, cause, via = null) {
   const br = s.trunk[i][side];
   // снаружи внутрь; клетки вырезаются в конце, чтобы журнал успел записать, где всё было
   for (let j = br.length - 1; j >= k; j--) {
     const b = br[j];
     cardTo(s, b.leafTop, dest);
     cardTo(s, b.leafBottom, dest);
-    for (const e of B.entsAt(s, b.id)) removeEnt(s, e.id, dest, cause);
+    for (const e of B.entsAt(s, b.id)) removeEnt(s, e.id, dest, cause, via || 'branch');
     cardTo(s, b.card, 'deck');
-    log(s, 'branchCellLost', { cell: b.id, cause, pos: { kind: 'branch', row: i + 1, side, k: j } });
+    log(s, 'branchCellLost', { cell: b.id, cause, via, pos: { kind: 'branch', row: i + 1, side, k: j } });
   }
   br.splice(k);
 }
@@ -208,13 +209,14 @@ function loseBranch(s, i, side, dest, cause, leafProtect = true) {
 // Всё, что было на клетке и её ветках, — в отбой; сами клетки — в свои колоды (Q-4б).
 function loseTrunkCell(s, i, cause, exempt = []) {
   const t = s.trunk[i];
-  removeBranchFrom(s, i, 'L', 0, 'discard', cause);
-  removeBranchFrom(s, i, 'R', 0, 'discard', cause);
-  for (const e of B.entsAt(s, t.id)) if (!exempt.includes(e.id)) removeEnt(s, e.id, 'discard', cause);
+  // сначала сама потеря, потом — что ушло вместе с клеткой (так журнал читается по порядку)
+  log(s, 'trunkLost', { cell: t.id, row: i + 1, cause, pos: { kind: 'trunk', row: i + 1 } });
+  removeBranchFrom(s, i, 'L', 0, 'discard', cause, 'trunk');
+  removeBranchFrom(s, i, 'R', 0, 'discard', cause, 'trunk');
+  for (const e of B.entsAt(s, t.id)) if (!exempt.includes(e.id)) removeEnt(s, e.id, 'discard', cause, 'trunk');
   cardTo(s, t.bark, 'discard');
   s.trunk.splice(i, 1);
   cardTo(s, t.card, 'deck');
-  log(s, 'trunkLost', { cell: t.id, row: i + 1, cause, pos: { kind: 'trunk', row: i + 1 } });
 }
 
 // Удар по клетке ствола с защитой (раздел 9): кора → полные ветки (сначала левая,
@@ -459,6 +461,30 @@ export function legalTargets(s, cardId) {
   return out;
 }
 
+// Почему у карты сейчас нет места (для подсказки игроку). null — место есть.
+export function noTargetReason(s, cardId) {
+  if (legalTargets(s, cardId).length) return null;
+  if (s.phase !== 'player') return 'phase';
+  const type = s.cards[cardId].type;
+  const cells = B.allBranchCells(s);
+  const smokeBlocks = ['bird', 'bee', 'woodpecker', 'squirrel'];
+  if (s.fx.smoke && smokeBlocks.includes(type)) return 'smoke';
+  switch (type) {
+    case 'branch': return 'branchesFull';
+    case 'leaf': return cells.length ? 'leavesFull' : 'noBranch';
+    case 'bird': return B.eagleGuard(s) ? 'eagle' : cells.length ? 'branchesBusy' : 'noBranch';
+    case 'nest':
+    case 'flower':
+    case 'hive': return cells.length ? 'branchesBusy' : 'noBranch';
+    case 'bee': return B.entsOfType(s, 'flower').length ? 'flowersBusy' : 'noFlower';
+    case 'bark': return 'barkFull';
+    case 'bush': return 'bushExists';
+    case 'grass': return 'grassExists';
+    case 'squirrel': return s.trunk.some((t) => t.hollow) ? 'hollowsBusy' : 'noHollow';
+    default: return 'none';
+  }
+}
+
 function playCard(s, cardId, target) {
   const type = s.cards[cardId].type;
   s.hand.splice(s.hand.indexOf(cardId), 1);
@@ -508,9 +534,12 @@ function playCard(s, cardId, target) {
     case 'grass':
       addEnt(s, 'grass', 'root', { card: cardId });
       break;
-    case 'woodpecker':
-      addEnt(s, 'woodpecker', target.cell, { card: cardId, madeHollow: false });
+    case 'woodpecker': {
+      const wp = addEnt(s, 'woodpecker', target.cell, { card: cardId, madeHollow: false });
+      // Решение владельца 03.12.2026: есть короед — дятел сразу его съедает (как птица гусеницу).
+      if (B.entsOfType(s, 'beetle').length) actWoodpecker(s, wp);
       break;
+    }
     case 'squirrel':
       addEnt(s, 'squirrel', target.cell, { card: cardId, slot: 'hollow' });
       break;
@@ -811,7 +840,7 @@ function actBeaver(s, e) {
     // Есть куст — бобр ест его 2 хода, потом куст исчезает со всем, что на нём.
     bu.eaten = (bu.eaten || 0) + 1;
     log(s, 'beaverEatsBush', { n: bu.eaten });
-    if (bu.eaten >= 2) removeEnt(s, bu.id, 'deck', 'beaver');
+    if (bu.eaten >= 2) removeEnt(s, bu.id, 'deck', 'beaver', 'eaten');
     return;
   }
   if (!s.trunk.length) {
@@ -907,7 +936,7 @@ function actBear(s, e) {
     goal = s.trunk[s.trunk.length - 1].id;
     if (e.at === goal) {
       removeEnt(s, e.id, 'deck', 'leaves');
-      log(s, 'bearLeaves');
+      log(s, 'bearLeaves', { why: 'noHive' });
       return;
     }
   }
@@ -1147,8 +1176,9 @@ function hungryBite(s, e) {
   }
   if (!s.trunk.length) return removeEnt(s, e.id, 'deck', 'noTrunk');
   log(s, 'hungryBites', { what: e.type, cell: s.trunk[0].id });
-  hitTrunk(s, 0, e.type);
-  if (s.ents[e.id]) removeEnt(s, e.id, 'deck', 'fed');
+  hitTrunk(s, 0, e.type, { causeId: e.id });
+  removeEnt(s, e.id, 'deck', 'fed');
+  log(s, 'hungryDone', { what: e.type });
   return undefined;
 }
 

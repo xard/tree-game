@@ -1,13 +1,13 @@
 // Интерфейс: связывает движок, отрисовку и DOM.
 // Партия хранится как seed + список действий и при перезагрузке переигрывается (движок детерминирован).
 
-import { createGame, applyAction, legalTargets, canEnd } from '../engine/engine.js';
+import { createGame, applyAction, legalTargets, canEnd, noTargetReason } from '../engine/engine.js';
 import { HAND_MAX, seasonOf } from '../engine/cards.js';
 import * as B from '../engine/board.js';
-import { STRINGS, detectLang, fmt } from '../i18n.js';
+import { STRINGS, detectLang, fmt, countPhrase } from '../i18n.js';
 import { renderLogInto } from './log.js';
 import {
-  COLS, ROWS, drawBoard, drawTrack, drawSprite, targetRect, cellRect, cellAt, CARD_ICON,
+  COLS, ROWS, drawBoard, drawTrack, drawSprite, targetRect, cellRect, cellAt, CARD_ICON, boardH, trackGeom, waitingGroups,
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
@@ -109,10 +109,10 @@ function layout() {
   document.body.classList.toggle('wide', wide);
   let cell;
   if (wide) {
-    cell = Math.floor((vh - 130) / ROWS);
+    cell = Math.floor((vh - 130) / (ROWS + 0.5));
   } else {
     // B4: 7 колонок по ширине; если экран низкий — уменьшаем, чтобы влезла рука.
-    cell = Math.min(Math.floor((vw - 8) / COLS), Math.floor((vh - 300) / ROWS));
+    cell = Math.min(Math.floor((vw - 8) / COLS), Math.floor((vh - 290) / (ROWS + 0.5)));
   }
   const scale = Math.max(1, Math.floor(cell / 16));
   C = scale * 16;
@@ -120,15 +120,15 @@ function layout() {
   const dpr = window.devicePixelRatio || 1;
   const board = $('board');
   board.style.width = `${W}px`;
-  board.style.height = `${ROWS * C}px`;
+  board.style.height = `${boardH(C)}px`;
   board.width = Math.round(W * dpr);
-  board.height = Math.round(ROWS * C * dpr);
+  board.height = Math.round(boardH(C) * dpr);
   const track = $('track');
-  const cw = Math.floor(W / 16);
+  const th = trackGeom(W).h;
   track.style.width = `${W}px`;
-  track.style.height = `${cw * 2}px`;
+  track.style.height = `${th}px`;
   track.width = Math.round(W * dpr);
-  track.height = Math.round(cw * 2 * dpr);
+  track.height = Math.round(th * dpr);
   document.documentElement.style.setProperty('--board-w', `${W}px`);
 }
 
@@ -150,6 +150,8 @@ function drawAll() {
     flash,
     info: info && info.cell ? cellRect(game, info.cell, C) : null,
     lost: recentLosses(),
+    seasonName: cap(S.seasons[seasonOf(Math.min(game.turn, 32))]),
+    waitLabel: S.waitShort,
   };
   drawBoard(bg, game, C, ui);
   const tg = $('track').getContext('2d');
@@ -217,7 +219,8 @@ function renderStatus() {
   else if (selected) {
     const type = game.cards[selected].type;
     const has = legalTargets(game, selected).length;
-    text = `${S.names[type]}: ${S.desc[type] || ''} ${has ? '' : '— ' + S.noTarget}`;
+    const why = has ? null : S.noWhy[noTargetReason(game, selected)];
+    text = `${S.names[type]}: ${S.desc[type] || ''} ${has ? '' : `— ${S.noTarget}${why ? `: ${why}` : ''}`}`;
   } else if (game.hand.length > HAND_MAX) text = S.handOver;
   const st = $('status');
   st.textContent = text;
@@ -282,7 +285,21 @@ function renderLog() {
 
 // ---------------------------------------------------------------- справка о клетке
 
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
+
+// Полоса под деревом: кто там и что будет делать.
+function describeStrip() {
+  const parts = waitingGroups(game).map((g, i) => {
+    const job = g.hungry ? 'hungry' : g.type;
+    const doing = (g.n > 1 ? S.pestDoingMany : S.pestDoing)[job] || S.waitDoes[g.type];
+    const name = countPhrase(lang, g.type, g.n);
+    return (i ? name[0].toLowerCase() + name.slice(1) : name) + (doing ? ` — ${doing}` : '');
+  });
+  return `${S.waitLabel}: ${parts.join('; ')}`;
+}
+
 function describeCell(cellId) {
+  if (cellId === 'strip') return describeStrip();
   const parts = [];
   const N = S.names;
   if (cellId === 'root' || cellId === 'bush') {
@@ -335,10 +352,10 @@ function onBoardTap(ev) {
 // Нажатие на клетку шкалы погоды: что эта погода сделала (или что ход ещё впереди).
 function onTrackTap(ev) {
   const rect = $('track').getBoundingClientRect();
-  const cw = Math.floor((COLS * C) / 16);
-  const col = Math.floor((ev.clientX - rect.left) / cw);
-  const row = Math.floor((ev.clientY - rect.top) / cw);
-  if (col < 0 || col > 15 || row < 0 || row > 1) return;
+  const tg = trackGeom(COLS * C);
+  const col = tg.colAt(ev.clientX - rect.left);
+  const row = Math.floor((ev.clientY - rect.top) / (tg.cw + 2));
+  if (col < 0 || row < 0 || row > 1) return;
   const i = row * 16 + col;
   const n = i + 1;
   const season = seasonOf(n);

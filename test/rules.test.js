@@ -1,7 +1,7 @@
 // Тесты на правила разделов 1, 5–9 и решения раздела 11.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, applyAction, legalTargets } from '../src/engine/engine.js';
+import { createGame, applyAction, legalTargets, noTargetReason } from '../src/engine/engine.js';
 import * as B from '../src/engine/board.js';
 import { greedyBot } from '../sim/bot.js';
 import {
@@ -449,7 +449,39 @@ test('голодный короед (Q-37): без коры садится на 
   s = endTurn(s);
   assert.equal(s.trunk.length, 2);
   assert.equal(ofType(s, 'beetle').length, 0);
-  assert.equal(s.decks.sink.length, 1);
+  // короед не пропадает вместе со сгрызенной клеткой, а уходит в колоду (как и сама клетка ствола)
+  assert.equal(s.decks.sink.length, 2);
+  assert.equal(events(s, 'hungryDone').length, 1);
+});
+
+test('дятел (решение 03.12.2026): сразу съедает короеда, как только его положили', () => {
+  let s = blank({ trunk: 3, turn: 10 });
+  row(s, 2).bark = card(s, 'bark');
+  ent(s, 'beetle', row(s, 2).id);
+  s = play(s, 'woodpecker', { cell: row(s, 3).id });
+  assert.equal(ofType(s, 'beetle').length, 0);
+  assert.equal(events(s, 'woodpeckerEats').length, 1);
+  assert.notEqual(row(s, 2).bark, null, 'кора цела');
+  const [w] = ofType(s, 'woodpecker');
+  assert.equal(w.at, row(s, 2).id);
+});
+
+test('подсказка: почему карту некуда положить', () => {
+  let s = blank({ trunk: 2, turn: 20 });
+  s.fx.smoke = true;
+  const sq = hand(s, 'squirrel');
+  assert.equal(noTargetReason(s, sq), 'smoke');
+  s.fx.smoke = false;
+  assert.equal(noTargetReason(s, sq), 'noHollow');
+  row(s, 1).hollow = { nuts: 0 };
+  ent(s, 'squirrel', row(s, 1).id);
+  assert.equal(noTargetReason(s, sq), 'hollowsBusy');
+  const bee = hand(s, 'bee');
+  assert.equal(noTargetReason(s, bee), 'noFlower');
+  const [b] = addBranch(s, 1, 'L', 1);
+  const f = ent(s, 'flower', b.id);
+  ent(s, 'caterpillarBlack', b.id, { in: f.id });
+  assert.equal(noTargetReason(s, bee), 'flowersBusy');
 });
 
 test('голодный короед: кора на нижней клетке принимает укус', () => {

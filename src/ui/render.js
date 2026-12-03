@@ -7,6 +7,27 @@ import { LIVING, seasonOf } from '../engine/cards.js';
 
 export const COLS = 7;
 export const ROWS = 11;
+// Под землёй — полоса в полклетки: те, кто сидит у нижней клетки ствола, в ряд (решение 03.12.2026).
+export const stripH = (C) => C / 2;
+export const boardH = (C) => ROWS * C + stripH(C);
+export const SEASON_ICON = { spring: 'blossom', summer: 'sun', autumn: 'autumnLeaf', winter: 'snowflake' };
+
+// Кто сидит у нижней клетки ствола (и у корня): эти существа показываются в полосе под деревом.
+export function waitingEnts(s) {
+  const at = new Set(['root', 'bush']);
+  if (s.trunk[0]) at.add(s.trunk[0].id);
+  return B.ents(s).filter((e) => at.has(e.at) && LIVING.has(e.type) && !e.in && e.type !== 'squirrel');
+}
+// Одинаковые — одной иконкой с числом.
+export function waitingGroups(s) {
+  const m = new Map();
+  for (const e of waitingEnts(s)) {
+    const k = `${e.type}|${e.hungry ? 1 : 0}`;
+    if (!m.has(k)) m.set(k, { type: e.type, hungry: !!e.hungry, n: 0 });
+    m.get(k).n++;
+  }
+  return [...m.values()];
+}
 const TRUNK_COL = 3;
 
 // --- кеш спрайтов: каждый спрайт один раз рисуется в offscreen-canvas 16×16
@@ -120,6 +141,7 @@ function occupied(s, pos) {
 }
 
 export function cellRect(s, cellId, C) {
+  if (cellId === 'strip') return { x: 0, y: ROWS * C, w: COLS * C, h: stripH(C) };
   if (cellId === 'bush') return { x: (TRUNK_COL + 1) * C, y: 10 * C, w: C, h: C };
   const p = cellPos(s, cellId, C);
   return p ? { x: p.x, y: p.y, w: C, h: C } : null;
@@ -129,6 +151,7 @@ export function cellRect(s, cellId, C) {
 export function cellAt(s, px, py, C) {
   const col = Math.floor(px / C);
   const rowIdx = Math.floor(py / C);
+  if (py >= ROWS * C) return waitingEnts(s).length ? 'strip' : null;
   if (rowIdx === 10) {
     if (col === TRUNK_COL) return 'root';
     if (col >= TRUNK_COL + 1) return B.bush(s) ? 'bush' : 'root';
@@ -147,7 +170,7 @@ export function cellAt(s, px, py, C) {
 
 export function drawBoard(g, s, C, ui = {}) {
   const W = COLS * C;
-  const H = ROWS * C;
+  const H = boardH(C);
   g.imageSmoothingEnabled = false;
   const season = seasonOf(Math.min(s.turn, 32));
   const [top, bottom] = SEASON_SKY[season];
@@ -156,9 +179,26 @@ export function drawBoard(g, s, C, ui = {}) {
   grad.addColorStop(1, bottom);
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
+  // знаки сезона на небе: бледные, в стороне от ствола
+  const sIcon = SEASON_ICON[season];
+  const half = Math.max(1, Math.floor(C / SIZE / 2)) * SIZE;
+  for (const [cx, cy] of [[0, 2], [6, 1], [1, 5], [5, 4], [0, 8], [6, 7], [2, 1], [4, 8]]) {
+    drawSprite(g, sIcon, cx * C + (C - half) / 2, cy * C + (C - half) / 2, half, 0.22);
+  }
+  // название сезона в левом верхнем углу (верхний ряд никогда не занят: 10-я клетка — сразу победа)
+  if (ui.seasonName) {
+    drawSprite(g, sIcon, 4, 4, half);
+    const fs = Math.max(11, Math.floor(C / 3.2));
+    g.font = `bold ${fs}px monospace`;
+    g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(40,30,20,0.78)';
+    g.fillText(ui.seasonName, 8 + half, 4 + half / 2);
+  }
   // земля
   g.fillStyle = '#6b4a2e';
   g.fillRect(0, 10 * C, W, C);
+  g.fillStyle = '#4a3220';
+  g.fillRect(0, ROWS * C, W, stripH(C));
   g.fillStyle = '#4f9a3a';
   g.fillRect(0, 10 * C, W, Math.max(2, C / 16));
 
@@ -201,7 +241,11 @@ export function drawBoard(g, s, C, ui = {}) {
     const here = B.entsAt(s, t.id);
     const sq = here.find((e) => e.type === 'squirrel');
     if (sq) drawSprite(g, 'squirrel', x + (C - small) / 2, y + (C - small) / 2, small);
-    drawStack(g, here.filter((e) => e.type !== 'squirrel'), x, y, C, small);
+    if (i === 0) {
+      // те, кто у нижней клетки, нарисованы в полосе под деревом; здесь — только стрелка с числом
+      const n = waitingEnts(s).filter((e) => e.at === t.id).length;
+      if (n) badge(g, `↓${n}`, x, y + C - Math.max(9, Math.floor(C / 4)) - 2, C);
+    } else drawStack(g, here.filter((e) => e.type !== 'squirrel'), x, y, C, small);
   });
 
   // корень
@@ -221,8 +265,35 @@ export function drawBoard(g, s, C, ui = {}) {
       for (const c of B.contents(s, e.id)) drawSprite(g, c.type, fx + C - small, 10 * C, small);
     } else if (e.type === 'hive' && e.at === 'bush') {
       drawSprite(g, 'hive', (TRUNK_COL + 1) * C + C - small, 10 * C, small);
-    } else if (LIVING.has(e.type) && !e.in) {
-      drawSprite(g, e.type, TRUNK_COL * C, 10 * C, small);
+    }
+  }
+
+  // полоса под деревом: кто сходит, когда вы закончите ход
+  const groups = waitingGroups(s);
+  if (groups.length) {
+    const sh = stripH(C);
+    const y0 = ROWS * C;
+    const ic = Math.max(1, Math.floor(sh / SIZE)) * SIZE;
+    const fs = Math.max(9, Math.floor(sh / 2.2));
+    g.font = `bold ${fs}px monospace`;
+    g.textBaseline = 'middle';
+    let x = 4;
+    if (ui.waitLabel) {
+      g.fillStyle = '#f3e2c4';
+      g.fillText(ui.waitLabel, x, y0 + sh / 2);
+      x += g.measureText(ui.waitLabel).width + 6;
+    }
+    for (const gr of groups) {
+      if (x + ic > W) break;
+      drawSprite(g, gr.type, x, y0 + (sh - ic) / 2, ic);
+      x += ic + 1;
+      if (gr.n > 1 || gr.hungry) {
+        const t = `${gr.hungry ? '!' : ''}${gr.n > 1 ? `×${gr.n}` : ''}`;
+        g.fillStyle = gr.hungry ? '#ffb4a8' : '#f3e2c4';
+        g.fillText(t, x, y0 + sh / 2);
+        x += g.measureText(t).width;
+      }
+      x += 6;
     }
   }
 
@@ -276,14 +347,18 @@ function badge(g, text, x, y, C) {
 }
 
 // Несколько существ на клетке ствола: первое крупно, остальные мелко по углам.
+// Одинаковые существа — одной картинкой с числом.
 function drawStack(g, list, x, y, C, small) {
-  const living = list.filter((e) => LIVING.has(e.type));
-  living.forEach((e, n) => {
-    if (n === 0) drawSprite(g, e.type, x, y, C);
-    else {
-      const corners = [[C - small, 0], [0, C - small], [C - small, C - small], [0, 0]];
-      const [dx, dy] = corners[(n - 1) % 4];
-      drawSprite(g, e.type, x + dx, y + dy, small);
+  const types = new Map();
+  for (const e of list) if (LIVING.has(e.type)) types.set(e.type, (types.get(e.type) || 0) + 1);
+  [...types].forEach(([type, n], idx) => {
+    if (idx === 0) {
+      drawSprite(g, type, x, y, C);
+      if (n > 1) badge(g, `×${n}`, x, y + C - Math.max(9, Math.floor(C / 4)) - 2, C);
+    } else {
+      const corners = [[C - small, 0], [0, C - small], [0, 0]];
+      const [dx, dy] = corners[(idx - 1) % 3];
+      drawSprite(g, type, x + dx, y + dy, small);
     }
   });
 }
@@ -310,31 +385,54 @@ function drawBranchEnts(g, s, b, x, y, C, small) {
   }
 }
 
-// --- шкала погоды: 2 ряда по 16 клеток
-const SEASON_BG = { spring: '#d9f0c9', summer: '#fbe9a6', autumn: '#f3c99a', winter: '#dfe7f1' };
+// --- шкала погоды: 2 ряда по 16 клеток; ряд = два сезона по 8 ходов, между ними просвет
+const SEASON_BG = { spring: '#bfe6a6', summer: '#f7dc6f', autumn: '#eeb27a', winter: '#c9d8ec' };
+const SEASON_EDGE = { spring: '#5f9a3e', summer: '#c49a12', autumn: '#b8642a', winter: '#5d7fae' };
+
+export function trackGeom(W) {
+  const gap = Math.max(4, Math.floor(W / 48));
+  const cw = Math.floor((W - gap) / 16);
+  const colX = (col) => col * cw + (col >= 8 ? gap : 0);
+  const colAt = (px) => {
+    const c = px < 8 * cw ? Math.floor(px / cw) : px < 8 * cw + gap ? -1 : 8 + Math.floor((px - 8 * cw - gap) / cw);
+    return c >= 0 && c <= 15 ? c : -1;
+  };
+  return { cw, gap, h: cw * 2 + 4, colX, colAt };
+}
 
 export function drawTrack(g, s, W, sel = null) {
-  const cw = Math.floor(W / 16);
+  const { cw, h, colX } = trackGeom(W);
   const icon = cw >= 20 ? 16 : Math.max(8, cw - 4);
   g.imageSmoothingEnabled = false;
-  g.clearRect(0, 0, W, cw * 2);
+  g.clearRect(0, 0, W, h);
+  // рамки сезонов
+  for (let q = 0; q < 4; q++) {
+    const season = seasonOf(q * 8 + 1);
+    const x = colX((q % 2) * 8);
+    const y = Math.floor(q / 2) * (cw + 2);
+    g.fillStyle = SEASON_EDGE[season];
+    g.fillRect(x - 1, y, 8 * cw + 1, cw + 1);
+  }
   for (let i = 0; i < 32; i++) {
-    const x = (i % 16) * cw;
-    const y = Math.floor(i / 16) * cw;
-    g.fillStyle = SEASON_BG[seasonOf(i + 1)];
-    g.fillRect(x, y, cw - 1, cw - 1);
+    const col = i % 16;
+    const x = colX(col);
+    const y = Math.floor(i / 16) * (cw + 2);
+    const season = seasonOf(i + 1);
+    g.fillStyle = SEASON_BG[season];
+    g.fillRect(x, y + 1, cw - 1, cw - 1);
     const w = s.track[i];
-    if (w) drawSprite(g, w, x + (cw - icon) / 2, y + (cw - icon) / 2, icon);
+    if (w) drawSprite(g, w, x + (cw - icon) / 2, y + 1 + (cw - icon) / 2, icon);
+    else if (i + 1 > s.turn) drawSprite(g, SEASON_ICON[season], x + (cw - icon) / 2, y + 1 + (cw - icon) / 2, icon, 0.28);
     if (i + 1 === s.turn && s.phase !== 'over') {
       g.strokeStyle = '#c0392b';
       g.lineWidth = 2;
-      g.strokeRect(x + 1, y + 1, cw - 3, cw - 3);
+      g.strokeRect(x + 1, y + 2, cw - 3, cw - 3);
     }
     if (i === sel) {
       g.strokeStyle = '#3a6ee0';
       g.lineWidth = 2;
-      g.strokeRect(x + 2, y + 2, cw - 5, cw - 5);
+      g.strokeRect(x + 2, y + 3, cw - 5, cw - 5);
     }
   }
-  return cw * 2;
+  return h;
 }

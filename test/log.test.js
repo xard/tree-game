@@ -20,7 +20,7 @@ test('журнал: весенний гром перечисляет, кто у�
   s = endTurn(s);
   const w = lines(s, 4, 'weather').map((l) => l.text);
   assert.ok(w.some((t) => t.startsWith('Погода: Молния, весна')), w.join('\n'));
-  assert.ok(w.includes('Гром — ушли с дерева: Птица, Пчела ×2'), w.join('\n'));
+  assert.ok(w.includes('Гром — ушли с дерева: Птица, 2 пчелы'), w.join('\n'));
 });
 
 test('журнал: гром без существ — «никого не задело»', () => {
@@ -80,4 +80,27 @@ test('журнал: сгоревшие клетки веток записаны 
     { kind: 'branch', row: 2, side: 'L', k: 0 },
   ]);
   assert.ok(lost.every((e) => e.ph === 'weather' && e.cause === 'fire'));
+});
+
+test('журнал: бобр сгрыз клетку ствола — «вместе с клеткой ствола пропали» и причина', () => {
+  let s = blank({ turn: 10 });
+  ent(s, 'beaver', row(s, 1).id);
+  ent(s, 'beaver', row(s, 1).id);
+  ent(s, 'beaver', row(s, 1).id);
+  ent(s, 'beetle', row(s, 1).id);
+  s = endTurn(s);
+  const c = lines(s, 10, 'creatures').map((l) => l.text);
+  assert.ok(c.some((t) => /^Потеряна клетка ствола \(бобр\)/.test(t)), c.join('\n'));
+  assert.ok(c.some((t) => t.startsWith('Вместе с клеткой ствола пропали: ')), c.join('\n'));
+  assert.ok(!c.some((t) => t.includes('по вине бобра')), c.join('\n'));
+});
+
+test('журнал: три бобра на одной клетке — «3 бобра — грызут ствол снизу»', () => {
+  let s = blank({ turn: 10 });
+  s.decks.trunk = [];
+  s.moveBonus = -1;
+  for (let i = 0; i < 3; i++) ent(s, 'beaver', row(s, 1).id);
+  s = endTurn(s);
+  const g = lines(s, 11, 'grow').map((l) => l.text);
+  assert.ok(g.includes('3 бобра — грызут ствол снизу'), g.join('\n'));
 });

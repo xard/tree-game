@@ -1,7 +1,7 @@
 // Журнал событий: ходы сверху вниз от нового к старому, внутри хода — по порядку,
 // разбит на части хода. У каждой строки — иконка, место на дереве и пометка «плохо/хорошо».
 
-import { STRINGS, eventText, fmt } from '../i18n.js';
+import { STRINGS, eventText, fmt, countPhrase } from '../i18n.js';
 import { seasonOf } from '../engine/cards.js';
 import { spriteCanvas, CARD_ICON } from './render.js';
 
@@ -16,7 +16,7 @@ const ICON = {
   birdLost: 'bird', nestBuilt: 'nest', birdEats: 'bird', woodpeckerEats: 'woodpecker', pollinate: 'bee',
   hiveAppears: 'hive', snakeEatsEgg: 'snake', snakeBites: 'snake', eagleRepels: 'eagle', snakeRests: 'snake',
   beaverScared: 'beaver', beaverEatsBush: 'beaver', beaverGnaws: 'beaver', beetleEats: 'beetle', metamorph: 'butterfly',
-  butterflyPollinates: 'butterfly', bearLeaves: 'bear', bearKilled: 'snake', bearEatsHoney: 'bear', bearSweeps: 'bear',
+  butterflyPollinates: 'butterfly', bearLeaves: 'bear', hungryDone: null, bearKilled: 'snake', bearEatsHoney: 'bear', bearSweeps: 'bear',
   eagleLeaves: 'eagle', redEggLaid: 'redEgg', chickReplacesEgg: 'chick', chickTakesNest: 'chick', chickGrows: 'cuckoo',
   squirrelRepelled: 'squirrel', hollowMade: 'woodpecker', woodpeckerLeaves: 'woodpecker', nut: 'nut', nutsFall: 'nut',
   eagleTakes: 'eagle', eagleGuards: 'eagle', cuckooKicksEgg: 'cuckoo', cuckooTakesNest: 'cuckoo',
@@ -30,7 +30,7 @@ const CAUSE_ICON = {
 const GOOD = new Set([
   'grow', 'barkShield', 'leafShield', 'branchShield', 'beaverScared', 'birdEats', 'woodpeckerEats', 'eagleRepels',
   'fireOut', 'debuffBack', 'bushGrown', 'birdHatched', 'nestBuilt', 'hiveAppears', 'beeAppears', 'pollinate', 'eggLaid',
-  'metamorph', 'butterflyPollinates', 'bearLeaves', 'bearKilled', 'eagleGuards', 'nut', 'nutsFall', 'hollowMade',
+  'metamorph', 'butterflyPollinates', 'bearLeaves', 'hungryDone', 'bearKilled', 'eagleGuards', 'nut', 'nutsFall', 'hollowMade',
 ]);
 const BAD = new Set([
   'trunkLost', 'branchCellLost', 'burn', 'fireStarts', 'fireBranches', 'lightningBranch', 'barkStripped', 'hungryBites',
@@ -43,6 +43,8 @@ const MASS = new Set([
   'thunder', 'wind', 'downpour', 'fire', 'lightning', 'sun', 'bear', 'beaver', 'beetle', 'caterpillarGreen',
   'caterpillarBlack', 'nothingToEat', 'noBark', 'noTrunk', 'noFlowers', 'lost',
 ]);
+// эти причины называются сами по себе, даже если вещь ушла вместе с клеткой
+const OWN_CAUSE = new Set(['thunder', 'wind', 'downpour', 'fire', 'lightning', 'sun']);
 // погода, после которой надо сказать, если никого не задело
 const SWEEP_WEATHER = new Set(['lightning:spring', 'wind:winter']);
 const PH_HEAD = new Set(['player', 'creatures', 'debuff', 'weather', 'end']);
@@ -66,6 +68,7 @@ function tone(e) {
 
 function iconOf(e) {
   if (ICON[e.type]) return ICON[e.type];
+  if (e.type === 'hungryDone') return e.what;
   if (e.what) return CARD_ICON[e.what] || e.what;
   return null;
 }
@@ -74,6 +77,14 @@ function iconOf(e) {
 export function buildLog(game, lang, maxTurns = 12) {
   const S = STRINGS[lang];
   const N = (t) => S.names[t] || t;
+  // список «Птица, 2 пчелы»: первое слово с большой буквы, остальные — с маленькой
+  const list = (pairs) =>
+    pairs
+      .map(([w, n], i) => {
+        const t = countPhrase(lang, w, n);
+        return i === 0 ? t[0].toUpperCase() + t.slice(1) : t[0].toLowerCase() + t.slice(1);
+      })
+      .join(', ');
   const from = Math.max(1, game.turn - maxTurns + 1);
   const turns = [];
   let T = null;
@@ -98,30 +109,32 @@ export function buildLog(game, lang, maxTurns = 12) {
         if (e.why === 'deal') {
           let l = sec.lines.find((x) => x.deal);
           if (!l) {
-            push({ deal: true, names: [], text: '' });
+            push({ deal: true, names: new Map(), text: '' });
             l = sec.lines[sec.lines.length - 1];
           }
           l.icons.push(CARD_ICON[e.what] || e.what);
-          l.names.push(N(e.what));
-          l.text = `${S.phases.deal}: ${l.names.join(', ')}`;
+          l.names.set(e.what, (l.names.get(e.what) || 0) + 1);
+          l.text = `${S.phases.deal}: ${list([...l.names])}`;
           continue;
         }
         break;
       case 'removed': {
-        if (!MASS.has(e.cause)) continue;
-        let l = sec.mass.get(e.cause);
+        if (e.via === 'eaten') continue; // съеденный куст — уже есть строка «бобр грызёт куст»
+        const byVia = e.via && S.viaLine[e.via] && !OWN_CAUSE.has(e.cause);
+        if (!byVia && !MASS.has(e.cause)) continue;
+        const key = byVia ? `via:${e.via}` : e.cause;
+        let l = sec.mass.get(key);
         if (!l) {
-          push({ icons: [CAUSE_ICON[e.cause] || e.what], cause: e.cause, items: new Map(), sub: sec.ph === 'weather' });
+          const icon = byVia ? (e.via === 'bush' ? 'bush' : e.via === 'branch' ? 'branch' : 'cardTrunk') : CAUSE_ICON[e.cause] || e.what;
+          push({ icons: [icon], cause: key, items: new Map(), sub: sec.ph === 'weather' || byVia });
           l = sec.lines[sec.lines.length - 1];
-          sec.mass.set(e.cause, l);
+          sec.mass.set(key, l);
         }
         l.items.set(e.what, (l.items.get(e.what) || 0) + 1);
         const friendly = [...l.items.keys()].some((w) => !PESTS.has(w));
         const pests = [...l.items.keys()].some((w) => PESTS.has(w));
         l.tone = friendly && !pests ? 'bad' : pests && !friendly ? 'good' : '';
-        l.text = fmt(S.causeLine[e.cause], {
-          list: [...l.items].map(([w, n]) => N(w) + (n > 1 ? ` ×${n}` : '')).join(', '),
-        });
+        l.text = fmt(byVia ? S.viaLine[e.via] : S.causeLine[e.cause], { list: list([...l.items]) });
         continue;
       }
       case 'hungryArrives':
@@ -131,17 +144,17 @@ export function buildLog(game, lang, maxTurns = 12) {
           push({ icons: ['fire'], text: S.blockedFire, tone: 'bad' });
         } else {
           push({ icons: ['lock'], text: S.blockedBy, tone: 'bad' });
-          const groups = new Map(); // одинаковые вредители на одном месте — «Бобр ×4»
+          const groups = new Map(); // одинаковые вредители на одном месте — «3 бобра — грызут ствол снизу»
           for (const p of e.pests || []) {
-            const doing = p.hungry ? S.pestDoing.hungry : p.bush ? S.pestDoing.beaverBush : S.pestDoing[p.what];
+            const job = p.hungry ? 'hungry' : p.bush ? 'beaverBush' : p.what;
             const place = p.pos ? placeText(S, p.pos) : '';
-            const key = `${p.what}|${doing}|${place}`;
+            const key = `${p.what}|${job}|${place}`;
             if (groups.has(key)) groups.get(key).n++;
-            else groups.set(key, { what: p.what, doing, place, n: 1 });
+            else groups.set(key, { what: p.what, job, place, n: 1 });
           }
           for (const g of groups.values()) {
-            const name = N(g.what) + (g.n > 1 ? ` ×${g.n}` : '');
-            push({ icons: [g.what], text: `${name} — ${g.doing}`, where: g.place ? [g.place] : [], sub: true, tone: 'bad', pest: true });
+            const doing = g.n > 1 ? S.pestDoingMany[g.job] : S.pestDoing[g.job];
+            push({ icons: [g.what], text: `${list([[g.what, g.n]])} — ${doing}`, where: g.place ? [g.place] : [], sub: true, tone: 'bad', pest: true });
           }
         }
         continue;
@@ -174,7 +187,7 @@ export function buildLog(game, lang, maxTurns = 12) {
       }
     }
   }
-  // одинаковые строки подряд — одной строкой «×N»
+  // одинаковые строки подряд — одной строкой «… — 2 раза»
   for (const t of turns) {
     for (const s of t.secs) {
       const out = [];
@@ -248,7 +261,7 @@ export function renderLogInto(box, game, lang) {
         row.appendChild(ic);
         const tx = document.createElement('span');
         tx.className = 'tx';
-        tx.textContent = l.text + (l.n > 1 ? ` ×${l.n}` : '');
+        tx.textContent = l.text + (l.n > 1 ? ` — ${countPhrase(lang, 'times', l.n)}` : '');
         if (l.where.length) {
           const w = document.createElement('span');
           w.className = 'wh';
