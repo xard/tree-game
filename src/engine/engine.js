@@ -41,7 +41,7 @@ export function createGame(seed, opts = {}) {
     // первые 3 хода тихие (без дебафов и пожара); голодный дебаф грызёт ствол;
     // дебафов 1 за ход весной и 2 — с лета. Симулятор может подставить другие настройки для опытов.
     cfg: {
-      growthBlock: ['pest', 'fire'], debuffs: [1, 2, 2, 2], calmTurns: 3, hungry: true,
+      growthBlock: ['pest', 'fire'], debuffs: [2, 2, 3, 3], calmTurns: 2, hungry: true, // «вдвое сложнее» — решение 03.12.2026
       startTrunk: 0, blockMinTrunk: 0, deckExtra: null, ...(opts.cfg || {}),
     },
   };

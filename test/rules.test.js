@@ -478,8 +478,8 @@ test('голодная гусеница: если появилась еда — 
   assert.equal(c2.at, b0.id);
 });
 
-test('тихое начало (Q-37): на 1–3 ходу дебафа нет, пожар возвращается в колоду', () => {
-  let s = blank({ trunk: 2, turn: 3 });
+test('тихое начало (Q-37, с 03.12.2026 — 2 хода): на 1–2 ходу дебафа нет, пожар возвращается в колоду', () => {
+  let s = blank({ trunk: 2, turn: 2 });
   nextDraw(s, 'beaver');
   nextDraw(s, 'wildfire');
   s = endTurn(s);
@@ -487,22 +487,18 @@ test('тихое начало (Q-37): на 1–3 ходу дебафа нет, �
   assert.equal(s.fx.wildfire, false);
   assert.equal(s.decks.weather.length, 1);
   assert.equal(s.decks.debuff.length, 1);
-  s = endTurn(s); // 4-й ход — уже не тихий
+  s = endTurn(s); // 3-й ход — уже не тихий
   assert.equal(events(s, 'debuff').length, 1);
   assert.equal(s.fx.wildfire, true);
 });
 
-test('дебафы (Q-37): весной 1 за ход, с лета 2', () => {
-  let s = blank({ trunk: 5, turn: 5 });
-  nextDraw(s, 'cuckoo');
-  nextDraw(s, 'cuckoo');
-  s = endTurn(s);
-  assert.equal(events(s, 'debuff').length, 1);
-  s = blank({ trunk: 5, turn: 10 });
-  nextDraw(s, 'cuckoo');
-  nextDraw(s, 'cuckoo');
-  s = endTurn(s);
-  assert.equal(events(s, 'debuff').length, 2);
+test('дебафы (решение 03.12.2026): весной и летом 2 за ход, с осени 3', () => {
+  for (const [turn, n] of [[5, 2], [10, 2], [18, 3], [28, 3]]) {
+    const s0 = blank({ trunk: 5, turn });
+    for (let k = 0; k < 4; k++) nextDraw(s0, 'cuckoo');
+    const s = endTurn(s0);
+    assert.equal(events(s, 'debuff').length, n, `ход ${turn}`);
+  }
 });
 
 test('зелёная гусеница → бабочка → пчела → улей (Q-16)', () => {

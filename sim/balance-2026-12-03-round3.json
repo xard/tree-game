@@ -1,0 +1,209 @@
+{
+ "date": "2026-12-03",
+ "note": "«вдвое сложнее»: 400 партий на вариант, боты random и greedy; выбран A (calm2_deb2233 = c3)",
+ "variants": {
+  "calm2_deb1233": {
+   "random": {
+    "win": 32.5,
+    "avgWinTurn": 24,
+    "timeLoss": 22,
+    "lossBy5": 0
+   },
+   "greedy": {
+    "win": 42,
+    "avgWinTurn": 24.8,
+    "timeLoss": 20.3,
+    "lossBy5": 0
+   }
+  },
+  "deb1222_beaver": {
+   "random": {
+    "win": 38,
+    "avgWinTurn": 23.8,
+    "timeLoss": 23.8,
+    "lossBy5": 0
+   },
+   "greedy": {
+    "win": 46.8,
+    "avgWinTurn": 24.2,
+    "timeLoss": 23,
+    "lossBy5": 0
+   }
+  },
+  "deb1233": {
+   "random": {
+    "win": 44.8,
+    "avgWinTurn": 23.6,
+    "timeLoss": 22.8,
+    "lossBy5": 0
+   },
+   "greedy": {
+    "win": 53,
+    "avgWinTurn": 23.5,
+    "timeLoss": 24.3,
+    "lossBy5": 0
+   }
+  },
+  "deb2222": {
+   "random": {
+    "win": 40.8,
+    "avgWinTurn": 25.2,
+    "timeLoss": 21.5,
+    "lossBy5": 0
+   },
+   "greedy": {
+    "win": 49.5,
+    "avgWinTurn": 24.6,
+    "timeLoss": 24,
+    "lossBy5": 0
+   }
+  },
+  "deb2233": {
+   "random": {
+    "win": 37.3,
+    "avgWinTurn": 25,
+    "timeLoss": 23,
+    "lossBy5": 0
+   },
+   "greedy": {
+    "win": 47.5,
+    "avgWinTurn": 24.8,
+    "timeLoss": 24.8,
+    "lossBy5": 0
+   }
+  },
+  "moreBeaverBear": {
+   "random": {
+    "win": 43.3,
+    "avgWinTurn": 24.2,
+    "timeLoss": 19.5,
+    "lossBy5": 0
+   },
+   "greedy": {
+    "win": 54.5,
+    "avgWinTurn": 23.9,
+    "timeLoss": 21.8,
+    "lossBy5": 0
+   }
+  },
+  "now": {
+   "random": {
+    "win": 51,
+    "avgWinTurn": 23.9,
+    "timeLoss": 17.5,
+    "lossBy5": 0
+   },
+   "greedy": {
+    "win": 59.5,
+    "avgWinTurn": 23.8,
+    "timeLoss": 18,
+    "lossBy5": 0
+   }
+  },
+  "winterStop": {
+   "random": {
+    "win": 30,
+    "avgWinTurn": 20.6,
+    "timeLoss": 38.5,
+    "lossBy5": 0
+   },
+   "greedy": {
+    "win": 34,
+    "avgWinTurn": 20.8,
+    "timeLoss": 43.3,
+    "lossBy5": 0
+   }
+  },
+  "c1": {
+   "random": {
+    "win": 27,
+    "avgWinTurn": 23.5,
+    "timeLoss": 20.5,
+    "lossBy5": 0
+   },
+   "greedy": {
+    "win": 36,
+    "avgWinTurn": 24.5,
+    "timeLoss": 20.5,
+    "lossBy5": 0
+   }
+  },
+  "c2": {
+   "random": {
+    "win": 30,
+    "avgWinTurn": 24.5,
+    "timeLoss": 23.8,
+    "lossBy5": 0
+   },
+   "greedy": {
+    "win": 39,
+    "avgWinTurn": 24.7,
+    "timeLoss": 24.8,
+    "lossBy5": 0
+   }
+  },
+  "c3": {
+   "random": {
+    "win": 21.8,
+    "avgWinTurn": 25.1,
+    "timeLoss": 22,
+    "lossBy5": 0
+   },
+   "greedy": {
+    "win": 30,
+    "avgWinTurn": 25.9,
+    "timeLoss": 21.5,
+    "lossBy5": 0
+   }
+  },
+  "c4": {
+   "random": {
+    "win": 28.5,
+    "avgWinTurn": 25,
+    "timeLoss": 22.8,
+    "lossBy5": 0
+   },
+   "greedy": {
+    "win": 41.3,
+    "avgWinTurn": 25.2,
+    "timeLoss": 21.8,
+    "lossBy5": 0
+   }
+  },
+  "c6": {
+   "random": {
+    "win": 32,
+    "avgWinTurn": 25.8,
+    "timeLoss": 27.8,
+    "lossBy5": 0
+   },
+   "greedy": {
+    "win": 46.8,
+    "avgWinTurn": 25.6,
+    "timeLoss": 21.5,
+    "lossBy5": 0
+   }
+  },
+  "c7": {
+   "random": {
+    "win": 21.8,
+    "avgWinTurn": 25.9,
+    "timeLoss": 20.3,
+    "lossBy5": 0
+   },
+   "greedy": {
+    "win": 26.5,
+    "avgWinTurn": 26.2,
+    "timeLoss": 19.5,
+    "lossBy5": 0
+   }
+  }
+ },
+ "final_500_fresh": {
+  "idle": 13,
+  "random": 28,
+  "greedy": 31,
+  "lossByTurn3": 0,
+  "greedyTimeLoss": 23.0
+ }
+}

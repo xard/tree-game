@@ -190,7 +190,7 @@ export const STRINGS = {
 <li>На руку: 1 ветка и 2 бафа.</li>
 <li>Вы кладёте карты (нажмите карту, потом место на дереве). На руке — не больше 4 карт.</li>
 <li>Существа действуют в порядке появления.</li>
-<li>Тянется дебаф — вредитель: весной один, с лета два. Первые 3 хода тихие: дебафов и пожара нет.</li>
+<li>Тянутся дебафы — вредители: весной и летом по два, с осени по три. Первые 2 хода тихие: дебафов и пожара нет.</li>
 <li>Тянется погода; эффект зависит от сезона.</li></ol>
 <h2>Защита</h2>
 <p>Кора принимает удар вместо клетки ствола. Полные ветки (3 клетки) с обеих сторон защищают клетку от бобра и медведя: сначала теряется левая, потом правая. Лист защищает свою клетку ветки.</p>
@@ -386,7 +386,7 @@ export const STRINGS = {
 <li>You get 1 branch and 2 buffs.</li>
 <li>Play cards (tap a card, then a spot on the tree). Keep at most 4 cards in hand.</li>
 <li>Creatures act in order of arrival.</li>
-<li>Debuffs (pests) are drawn: one in spring, two from summer on. The first 3 turns are calm: no debuffs and no fire.</li>
+<li>Debuffs (pests) are drawn: two in spring and summer, three from autumn on. The first 2 turns are calm: no debuffs and no fire.</li>
 <li>A weather card is drawn; its effect depends on the season.</li></ol>
 <h2>Protection</h2>
 <p>Bark takes a hit instead of a trunk cell. Full branches (3 cells) on both sides protect a cell from beavers and bears: the left one goes first, then the right. A leaf protects its branch cell.</p>

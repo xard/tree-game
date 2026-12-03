@@ -291,7 +291,9 @@ function drawStack(g, list, x, y, C, small) {
 function drawBranchEnts(g, s, b, x, y, C, small) {
   const here = B.entsAt(s, b.id);
   const obj = here.find((e) => !e.in && ['nest', 'flower', 'hive'].includes(e.type));
-  if (obj) drawSprite(g, obj.type, x, y, C);
+  // Решение 03.12.2026: при листьях предмет рисуется меньше и по центру, чтобы были видны и лист, и предмет.
+  const os = b.leafTop || b.leafBottom ? SIZE * Math.max(1, Math.floor((C / SIZE) * (2 / 3))) : C;
+  if (obj) drawSprite(g, obj.type, x + (C - os) / 2, y + (C - os) / 2, os);
   if (obj) {
     const inside = B.contents(s, obj.id);
     const egg = inside.find((e) => e.type === 'egg' || e.type === 'redEgg');
