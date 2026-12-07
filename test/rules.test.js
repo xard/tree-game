@@ -305,15 +305,12 @@ test('белка: орех за ход при 2 листьях на ветке �
   assert.equal(ofType(s, 'bush').length, 1);
 });
 
-test('белка: без листьев у дупла орехов нет', () => {
+test('белка приносит орех каждый ход и без листьев (решение 07.12.2026)', () => {
   let s = blank();
   row(s, 2).hollow = { nuts: 0 };
-  const [b] = addBranch(s, 1, 'L', 1); // ветка у другой клетки
-  b.leafTop = card(s, 'leaf');
-  b.leafBottom = card(s, 'leaf');
   s = play(s, 'squirrel', { cell: row(s, 2).id });
   s = endTurn(s);
-  assert.equal(row(s, 2).hollow.nuts, 0);
+  assert.equal(row(s, 2).hollow.nuts, 1);
 });
 
 test('упавшие орехи прогоняют бобра и всё равно дают куст (Q-28)', () => {
@@ -758,7 +755,7 @@ test('зимняя молния снимает всю кору', () => {
   assert.ok(s.trunk.every((t) => !t.bark));
 });
 
-test('весенний пожар: жжёт со следующего хода (решение 03.12), по клетке за ход, кора защищает, дождь тушит', () => {
+test('весенний пожар: жжёт со следующего хода, по клетке за ход, кора защищает, гаснет сам после 2 ходов (07.12.2026)', () => {
   let s = blank({ turn: 4 });
   row(s, 1).bark = card(s, 'bark');
   nextDraw(s, 'wildfire');
@@ -771,12 +768,21 @@ test('весенний пожар: жжёт со следующего хода (
   assert.equal(s.trunk.length, 3);
   s = endTurn(s);
   assert.equal(s.trunk.length, 2);
+  s = endTurn(s); // третий ход — догорел сам
+  assert.equal(s.trunk.length, 2);
+  assert.equal(s.fx.wildfire, false);
+});
+
+test('весенний пожар: дождь тушит раньше', () => {
+  let s = blank({ turn: 4 });
+  nextDraw(s, 'wildfire');
+  s = endTurn(s);
   nextDraw(s, 'rain');
   s = endTurn(s);
-  assert.equal(s.trunk.length, 1);
+  assert.equal(s.trunk.length, 2); // один раз сжёг
   assert.equal(s.fx.wildfire, false);
   s = endTurn(s);
-  assert.equal(s.trunk.length, 1);
+  assert.equal(s.trunk.length, 2);
 });
 
 test('весенний пожар не сжигает единственную клетку в ход прихода', () => {

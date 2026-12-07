@@ -12,11 +12,21 @@ export const stripH = (C) => C / 2;
 export const boardH = (C) => ROWS * C + stripH(C);
 export const SEASON_ICON = { spring: 'blossom', summer: 'sun', autumn: 'autumnLeaf', winter: 'snowflake' };
 
-// Кто сидит у нижней клетки ствола (и у корня): эти существа показываются в полосе под деревом.
+// Полоса под деревом — только вредители у нижней клетки ствола (и у корня): то, что ждёт игрока
+// (решение владельца 07.12.2026). Помощники рисуются на самой клетке. Бобр, пока есть куст, — у куста.
+export const WAIT_TYPES = new Set(['snake', 'beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack', 'bear']);
 export function waitingEnts(s) {
   const at = new Set(['root', 'bush']);
   if (s.trunk[0]) at.add(s.trunk[0].id);
-  return B.ents(s).filter((e) => at.has(e.at) && LIVING.has(e.type) && !e.in && e.type !== 'squirrel');
+  const bush = !!B.bush(s);
+  return B.ents(s).filter((e) => at.has(e.at) && WAIT_TYPES.has(e.type) && !e.in && !(bush && e.type === 'beaver'));
+}
+// Бобры, которые едят куст (рисуются у куста).
+export function bushBeavers(s) {
+  if (!B.bush(s)) return [];
+  const at = new Set(['root', 'bush']);
+  if (s.trunk[0]) at.add(s.trunk[0].id);
+  return B.ents(s).filter((e) => e.type === 'beaver' && at.has(e.at));
 }
 // Одинаковые — одной иконкой с числом.
 export function waitingGroups(s) {
@@ -36,7 +46,7 @@ const cache = new Map();
 export function spriteCanvas(name, outline = false) {
   const key = outline ? `${name}+o` : name;
   if (cache.has(key)) return cache.get(key);
-  const rows = SPRITES[name];
+  const rows = SPRITES[name] || derived(name);
   if (!rows) return null;
   const c = document.createElement('canvas');
   c.width = SIZE;
@@ -64,6 +74,34 @@ export function spriteCanvas(name, outline = false) {
   return c;
 }
 const OUTLINE = '#fff3c4';
+
+// Надкушенный куст: из спрайта куста вырезан укус сверху справа.
+function derived(name) {
+  if (name !== 'bushBitten' || !SPRITES.bush) return null;
+  const bite = (x, y) => (x - 14.5) ** 2 + (y - 7) ** 2 < 10 || (x - 10.5) ** 2 + (y - 5) ** 2 < 4.5;
+  return SPRITES.bush.map((row, y) => [...row].map((ch, x) => (bite(x, y) ? '.' : ch)).join(''));
+}
+
+// Огонь: с ui.time (мс) — мерцает и пускает искры, без него — неподвижный.
+export function drawFire(g, x, y, C, time, alpha = 0.85) {
+  if (time == null) {
+    drawSprite(g, 'fire', x, y, C, alpha);
+    return;
+  }
+  const f = Math.sin(time / 80) * 0.5 + Math.sin(time / 47) * 0.5;
+  drawSprite(g, 'fire', x, y - f * C * 0.05, C, alpha * (0.85 + 0.15 * f));
+  const half = spriteSize(g, C / 2);
+  const side = Math.floor(time / 160) % 2;
+  drawSprite(g, 'fire', x + (side ? C - half * 0.9 : -half * 0.1), y + C * 0.3 - Math.abs(f) * C * 0.08, half, alpha * 0.8);
+  g.fillStyle = '#ffb52e';
+  for (let k = 0; k < 4; k++) {
+    const ph = (time / 700 + k / 4) % 1;
+    g.globalAlpha = (1 - ph) * alpha;
+    const px = x + C * (0.2 + 0.6 * (((k * 37) % 10) / 10)) + Math.sin(time / 120 + k) * C * 0.06;
+    g.fillRect(px, y + C * 0.55 - ph * C * 1.1, Math.max(2, C / 14), Math.max(2, C / 14));
+  }
+  g.globalAlpha = 1;
+}
 
 export const CARD_ICON = { branch: 'cardBranch', leaf: 'cardLeaf', bark: 'cardBark', trunk: 'cardTrunk' };
 
@@ -245,7 +283,7 @@ export function drawBoard(g, s, C, ui = {}) {
       for (let n = 0; n < t.hollow.nuts; n++) drawSprite(g, 'nut', x + n * (small / 2), y + C - small, small);
     }
     // пожар — под существами, чтобы не закрывать тех, кто сидит на нижней клетке
-    if (i === 0 && s.fx.wildfire) drawSprite(g, 'fire', x, y, C, 0.85);
+    if (i === 0 && s.fx.wildfire && !ui.noFire) drawFire(g, x, y, C, ui.time);
     if (i === 0) {
       // те, кто у нижней клетки, нарисованы в полосе под деревом; здесь — только стрелка с числом
       const n = waitingEnts(s).filter((e) => e.at === t.id && !(hide && hide.has(e.id))).length;
@@ -278,14 +316,16 @@ export function drawBoard(g, s, C, ui = {}) {
   }
 
   // эффекты
-  if (s.fx.fireRing) {
-    drawSprite(g, 'fire', 0, 10 * C, C, 0.9);
-    drawSprite(g, 'fire', (COLS - 1) * C, 10 * C, C, 0.9);
+  if (s.fx.fireRing && !ui.noFire) {
+    drawFire(g, 0, 10 * C, C, ui.time, 0.9);
+    drawFire(g, (COLS - 1) * C, 10 * C, C, ui.time == null ? null : ui.time + 333, 0.9);
   }
   if (s.fx.smoke) {
+    const tt = ui.time || 0;
     for (let r = 0; r < 10; r += 2) {
-      drawSprite(g, 'smoke', (r % 4 === 0 ? 1 : 5) * C, r * C, C, 0.45);
-      drawSprite(g, 'smoke', TRUNK_COL * C, (r + 1) * C, C, 0.3);
+      const dx = Math.sin(tt / 1400 + r) * C * 0.35;
+      drawSprite(g, 'smoke', (r % 4 === 0 ? 1 : 5) * C + dx, r * C - ((tt / 60) % C) * 0.3, C, 0.45);
+      drawSprite(g, 'smoke', TRUNK_COL * C - dx, (r + 1) * C, C, 0.3);
     }
   }
 
@@ -321,12 +361,12 @@ export function entPlacements(g, s, C, waitLabel) {
   const items = [];
   const put = (e, x, y, size, extra = {}) => items.push({ id: e.id, type: e.type, sprite: e.type, x, y, size, ...extra });
   // ствол: белка в дупле по центру, остальные — стопкой (кроме нижней клетки)
+  const away = new Set([...waitingEnts(s), ...bushBeavers(s)].map((e) => e.id));
   s.trunk.forEach((t, i) => {
     const x = TRUNK_COL * C;
     const y = (9 - i) * C;
-    const here = B.entsAt(s, t.id);
+    const here = B.entsAt(s, t.id).filter((e) => !away.has(e.id));
     for (const e of here) if (e.type === 'squirrel') put(e, x + (C - small) / 2, y + (C - small) / 2, small);
-    if (i === 0) return;
     const types = [];
     for (const e of here) if (LIVING.has(e.type) && e.type !== 'squirrel' && !e.in && !types.includes(e.type)) types.push(e.type);
     for (const e of here) {
@@ -341,19 +381,18 @@ export function entPlacements(g, s, C, waitLabel) {
     }
     for (const side of ['L', 'R']) t[side].forEach((b, k) => branchPlacements(g, s, b, (TRUNK_COL + (side === 'L' ? -(k + 1) : k + 1)) * C, y, C, small, put));
   });
-  if (s.trunk[0]) {
-    const t = s.trunk[0];
-    for (const side of ['L', 'R']) t[side].forEach((b, k) => branchPlacements(g, s, b, (TRUNK_COL + (side === 'L' ? -(k + 1) : k + 1)) * C, 9 * C, C, small, put));
-  }
   // корень
   for (const e of B.ents(s)) {
     if (e.at !== 'root' && e.at !== 'bush') continue;
     if (e.type === 'grass') put(e, 1 * C, 10 * C, C);
     else if (e.type === 'nutsFallen') put(e, 2 * C, 10 * C + C - small, small, { sprite: 'nut', twin: small / 2 });
-    else if (e.type === 'bush') put(e, (TRUNK_COL + 1) * C, 10 * C, C, { badge: e.eaten ? `${e.eaten}/2` : null });
+    else if (e.type === 'bush') put(e, (TRUNK_COL + 1) * C, 10 * C, C, { sprite: e.eaten ? 'bushBitten' : 'bush', badge: e.eaten ? `${e.eaten}/2` : null });
     else if (e.type === 'flower' && e.at === 'bush') put(e, (TRUNK_COL + 2 + (e.slot || 0)) * C, 10 * C, C);
     else if (e.type === 'hive' && e.at === 'bush') put(e, (TRUNK_COL + 1) * C + C - small, 10 * C, small);
   }
+  // бобры у куста: сидят слева внизу у куста и едят его
+  const bb = spriteSize(g, C * 0.75);
+  for (const e of bushBeavers(s)) put(e, (TRUNK_COL + 2) * C - bb * 0.2, 10 * C + C - bb, bb, { grp: 'bushBeaver', cnt: 'small' });
   // полоса под деревом: кто сходит, когда вы закончите ход
   const waiting = waitingEnts(s);
   let stripLabel = null;
@@ -421,6 +460,7 @@ export function drawPlacements(g, items, hide, C) {
   // числа у одинаковых
   for (const { it, n } of seen.values()) {
     if (it.cnt === 'cell' && n > 1) badge(g, `×${n}`, it.x, it.y + C - Math.max(9, Math.floor(C / 4)) - 2, C);
+    if (it.cnt === 'small' && n > 1) badge(g, `×${n}`, it.x + it.size - C, it.y, C);
     if (it.cnt === 'strip' && (n > 1 || it.hungry)) {
       const sh = it.size;
       g.font = `bold ${Math.max(9, Math.floor(stripH(C) / 2.2))}px monospace`;

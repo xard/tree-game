@@ -55,7 +55,7 @@ export const STRINGS = {
       bush: 'Растёт на корне. Бобр сначала 2 хода ест куст и только потом берётся за ствол.',
       bark: 'На клетку ствола. Принимает удар вместо клетки.',
       grass: 'На пустой корень (без куста). На следующий ход становится кустом.',
-      squirrel: 'В дупло. Если на ветке у дупла 2 листа — орех за ход. 2 ореха падают: куст, бобр убегает.',
+      squirrel: 'В дупло. Каждый ход приносит орех. 2 ореха падают: куст, бобр убегает.',
       hive: 'Только на свободную клетку ветки. Со следующего хода 4 хода прогоняет бобров. Медведь идёт к нему.',
     },
     weatherDesc: {
@@ -67,7 +67,7 @@ export const STRINGS = {
       'wind:autumn': 'Сдувает листья, гнёзда, цветы, ульи, дым', 'wind:winter': 'Сдувает всех существ',
       'lightning:spring': 'Гром: все существа, кроме змей, уходят', 'lightning:summer': 'Молния сбивает случайную ветку',
       'lightning:autumn': 'Молния сбивает случайную ветку', 'lightning:winter': 'Снимает всю кору',
-      'wildfire:spring': 'Со следующего хода пожар жжёт ствол снизу, пока не пойдёт дождь', 'wildfire:summer': 'Горят ветки у 2 клеток',
+      'wildfire:spring': 'Со следующего хода пожар 2 хода жжёт ствол снизу (дождь тушит раньше)', 'wildfire:summer': 'Горят ветки у 2 клеток',
       'wildfire:autumn': 'Дым: существа не садятся на дерево', 'wildfire:winter': 'Огонь вокруг: бобр, медведь, змея не подходят',
     },
     // «3 бобра»: формы для 1 / 2–4 / 5+
@@ -170,6 +170,7 @@ export const STRINGS = {
       extraMoves: 'Солнце: существа ходят дважды',
       burn: 'Пожар жжёт нижнюю клетку ствола',
       fireOut: 'Пожар потушен',
+      fireBurnedOut: 'Пожар догорел сам',
       fireStarts: 'Начался пожар: со следующего хода он жжёт ствол снизу',
       growBlocked: 'Ствол не вырос: {why}',
       hungryArrives: '{what}: есть нечего — вредитель ждёт на низу ствола',
@@ -237,11 +238,11 @@ export const STRINGS = {
 <h2>Защита</h2>
 <p>Кора принимает удар вместо клетки ствола. Полные ветки (3 клетки) с обеих сторон защищают клетку от бобра и медведя: сначала теряется левая, потом правая. Лист защищает свою клетку ветки: вместо клетки уходит лист (сначала верхний). Если теряется вся ветка, клетки проверяются от ствола наружу: клетка с листом теряет лист и остаётся, первая клетка без листа теряется вместе со всем, что дальше.</p>
 <h2>Помощники</h2>
-<p>Дятел сразу съедает ближайшего короеда, потом по одному за ход, и делает дупло — в него можно посадить белку. Трава сажается только на пустой корень и на следующий ход становится кустом; куст, положенный на траву, заменяет её. Куст задерживает бобра: бобр 2 раза грызёт куст, и куст пропадает. Пчела садится только на свободный цветок. Осенний дым до конца осени не пускает на дерево птиц, пчёл, дятлов и белок.</p>
+<p>Дятел сразу съедает ближайшего короеда, потом по одному за ход, и делает дупло — в него можно посадить белку. Белка в дупле каждый ход приносит орех; 2 ореха падают на корень, прогоняют бобра, и на следующий ход из них вырастает куст. Трава сажается только на пустой корень и на следующий ход становится кустом; куст, положенный на траву, заменяет её. Куст задерживает бобра: бобр 2 раза грызёт куст, и куст пропадает. Пчела садится только на свободный цветок. Осенний дым до конца осени не пускает на дерево птиц, пчёл, дятлов и белок.</p>
 <h2>Поле</h2>
 <p>Новые вредители садятся на нижнюю клетку ствола; все, кто сидит у нижней клетки ствола, показаны в ряд под деревом («У ствола:», на клетке — стрелка с числом); нажмите на ряд, чтобы узнать, что они будут делать. Ходят они, когда вы закончите ход. Сезон виден по фону и по цвету клеток погоды.</p>
 <h2>Опасности</h2>
-<p>Бобр грызёт ствол снизу — дерево оседает. Улей и упавшие орехи прогоняют бобра, куст его задерживает. Медведь идёт к улью и сметает всё на пути. Змея кусает существ и ест яйца. Короед ест кору. Гусеницы едят листья и цветы и становятся бабочками. Голодный короед или гусеница (нечего есть) садится на низ ствола и на следующий ход грызёт нижнюю клетку; кора принимает укус. Весенний пожар со следующего хода жжёт ствол снизу, пока не пойдёт дождь; кора принимает огонь. Кукушка подкладывает красное яйцо.</p>
+<p>Бобр грызёт ствол снизу — дерево оседает. Улей и упавшие орехи прогоняют бобра, куст его задерживает. Медведь идёт к улью и сметает всё на пути. Змея кусает существ и ест яйца. Короед ест кору. Гусеницы едят листья и цветы и становятся бабочками. Голодный короед или гусеница (нечего есть) садится на низ ствола и на следующий ход грызёт нижнюю клетку; кора принимает укус. Весенний пожар со следующего хода жжёт ствол снизу 2 хода (дождь тушит раньше); кора принимает огонь. Кукушка подкладывает красное яйцо.</p>
 <p>Нажмите на клетку без выбранной карты — увидите, что на ней.</p>`,
   },
   en: {
@@ -298,7 +299,7 @@ export const STRINGS = {
       bush: 'Grows on the root. A beaver spends 2 turns eating the bush before it starts on the trunk.',
       bark: 'On a trunk cell. Takes a hit instead of the cell.',
       grass: 'On an empty root (no bush). Becomes a bush next turn.',
-      squirrel: 'Into a hollow. With 2 leaves on the branch by the hollow — a nut per turn. 2 nuts fall: bush, beaver flees.',
+      squirrel: 'Into a hollow. Brings a nut every turn. 2 nuts fall: bush, beaver flees.',
       hive: 'Only on a free branch cell. From next turn scares beavers for 4 turns. Bears go for it.',
     },
     weatherDesc: {
@@ -310,7 +311,7 @@ export const STRINGS = {
       'wind:autumn': 'Blows away leaves, nests, flowers, hives, smoke', 'wind:winter': 'Blows away all creatures',
       'lightning:spring': 'Thunder: all creatures but snakes leave', 'lightning:summer': 'Lightning knocks off a random branch',
       'lightning:autumn': 'Lightning knocks off a random branch', 'lightning:winter': 'Strips all bark',
-      'wildfire:spring': 'From next turn fire burns the trunk from below until it rains', 'wildfire:summer': 'Branches burn at 2 cells',
+      'wildfire:spring': 'From next turn fire burns the trunk from below for 2 turns (rain puts it out sooner)', 'wildfire:summer': 'Branches burn at 2 cells',
       'wildfire:autumn': 'Smoke: creatures cannot land on the tree', 'wildfire:winter': 'Fire ring: beaver, bear, snake stay away',
     },
     counts: {
@@ -405,6 +406,7 @@ export const STRINGS = {
       extraMoves: 'Sun: creatures act twice',
       burn: 'Fire burns the lowest trunk cell',
       fireOut: 'The fire is out',
+      fireBurnedOut: 'The fire burned out',
       fireStarts: 'A fire has started: from next turn it burns the trunk from below',
       growBlocked: 'The trunk did not grow: {why}',
       hungryArrives: '{what}: nothing to eat — settled at the bottom of the trunk',
@@ -472,11 +474,11 @@ export const STRINGS = {
 <h2>Protection</h2>
 <p>Bark takes a hit instead of a trunk cell. Full branches (3 cells) on both sides protect a cell from beavers and bears: the left one goes first, then the right. A leaf protects its branch cell: the leaf goes instead of the cell (top leaf first). When a whole branch is lost, cells are checked from the trunk outward: a cell with a leaf loses the leaf and stays, the first cell without one is lost with everything beyond it.</p>
 <h2>Helpers</h2>
-<p>The woodpecker eats the nearest bark beetle at once, then one per turn, and makes a hollow where a squirrel can live. Grass only goes on an empty root and turns into a bush next turn; a bush played on grass replaces it. The bush holds a beaver back: the beaver gnaws it twice and the bush is gone. A bee only lands on a free flower. Autumn smoke keeps birds, bees, woodpeckers and squirrels off the tree until the end of autumn.</p>
+<p>The woodpecker eats the nearest bark beetle at once, then one per turn, and makes a hollow where a squirrel can live. A squirrel in a hollow brings a nut every turn; 2 nuts fall onto the root, scare a beaver off, and next turn grow into a bush. Grass only goes on an empty root and turns into a bush next turn; a bush played on grass replaces it. The bush holds a beaver back: the beaver gnaws it twice and the bush is gone. A bee only lands on a free flower. Autumn smoke keeps birds, bees, woodpeckers and squirrels off the tree until the end of autumn.</p>
 <h2>Board</h2>
 <p>New pests land on the lowest trunk cell; everyone at the lowest trunk cell is shown in a row under the tree (“At trunk:”, the cell shows an arrow with a count); tap the row to see what they will do. They act when you end your turn. The season shows in the background and in the colour of the weather cells.</p>
 <h2>Dangers</h2>
-<p>The beaver gnaws the trunk from below and the tree sinks. A beehive and fallen nuts scare it off; a bush holds it up. The bear heads for a beehive and sweeps everything on its way. Snakes bite creatures and eat eggs. Bark beetles eat bark. Caterpillars eat leaves and flowers and become butterflies. A hungry bark beetle or caterpillar (nothing to eat) settles at the bottom of the trunk and gnaws the lowest cell next turn; bark takes the bite. Spring fire burns the trunk from below from the next turn until it rains; bark takes the fire. The cuckoo plants a red egg.</p>
+<p>The beaver gnaws the trunk from below and the tree sinks. A beehive and fallen nuts scare it off; a bush holds it up. The bear heads for a beehive and sweeps everything on its way. Snakes bite creatures and eat eggs. Bark beetles eat bark. Caterpillars eat leaves and flowers and become butterflies. A hungry bark beetle or caterpillar (nothing to eat) settles at the bottom of the trunk and gnaws the lowest cell next turn; bark takes the bite. Spring fire burns the trunk from below for 2 turns from the next turn (rain puts it out sooner); bark takes the fire. The cuckoo plants a red egg.</p>
 <p>Tap a cell with no card selected to see what is on it.</p>`,
   },
 };
@@ -509,7 +511,7 @@ export function eventText(lang, e) {
   const S = STRINGS[lang];
   if (e.type === 'removed' || e.type === 'branchPlaced') return null;
   if (e.type === 'gain' && e.why === 'deal') return null; // раздачу показываем одной строкой в UI
-  const tpl = S.ev[e.type];
+  const tpl = e.type === 'fireOut' && e.cause === 'burnedOut' ? S.ev.fireBurnedOut : S.ev[e.type];
   if (!tpl) return null;
   const name = (t) => S.names[t] || t || '';
   const params = {

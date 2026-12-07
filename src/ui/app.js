@@ -8,7 +8,7 @@ import * as B from '../engine/board.js';
 import { STRINGS, detectLang, fmt, countPhrase } from '../i18n.js';
 import { renderLogInto } from './log.js';
 import {
-  COLS, ROWS, drawBoard, drawTrack, drawSprite, targetRect, cellRect, cellAt, CARD_ICON, boardH, trackGeom, waitingGroups,
+  COLS, ROWS, drawBoard, drawTrack, drawSprite, targetRect, cellRect, cellAt, CARD_ICON, boardH, trackGeom, waitingGroups, bushBeavers,
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
@@ -80,7 +80,7 @@ const snap = (st) => {
   return { s: structuredClone(rest), n: st.log.length };
 };
 
-function act(action) {
+function act(action, fly = null) {
   if (cancelAnim) cancelAnim();
   const before = game.log.length;
   const frames = animSpeed ? [snap(game)] : null;
@@ -99,11 +99,55 @@ function act(action) {
   selected = null;
   info = null;
   message = '';
-  if (frames) animate(frames, before);
+  if (frames && fly) flyCard(fly, () => animate(frames, before), () => {
+    flashEvents(game.log.slice(before));
+    renderAll();
+  });
+  else if (frames) animate(frames, before);
   else {
     flashEvents(game.log.slice(before));
     renderAll();
   }
+}
+
+// Карта летит из руки на своё место на поле (решение владельца 07.12.2026), потом — анимация хода.
+function flyCard({ type, from, to }, then, skip) {
+  if (!from || !to) {
+    then();
+    return;
+  }
+  const size = Math.round(Math.max(28, Math.min(56, to.w)));
+  const el = iconCanvas(type, size);
+  el.className = 'fly';
+  const x0 = from.left + from.width / 2 - size / 2;
+  const y0 = from.top + from.height / 2 - size / 2;
+  el.style.left = `${x0}px`;
+  el.style.top = `${y0}px`;
+  document.body.appendChild(el);
+  document.body.classList.add('busy');
+  const dx = to.x + to.w / 2 - size / 2 - x0;
+  const dy = to.y + to.h / 2 - size / 2 - y0;
+  const anim = el.animate([
+    { transform: 'translate(0,0) scale(1)' },
+    { transform: `translate(${dx / 2}px,${dy / 2 - 40}px) scale(1.25)`, offset: 0.5 },
+    { transform: `translate(${dx}px,${dy}px) scale(1)` },
+  ], { duration: 480 / animSpeed, easing: 'ease-in-out', fill: 'forwards' });
+  let over = false;
+  const finish = (skipped) => {
+    if (over) return;
+    over = true;
+    el.remove();
+    cancelAnim = null;
+    if (skipped) {
+      document.body.classList.remove('busy');
+      skip();
+    } else then();
+  };
+  cancelAnim = () => finish(true);
+  anim.onfinish = () => finish(false);
+  // страховка: если браузер не сообщил о конце полёта (вкладка в фоне и т. п.), ход не зависает
+  setTimeout(() => finish(false), 480 / animSpeed + 200);
+  renderHand(); // карта уже в полёте — из руки её убираем
 }
 
 // Проигрывает ход на поле, потом показывает итог. Нажатие на поле — сразу к итогу.
@@ -229,6 +273,7 @@ function drawAll() {
     lost: recentLosses(),
     seasonName: cap(S.seasons[seasonOf(Math.min(game.turn, 32))]),
     waitLabel: S.waitShort,
+    time: performance.now(), // огонь и дым двигаются
   };
   drawBoard(bg, game, C, ui);
   const tg = $('track').getContext('2d');
@@ -339,6 +384,7 @@ function renderHand() {
     const type = game.cards[id].type;
     const btn = document.createElement('button');
     btn.className = 'card';
+    btn.dataset.card = id;
     if (id === selected) btn.classList.add('sel');
     const playable = playerPhase && legalTargets(game, id).length > 0;
     if (!playable) btn.classList.add('dim');
@@ -392,6 +438,7 @@ function describeCell(cellId) {
   const N = S.names;
   if (cellId === 'root' || cellId === 'bush') {
     for (const e of B.ents(game)) if (e.at === 'root' || e.at === 'bush') parts.push(N[e.type] || e.type);
+    for (const e of bushBeavers(game)) parts.push(N[e.type] || e.type);
   } else {
     const t = B.trunkCell(game, cellId);
     const b = B.branchCell(game, cellId);
@@ -429,7 +476,13 @@ function onBoardTap(ev) {
   if (selected) {
     const hit = currentTargets().find((x) => inside(x.r));
     if (hit) {
-      act({ type: 'play', card: selected, target: hit.t });
+      const btn = document.querySelector(`#hand [data-card="${selected}"]`);
+      const br = $('board').getBoundingClientRect();
+      act({ type: 'play', card: selected, target: hit.t }, {
+        type: game.cards[selected].type,
+        from: btn ? btn.getBoundingClientRect() : null,
+        to: { x: br.left + hit.r.x, y: br.top + hit.r.y, w: hit.r.w, h: hit.r.h },
+      });
       return;
     }
   }
@@ -514,3 +567,9 @@ load();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
+// Живое поле: пока горит пожар, огненное кольцо или дым — огонь мерцает (решение владельца 07.12.2026).
+setInterval(() => {
+  if (cancelAnim || document.hidden || !game || game.phase === 'over') return;
+  if (game.fx.wildfire || game.fx.fireRing || game.fx.smoke) drawAll();
+}, 90);

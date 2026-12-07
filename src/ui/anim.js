@@ -1,12 +1,14 @@
-// Анимация хода (решение владельца 07.12.2026): ход проигрывается по шагам — рост, раздача,
+// Анимация хода (решения владельца 07.12.2026): ход проигрывается по шагам — рост, раздача,
 // каждое существо, каждый дебаф, погода, конец хода. Шаг = разница двух снимков поля:
 // кто переместился, кто ушёл или упал, кто появился, какие клетки пропали или выросли.
-// Подпись шага — строка журнала. Нажатие на поле — сразу к концу хода.
+// Второй круг (07.12.2026): уход и приход — по виду существа (летит, идёт, ползёт), действия —
+// движением (змея бросается, бобр грызёт, птица клюёт, орёл уносит), бобр ест куст, белка носит
+// орехи, огонь горит, погода идёт медленнее. Подпись шага — строка журнала. Нажатие на поле — к концу хода.
 
 import { eventText } from '../i18n.js';
 import { iconOf } from './log.js';
 import {
-  COLS, boardH, drawBoard, drawSprite, entPlacements, posRect, spriteSize,
+  COLS, boardH, drawBoard, drawFire, drawSprite, entPlacements, posRect, spriteSize,
 } from './render.js';
 
 const TRUNK_COL = 3;
@@ -19,8 +21,7 @@ export function buildSteps(frames, log) {
   for (let i = 1; i < frames.length; i++) {
     const prev = frames[i - 1];
     const cur = frames[i];
-    const events = log.slice(prev.n, cur.n);
-    steps.push({ prev: prev.s, cur: cur.s, events });
+    steps.push({ prev: prev.s, cur: cur.s, events: log.slice(prev.n, cur.n) });
   }
   return steps;
 }
@@ -80,6 +81,7 @@ function diff(g, step, C, waitLabel) {
   }
   const barkGone = [];
   const barkNew = [];
+  const nutsChanged = [];
   for (const [id, i0] of ti0) {
     if (!ti1.has(id)) continue;
     const i1 = ti1.get(id);
@@ -88,28 +90,106 @@ function diff(g, step, C, waitLabel) {
     if (t0.bark && !t1.bark) barkGone.push(i0);
     if (!t0.bark && t1.bark) barkNew.push(i1);
     if (!t0.hollow && t1.hollow) barkNew.push(i1);
+    if (t0.hollow && t1.hollow && t0.hollow.nuts !== t1.hollow.nuts) nutsChanged.push(i1);
   }
   const weather = events.find((e) => e.type === 'weather');
   const changes = moved.length + removed.length + added.length + lostTrunk.length + grownTrunk.length
-    + lostBranch.length + grownBranch.length + leafGone.length + leafNew.length + barkGone.length + barkNew.length;
+    + lostBranch.length + grownBranch.length + leafGone.length + leafNew.length + barkGone.length + barkNew.length
+    + nutsChanged.length;
   return {
-    moved, removed, added, lostTrunk, grownTrunk, lostBranch, grownBranch, sink, leafGone, leafNew,
-    barkGone, barkNew, weather, changes,
+    pp, cp, moved, removed, added, lostTrunk, grownTrunk, lostBranch, grownBranch, sink, leafGone, leafNew,
+    barkGone, barkNew, nutsChanged, weather, changes,
   };
 }
 
-// --- отрисовка шага
+// --- виды движения
 
-const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
-const lerp = (a, b, t) => a + (b - a) * t;
+const FLYERS = new Set(['bird', 'woodpecker', 'bee', 'cuckoo', 'eagle', 'butterfly', 'chick']);
+const WALKERS = new Set(['beaver', 'bear']);
+const CRAWLERS = new Set(['beetle', 'caterpillarGreen', 'caterpillarBlack']);
+const LIVING_T = new Set([...FLYERS, ...WALKERS, ...CRAWLERS, 'snake', 'squirrel']);
+// съеден тем, кто указан в причине
+const EATEN = new Set(['snake', 'bird', 'woodpecker', 'cuckoo', 'chick', 'caterpillar']);
+// превращается на месте
+const MORPH = new Set(['hatch', 'grow', 'grows', 'metamorph', 'bushPlanted']);
+// какие события делают «появление на месте», а не приход издалека
+const POP_EVENTS = new Set(['birdHatched', 'chickHatched', 'metamorph', 'chickGrows', 'beeAppears', 'hiveAppears']);
+// действия: кто их делает — в поле by
+const CHEW = { beaverGnaws: 'wood', beaverEatsBush: 'leaf', beetleEats: 'wood', hungryBites: 'wood', caterpillarEats: 'leaf', bearEatsHoney: 'honey' };
+const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats']);
+const CHIPS = { wood: ['#8a5a2b', '#c89b5a'], leaf: ['#4f9a3a', '#9ccc65'], honey: ['#f2c14e', '#e0a800'] };
 
-// уходят с дерева сами — улетают вверх; съедены — сжимаются; остальное — падает
-const FLY = new Set(['thunder', 'nothingToEat', 'noBark', 'noFlowers', 'lost', 'flewAway', 'done', 'hiveDone', 'fed', 'noTrunk', 'hive', 'nuts', 'expired']);
-const EATEN = new Set(['snake', 'bird', 'woodpecker', 'eagle', 'cuckoo', 'chick', 'hatch', 'grow', 'grows', 'metamorph', 'bushPlanted', 'leaves', 'beaver']);
 const HIT = new Set([
   'beaverGnaws', 'beetleEats', 'caterpillarEats', 'hungryBites', 'burn', 'snakeBites', 'bearSweeps', 'beaverEatsBush',
   'woodpeckerEats', 'birdEats', 'snakeEatsEgg', 'bearEatsHoney', 'fireBranches', 'lightningBranch', 'trunkLost', 'branchCellLost',
 ]);
+
+// Как уходит с поля: по причине и по виду.
+function leaveKind(it, ev) {
+  if (!ev) return 'fade';
+  if (ev.via === 'eaten') return 'eaten';
+  if (ev.via === 'trunk' || ev.via === 'branch' || ev.via === 'bush') return 'fall';
+  const c = ev.cause;
+  if (c === 'wind') return 'blown';
+  if (c === 'downpour') return 'washed';
+  if (c === 'eagle') return ev.carried ? 'carried' : 'leave';
+  if (c === 'bear' || c === 'fire' || c === 'lightning' || c === 'thunder' && !LIVING_T.has(it.type)) return 'fall';
+  if (c === 'cuckoo' && LIVING_T.has(it.type)) return 'leave'; // белку прогнали
+  if (EATEN.has(c)) return 'eaten';
+  if (MORPH.has(c) || (c === 'hive' && !LIVING_T.has(it.type))) return 'morph';
+  return LIVING_T.has(it.type) ? 'leave' : 'fade';
+}
+
+const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (t) => Math.max(0, Math.min(1, t));
+
+// Путь ухода существа к краю поля: летит вверх, идёт по земле, ползёт, уползает.
+function leavePath(it, t, W, C) {
+  const dir = it.x + it.size / 2 < W / 2 ? -1 : 1;
+  const edge = dir < 0 ? -it.size : W;
+  const gy = 10 * C + C - it.size; // земля
+  const ty = it.type;
+  if (FLYERS.has(ty)) {
+    const e = ease(t);
+    return { x: lerp(it.x, edge, e), y: lerp(it.y, -it.size, e * e) - Math.abs(Math.sin(t * Math.PI * 8)) * C * 0.08, a: 1 };
+  }
+  const onGround = it.y >= gy - 1;
+  const drop = onGround ? 0 : 0.35;
+  if (t < drop) {
+    const k = ease(t / drop);
+    const arc = ty === 'squirrel' ? -Math.sin(k * Math.PI) * C * 0.6 : 0;
+    return { x: it.x, y: lerp(it.y, gy, k) + arc, a: 1 };
+  }
+  const k = (t - drop) / (1 - drop || 1);
+  const y0 = onGround ? it.y : gy;
+  if (CRAWLERS.has(ty)) return { x: lerp(it.x, it.x + dir * W * 0.45, k), y: y0 - Math.abs(Math.sin(k * Math.PI * 4)) * C * 0.04, a: 1 - k };
+  if (ty === 'snake') return { x: lerp(it.x, edge, ease(k)), y: y0 + Math.sin(k * Math.PI * 6) * C * 0.06, a: 1 };
+  return { x: lerp(it.x, edge, ease(k)), y: y0 - Math.abs(Math.sin(k * Math.PI * 6)) * C * 0.1, a: 1 };
+}
+
+// Путь прихода: летит с неба, идёт по земле от края и лезет вверх по стволу.
+function arrivePath(it, t, W, C) {
+  const dir = it.x + it.size / 2 < W / 2 ? -1 : 1;
+  const edge = dir < 0 ? -it.size : W;
+  const gy = 10 * C + C - it.size;
+  if (FLYERS.has(it.type)) {
+    const e = ease(t);
+    return { x: lerp(edge, it.x, e), y: lerp(-it.size, it.y, Math.sqrt(e)) - Math.abs(Math.sin(t * Math.PI * 8)) * C * 0.08 * (1 - e) };
+  }
+  const wig = (k) => (it.type === 'snake' ? Math.sin(k * Math.PI * 6) * C * 0.06 : -Math.abs(Math.sin(k * Math.PI * 6)) * C * 0.08);
+  if (it.y >= gy - 1) return { x: lerp(edge, it.x, ease(t)), y: it.y + wig(t) };
+  // по земле к стволу, потом вверх
+  const tx = TRUNK_COL * C + (C - it.size) / 2;
+  if (t < 0.5) {
+    const k = t / 0.5;
+    return { x: lerp(edge, tx, ease(k)), y: gy + wig(k) };
+  }
+  const k = ease((t - 0.5) / 0.5);
+  return { x: lerp(tx, it.x, k), y: lerp(gy, it.y, k) };
+}
+
+// --- отрисовка шага
 
 function offscreen(W, H, dpr) {
   const c = document.createElement('canvas');
@@ -130,38 +210,103 @@ function blit(g, img, dpr, r, dx = r.x, dy = r.y, alpha = 1) {
 
 function hitRect(e, d, C) {
   if (e.type === 'beaverEatsBush') {
-    const bush = [...d.prevPl.values()].find((x) => x.type === 'bush');
+    const bush = [...d.pp.values()].find((x) => x.type === 'bush');
     return bush ? { x: bush.x, y: bush.y, w: C, h: C } : null;
+  }
+  if (e.type === 'lightningBranch' && e.pos) {
+    const r = posRect(e.pos, C);
+    return r ? { ...r, x: r.x + (e.side === 'L' ? -C : C) } : null;
   }
   return e.pos ? posRect(e.pos, C) : null;
 }
 
-// Готовит шаг: картинки «до» и «после», подложку, список эффектов. Возвращает draw(t) и длительность.
+// щепки, листики, капли мёда — разлетаются от центра и падают
+function chips(g, cx, cy, t, C, kind, seed = 0) {
+  const [c1, c2] = CHIPS[kind] || CHIPS.wood;
+  const sz = Math.max(2, Math.round(C / 12));
+  for (let k = 0; k < 10; k++) {
+    const ph = (t * 3 + k / 10 + seed) % 1;
+    const ang = (k * 2.39996 + seed * 7) % (Math.PI * 2);
+    const sp = C * (0.25 + ((k * 37) % 10) / 25);
+    g.globalAlpha = Math.max(0, 1 - ph);
+    g.fillStyle = k % 2 ? c1 : c2;
+    g.fillRect(cx + Math.cos(ang) * sp * ph, cy + Math.sin(ang) * sp * ph * 0.6 + ph * ph * C * 0.5, sz, sz);
+  }
+  g.globalAlpha = 1;
+}
+
+function bolt(g, x0, x1, y1, C, a) {
+  g.save();
+  g.globalAlpha = a;
+  g.strokeStyle = '#fff6a8';
+  g.lineWidth = Math.max(2, C / 10);
+  g.beginPath();
+  g.moveTo(x0, 0);
+  const n = 6;
+  for (let k = 1; k <= n; k++) {
+    const x = lerp(x0, x1, k / n) + (k < n ? (k % 2 ? 1 : -1) * C * 0.3 : 0);
+    g.lineTo(x, (y1 * k) / n);
+  }
+  g.stroke();
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = Math.max(1, C / 24);
+  g.stroke();
+  g.restore();
+}
+
+// Готовит шаг: картинки «до» и «после», подложку, список эффектов. Возвращает draw(t, now) и длительность.
 function prepareStep(g, step, C, dpr, uiFor, lang) {
   const waitLabel = uiFor(step.cur).waitLabel;
   const d = diff(g, step, C, waitLabel);
-  d.prevPl = new Map(entPlacements(g, step.prev, C, waitLabel).items.map((x) => [x.id, x]));
   const caption = step.events.map((e) => eventText(lang, e)).filter(Boolean).slice(0, 2).join(' · ');
   const hits = step.events.filter((e) => HIT.has(e.type)).map((e) => ({ e, r: hitRect(e, d, C) })).filter((h) => h.r);
+  const fire = step.cur.fx.wildfire || step.cur.fx.fireRing || step.prev.fx.wildfire;
   if (!d.changes && !d.weather && !hits.length) {
-    return caption && step.events.some((e) => e.type === 'growBlocked' || e.type === 'fireOut' || e.type === 'frozen' || e.type === 'extraMoves')
-      ? { caption, ms: 650, draw: null }
-      : null;
+    if (!caption) return null;
+    const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut'].includes(e.type));
+    if (!show) return null;
+    if (!fire) return { caption, ms: 1200, hold: 0, draw: null };
   }
   const W = COLS * C;
   const H = boardH(C);
-  const hidePrev = new Set([...d.removed.map((x) => x.it.id), ...d.moved.map((x) => x.a.id)]);
-  const hideCur = new Set([...d.added.map((x) => x.it.id), ...d.moved.map((x) => x.b.id)]);
+  const small = spriteSize(g, C / 2);
+  const isWeather = !!d.weather;
+  const pop = step.events.some((e) => POP_EVENTS.has(e.type));
+
+  // действующие лица
+  const actors = new Map();
+  for (const e of step.events) {
+    if (!e.by || actors.has(e.by)) continue;
+    const a = d.pp.get(e.by) || d.cp.get(e.by);
+    if (!a || d.added.some((x) => x.it.id === e.by)) continue;
+    const kind = CHEW[e.type] ? 'chew' : LUNGE.has(e.type) ? 'lunge' : e.type === 'nut' ? 'nut' : null;
+    if (!kind) continue;
+    actors.set(e.by, { e, kind, a, b: d.cp.get(e.by) || null, target: hitRect(e, d, C) });
+  }
+  // цель броска — первая съеденная этим существом жертва (её место «до»)
+  for (const ac of actors.values()) {
+    if (ac.kind !== 'lunge') continue;
+    const victim = d.removed.find((x) => x.ev && EATEN.has(x.ev.cause) && x.ev.cause === ac.a.type && Math.abs(x.it.y - ac.a.y) < C * 3);
+    ac.victim = victim ? victim.it : null;
+  }
+  const eagle = step.events.find((e) => e.type === 'eagleTakes');
+  if (eagle) for (const x of d.removed) if (x.ev && x.ev.cause === 'eagle') x.ev = { ...x.ev, carried: true };
+  const nutFall = step.events.find((e) => e.type === 'nutsFall');
+
+  const moved = d.moved.filter((m) => !actors.has(m.a.id));
+  const hidePrev = new Set([...d.removed.map((x) => x.it.id), ...d.moved.map((x) => x.a.id), ...actors.keys()]);
+  const hideCur = new Set([...d.added.map((x) => x.it.id), ...d.moved.map((x) => x.b.id), ...actors.keys()]);
   const prevImg = offscreen(W, H, dpr);
-  drawBoard(prevImg.g, step.prev, C, { ...uiFor(step.prev), hide: hidePrev });
+  drawBoard(prevImg.g, step.prev, C, { ...uiFor(step.prev), hide: hidePrev, noFire: true });
   const curImg = offscreen(W, H, dpr);
-  drawBoard(curImg.g, step.cur, C, { ...uiFor(step.cur), hide: hideCur });
+  drawBoard(curImg.g, step.cur, C, { ...uiFor(step.cur), hide: hideCur, noFire: true });
   const bg = offscreen(W, H, dpr);
   drawBoard(bg.g, step.cur, C, { ...uiFor(step.cur), bgOnly: true });
-  const small = spriteSize(g, C / 2);
 
-  const draw = (t) => {
-    const e = ease(t);
+  const draw = (t, now) => {
+    // погода: сначала знак погоды, потом её последствия
+    const te = isWeather ? clamp((t - 0.3) / 0.6) : t;
+    const e = ease(te);
     g.clearRect(0, 0, W, H);
     // основа: поле «после»; если ствол осел — верх «до» съезжает вниз
     if (d.sink >= 0) {
@@ -173,15 +318,21 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     } else {
       blit(g, curImg.c, dpr, { x: 0, y: 0, w: W, h: H });
     }
-    // выросшее: ствол растёт снизу вверх, остальное проявляется
+    // огонь горит
+    const fs = te < 0.5 && d.sink >= 0 ? step.prev : step.cur;
+    if (fs.fx.wildfire && fs.trunk.length) drawFire(g, TRUNK_COL * C, 9 * C, C, now);
+    if (fs.fx.fireRing) {
+      drawFire(g, 0, 10 * C, C, now, 0.9);
+      drawFire(g, (COLS - 1) * C, 10 * C, C, now + 333, 0.9);
+    }
+    // выросшее: ствол растёт снизу вверх, ветка вытягивается от ствола, лист и кора проявляются
     for (const i of d.grownTrunk) {
       const r = trunkRect(C, i);
       blit(g, bg.c, dpr, { x: r.x, y: r.y, w: C, h: C * (1 - e) });
     }
     for (const v of d.grownBranch) {
       const r = branchRect(C, v);
-      const k = 1 - e; // ветка вытягивается от ствола
-      const w = C * k;
+      const w = C * (1 - e);
       blit(g, bg.c, dpr, { x: v.side === 'L' ? r.x : r.x + C - w, y: r.y, w, h: C });
     }
     for (const v of d.leafNew) {
@@ -191,8 +342,15 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
       blit(g, prevImg.c, dpr, half, half.x, half.y, (1 - e) * 0.9);
     }
     for (const i of d.barkNew) {
+      // кора обхватывает ствол: открывается от краёв к середине
       const r = trunkRect(C, i);
-      blit(g, prevImg.c, dpr, r, r.x, r.y, 1 - e);
+      const w = (C / 2) * (1 - e);
+      blit(g, prevImg.c, dpr, { x: r.x + C / 2 - w, y: r.y, w: w * 2, h: C });
+    }
+    // орехи в дупле: новый орех появляется, когда белка вернулась
+    // (когда орехи падают, в дупле их уже нет — падающие рисуются отдельно)
+    for (const i of d.nutsChanged) {
+      if (t < 0.85 && !nutFall) blit(g, prevImg.c, dpr, trunkRect(C, i));
     }
     // пропавшие клетки — падают кусками
     for (const i of d.lostTrunk) {
@@ -213,29 +371,60 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
       g.drawImage(prevImg.c, r.x * dpr, r.y * dpr, C * dpr, C * dpr, -C / 2, -C / 2, C, C);
       g.restore();
     }
-    // опавшие листья — кружатся вниз
+    // опавшие листья — кружатся вниз (ветер уносит в сторону)
+    const windy = d.weather && d.weather.what === 'wind';
     for (const v of d.leafGone) {
       const r = branchRect(C, v);
       const sway = Math.sin(e * Math.PI * 3) * C * 0.25;
-      drawSprite(g, v.slot, r.x + sway, r.y + e * C * 1.8, C, Math.max(0, 1 - e));
+      if (windy) drawSprite(g, v.slot, r.x + e * C * 4, r.y - Math.sin(e * Math.PI) * C * 0.6, C, Math.max(0, 1 - e));
+      else drawSprite(g, v.slot, r.x + sway, r.y + e * C * 1.8, C, Math.max(0, 1 - e));
     }
     for (const i of d.barkGone) {
       const r = trunkRect(C, i);
       drawSprite(g, 'trunkBark', r.x + Math.sin(e * 30) * C * 0.04, r.y + e * C * 0.3, C, Math.max(0, 1 - e));
     }
-    // существа и предметы
-    for (const { a, b } of d.moved) {
-      const hop = -Math.sin(Math.PI * e) * C * 0.3;
+    // переместившиеся — прыжок (летуны — с взмахами)
+    for (const { a, b } of moved) {
+      const fly = FLYERS.has(a.type);
+      const hop = -Math.sin(Math.PI * e) * C * (fly ? 0.5 : 0.3) - (fly ? Math.abs(Math.sin(te * Math.PI * 8)) * C * 0.06 : 0);
       drawSprite(g, a.sprite, lerp(a.x, b.x, e), lerp(a.y, b.y, e) + hop, lerp(a.size, b.size, e));
     }
+    // орёл: пикирует сверху на добычу и уносит её
+    let eaglePos = null;
+    if (eagle) {
+      const prey = d.removed.find((x) => x.ev && x.ev.cause === 'eagle');
+      const px = prey ? prey.it.x + prey.it.size / 2 - C / 2 : W / 2;
+      const py = prey ? prey.it.y - C * 0.4 : 3 * C;
+      if (te < 0.45) {
+        const k = ease(te / 0.45);
+        eaglePos = { x: lerp(px - C * 2, px, k), y: lerp(-C, py, k) };
+      } else {
+        const k = ease((te - 0.45) / 0.55);
+        eaglePos = { x: lerp(px, W + C, k), y: lerp(py, -C, k) - Math.abs(Math.sin(k * Math.PI * 6)) * C * 0.1 };
+      }
+    }
+    // ушедшие
     for (const { it, ev } of d.removed) {
-      const cause = ev ? ev.cause : null;
+      const kind = leaveKind(it, ev);
       const a = Math.max(0, 1 - e);
-      if (cause === 'wind') drawSprite(g, it.sprite, it.x + e * C * 3, it.y - Math.sin(e * Math.PI) * C * 0.5, it.size, a);
-      else if (FLY.has(cause)) drawSprite(g, it.sprite, it.x + e * C * 0.8, it.y - e * C * 2.5, it.size, a);
-      else if (EATEN.has(cause)) {
-        const sz = it.size * (1 - e * 0.9);
+      if (kind === 'blown') drawSprite(g, it.sprite, it.x + e * C * 4, it.y - Math.sin(e * Math.PI) * C * 0.6, it.size, a);
+      else if (kind === 'washed') drawSprite(g, it.sprite, it.x + Math.sin(e * 9) * C * 0.1, it.y + e * e * (H - it.y), it.size, a);
+      else if (kind === 'carried') {
+        if (te < 0.45 || !eaglePos) drawSprite(g, it.sprite, it.x, it.y, it.size);
+        else drawSprite(g, it.sprite, eaglePos.x + (C - it.size) / 2, eaglePos.y + C * 0.55, it.size);
+      } else if (kind === 'eaten') {
+        // съеденный исчезает, когда до него добрался тот, кто ест
+        const eater = [...actors.values()].find((ac) => ac.victim && ac.victim.id === it.id);
+        // съеденный куст держится, пока бобр догрызает, и пропадает во второй половине шага
+        const k = eater ? clamp((te - 0.4) / 0.35) : ev && ev.via === 'eaten' ? clamp((te - 0.5) / 0.4) : e;
+        const sz = it.size * (1 - k * 0.9);
+        drawSprite(g, it.sprite, it.x + (it.size - sz) / 2, it.y + (it.size - sz) / 2, sz, Math.max(0, 1 - k));
+      } else if (kind === 'morph' || kind === 'fade') {
+        const sz = it.size * (1 - e * 0.5);
         drawSprite(g, it.sprite, it.x + (it.size - sz) / 2, it.y + (it.size - sz) / 2, sz, a);
+      } else if (kind === 'leave') {
+        const p = leavePath(it, te, W, C);
+        drawSprite(g, it.sprite, p.x, p.y, it.size, p.a);
       } else {
         // упал с дерева
         g.save();
@@ -246,22 +435,115 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         g.restore();
       }
     }
-    for (const { it, ent } of d.added) {
-      if (ent && ent.card && step.cur.cards[ent.card]?.deck === 'debuff') {
-        // вредитель приходит сбоку по земле
-        const from = it.x < W / 2 ? -it.size : W;
-        drawSprite(g, it.sprite, lerp(from, it.x, e), it.y - Math.abs(Math.sin(e * Math.PI * 4)) * C * 0.12, it.size);
+    if (eaglePos) drawSprite(g, 'eagle', eaglePos.x, eaglePos.y, C);
+    // появившиеся
+    for (const { it } of d.added) {
+      if (it.type === 'nutsFallen' && nutFall) {
+        // орехи падают из дупла на корень и подпрыгивают
+        const r = posRect(nutFall.pos, C) || { x: TRUNK_COL * C, y: 9 * C };
+        const k = clamp(te / 0.7);
+        const bounce = te > 0.7 ? -Math.abs(Math.sin(((te - 0.7) / 0.3) * Math.PI)) * C * 0.25 : 0;
+        const x = lerp(r.x + C / 2, it.x, k);
+        const y = lerp(r.y + C / 2, it.y, k * k) + bounce;
+        drawSprite(g, 'nut', x, y, it.size);
+        drawSprite(g, 'nut', x + (it.twin || 0), y, it.size);
+      } else if (it.type === 'bush') {
+        // куст вырастает из земли
+        const hh = it.size * e;
+        if (hh > 0) {
+          g.save();
+          g.beginPath();
+          g.rect(it.x, it.y + it.size - hh, it.size, hh);
+          g.clip();
+          drawSprite(g, it.sprite, it.x, it.y, it.size);
+          g.restore();
+        }
+      } else if (LIVING_T.has(it.type) && !pop) {
+        const p = arrivePath(it, te, W, C);
+        drawSprite(g, it.sprite, p.x, p.y, it.size);
       } else {
         const sz = it.size * Math.min(1, e * 1.3);
         drawSprite(g, it.sprite, it.x + (it.size - sz) / 2, it.y + (it.size - sz) / 2, sz);
       }
     }
+    // действия
+    for (const ac of actors.values()) {
+      const base = ac.kind === 'chew' ? ac.a : ac.b || ac.a;
+      const sprite = base.sprite;
+      if (ac.kind === 'chew') {
+        // грызёт: тянется к цели и обратно, летят щепки или листья
+        const T = ac.target || { x: base.x, y: base.y, w: C, h: C };
+        const cx = T.x + T.w / 2;
+        const cy = T.y + T.h / 2;
+        const dx = cx - (base.x + base.size / 2);
+        const dy = cy - (base.y + base.size / 2);
+        const len = Math.hypot(dx, dy) || 1;
+        // издалека (из полосы под деревом) — сначала подходит к цели, грызёт, потом возвращается
+        const far = len > C * 0.9;
+        const reach = far ? len - C * 0.55 : 0;
+        const go = far ? ease(clamp(te / 0.25)) * (1 - ease(clamp((te - 0.8) / 0.2))) : 0;
+        const k = Math.max(0, Math.sin(te * Math.PI * 7)) * Math.min(len * 0.5, C * 0.25) + reach * go;
+        // догрыз и перешёл на новое место (например, от съеденного куста к стволу)
+        const to = ac.b && (ac.b.x !== base.x || ac.b.y !== base.y) ? ac.b : null;
+        const m = to ? ease(clamp((te - 0.75) / 0.25)) : 0;
+        const bx = to ? lerp(base.x, to.x, m) : base.x;
+        const by = to ? lerp(base.y, to.y, m) - Math.sin(m * Math.PI) * C * 0.2 : base.y;
+        const bs = to ? lerp(base.size, to.size, m) : base.size;
+        drawSprite(g, sprite, bx + (dx / len) * k * (1 - m), by + (dy / len) * k * (1 - m), bs);
+        chips(g, cx, cy, te, C, CHEW[ac.e.type]);
+      } else if (ac.kind === 'lunge') {
+        // бросается на жертву (или к месту жертвы) и возвращается (или остаётся там)
+        const v = ac.victim;
+        const tx = v ? v.x + v.size / 2 - base.size / 2 : (ac.target ? ac.target.x + (ac.target.w - base.size) / 2 : ac.a.x);
+        const ty = v ? v.y + v.size / 2 - base.size / 2 : (ac.target ? ac.target.y + (ac.target.h - base.size) / 2 : ac.a.y);
+        let x;
+        let y;
+        const end = ac.b || ac.a;
+        if (te < 0.45) {
+          const k = ease(te / 0.45);
+          x = lerp(ac.a.x, tx, k);
+          y = lerp(ac.a.y, ty, k) - Math.sin(k * Math.PI) * C * 0.25;
+        } else {
+          const k = ease((te - 0.45) / 0.55);
+          x = lerp(tx, end.x, k);
+          y = lerp(ty, end.y, k);
+        }
+        const sz = lerp(ac.a.size, end.size, clamp(te));
+        drawSprite(g, sprite, x, y, sz, ac.b ? 1 : Math.max(0, 1 - clamp((te - 0.6) / 0.4)));
+        if (te > 0.35 && te < 0.7) chips(g, tx + sz / 2, ty + sz / 2, (te - 0.35) / 0.35, C * 0.7, ac.e.type === 'birdEats' ? 'leaf' : 'wood');
+      } else if (ac.kind === 'nut') {
+        // белка сбегает на ветку за орехом и несёт его в дупло
+        const t0 = ac.a;
+        const tr = ac.e.pos ? posRect(ac.e.pos, C) : { x: t0.x, y: t0.y };
+        const ti = step.cur.trunk.find((x) => x.id === ac.e.cell);
+        const side = ti && ti.L.length ? -1 : ti && ti.R.length ? 1 : 0;
+        const fx = side ? tr.x + side * C + (C - t0.size) / 2 : t0.x;
+        const fy = side ? t0.y : tr.y - C + (C - t0.size) / 2;
+        let x;
+        let y;
+        if (te < 0.4) {
+          const k = ease(te / 0.4);
+          x = lerp(t0.x, fx, k);
+          y = lerp(t0.y, fy, k) - Math.sin(k * Math.PI) * C * 0.3;
+        } else if (te < 0.55) {
+          x = fx;
+          y = fy - Math.abs(Math.sin(te * 40)) * C * 0.05;
+        } else {
+          const k = ease((te - 0.55) / 0.45);
+          x = lerp(fx, t0.x, k);
+          y = lerp(fy, t0.y, k) - Math.sin(k * Math.PI) * C * 0.3;
+        }
+        drawSprite(g, sprite, x, y, t0.size);
+        if (te >= 0.45 && te < 0.95) drawSprite(g, 'nut', x + t0.size * 0.55, y + t0.size * 0.45, t0.size * 0.6);
+      }
+    }
     // удары: рамка, тряска, значок
     for (const { e: ev, r } of hits) {
-      const pulse = Math.sin(Math.min(1, t * 1.6) * Math.PI);
+      const pulse = Math.sin(Math.min(1, te * 1.6) * Math.PI);
+      if (pulse <= 0) continue;
       g.strokeStyle = `rgba(214,48,30,${0.9 * pulse})`;
       g.lineWidth = Math.max(2, C / 14);
-      const j = Math.sin(t * 40) * C * 0.05 * pulse;
+      const j = Math.sin(te * 40) * C * 0.05 * pulse;
       g.strokeRect(r.x + 2 + j, r.y + 2, r.w - 4, r.h - 4);
       const ic = iconOf(ev);
       if (ic) {
@@ -273,54 +555,63 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         drawSprite(g, ic, r.x + r.w / 2 - s / 2, r.y - s * 0.35 - s / 2, s, pulse);
       }
     }
-    if (d.weather) drawWeather(g, d.weather, t, W, C);
+    if (d.weather) drawWeather(g, d.weather, t, W, C, step.events, d);
   };
-  const ms = d.weather ? 1100 : d.changes ? 560 : 420;
-  return { caption, ms, draw };
+  // время шага: погода медленнее и с задержкой, чтобы успеть прочитать (решение 07.12.2026)
+  const ms = isWeather ? 2500 : d.changes || actors.size || eagle ? 900 : hits.length ? 900 : 1200;
+  const hold = isWeather ? 1500 : 250;
+  return { caption, ms, hold, draw };
 }
 
-function drawWeather(g, ev, t, W, C) {
+function drawWeather(g, ev, t, W, C, events, d) {
   const H = 10 * C;
   const a = Math.sin(Math.min(1, t) * Math.PI);
   const big = C * 2;
-  drawSprite(g, ev.what, W / 2 - big / 2, H * 0.28 - big / 2, big, a);
+  drawSprite(g, ev.what, W / 2 - big / 2, H * 0.28 - big / 2, big, Math.min(1, a * 1.4));
   g.save();
   g.globalAlpha = a * 0.8;
   if (ev.what === 'rain') {
-    g.strokeStyle = '#2f6fb0';
+    g.strokeStyle = ev.season === 'winter' ? '#ffffff' : '#2f6fb0';
     g.lineWidth = Math.max(1, C / 24);
-    for (let k = 0; k < 40; k++) {
-      const x = ((k * 97) % 100) / 100 * W;
-      const y = (((k * 53) % 100) / 100 * H + t * H * 1.5) % H;
+    for (let k = 0; k < 50; k++) {
+      const x = (((k * 97) % 100) / 100) * W;
+      const y = ((((k * 53) % 100) / 100) * H + t * H * 2.2) % H;
       g.beginPath();
       g.moveTo(x, y);
-      g.lineTo(x - C * 0.08, y + C * 0.3);
+      if (ev.season === 'winter') g.lineTo(x + 1, y + 1);
+      else g.lineTo(x - C * 0.08, y + C * 0.3);
       g.stroke();
     }
   } else if (ev.what === 'wind') {
     g.strokeStyle = '#ffffff';
     g.lineWidth = Math.max(1, C / 20);
-    for (let k = 0; k < 12; k++) {
-      const y = ((k * 37) % 100) / 100 * H;
-      const x = ((k * 61) % 100) / 100 * W + t * W * 1.6 - W * 0.6;
+    for (let k = 0; k < 14; k++) {
+      const y = (((k * 37) % 100) / 100) * H + Math.sin(t * 6 + k) * C * 0.15;
+      const x = (((k * 61) % 100) / 100) * W + t * W * 2 - W * 0.8;
       g.beginPath();
       g.moveTo(x, y);
-      g.lineTo(x + C * 1.2, y);
+      g.lineTo(x + C * 1.4, y);
       g.stroke();
     }
   } else if (ev.what === 'lightning') {
-    if (t > 0.35 && t < 0.5) {
+    if (t > 0.3 && t < 0.42) {
       g.globalAlpha = 0.7;
       g.fillStyle = '#ffffff';
       g.fillRect(0, 0, W, H);
     }
+    // молния бьёт в ветку
+    const hit = events.find((e) => e.type === 'lightningBranch');
+    if (hit && t > 0.28 && t < 0.6) {
+      const r = hitRect(hit, d, C);
+      if (r) bolt(g, W / 2, r.x + r.w / 2, r.y + r.h / 2, C, 1);
+    } else if (t > 0.28 && t < 0.5) bolt(g, W * 0.3, W * 0.55, H * 0.7, C, 0.9);
   } else if (ev.what === 'sun') {
     g.fillStyle = 'rgba(255,220,90,0.25)';
     g.beginPath();
     g.arc(W / 2, H * 0.28, C * (1.2 + t * 1.5), 0, Math.PI * 2);
     g.fill();
   } else if (ev.what === 'wildfire') {
-    for (let k = 0; k < 7; k++) drawSprite(g, 'fire', k * C, H - C * 0.6 - Math.abs(Math.sin(t * 9 + k)) * C * 0.2, C * 0.8, a);
+    for (let k = 0; k < 7; k++) drawFire(g, k * C, H - C * 0.6 - Math.abs(Math.sin(t * 9 + k)) * C * 0.2, C * 0.8, t * 2500 + k * 150, a);
   }
   g.restore();
 }
@@ -351,9 +642,10 @@ export function playSteps(steps, { g, C, dpr, uiFor, lang, speed, onCaption, don
       start = now;
       if (cur.caption) onCaption(cur.caption);
     }
-    const t = Math.min(1, (now - start) / (cur.ms / speed));
-    if (cur.draw) cur.draw(t);
-    if (t >= 1) cur = null;
+    const el = (now - start) * speed;
+    const t = Math.min(1, el / cur.ms);
+    if (cur.draw) cur.draw(t, now);
+    if (el >= cur.ms + (cur.hold || 0)) cur = null;
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
@@ -363,4 +655,3 @@ export function playSteps(steps, { g, C, dpr, uiFor, lang, speed, onCaption, don
     done();
   };
 }
-

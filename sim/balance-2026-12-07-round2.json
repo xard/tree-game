@@ -1,0 +1,474 @@
+{
+ "date": "2026-12-07",
+ "games": 400,
+ "seeds": "g0..g399",
+ "columns": {
+  "greedy": "% побед, разумная игра",
+  "random": "% побед, случайная игра",
+  "idle": "% побед без карт",
+  "noTrunk": "% поражений — съели ствол",
+  "time": "% поражений — кончились 32 хода",
+  "early": "% поражений к 10-му ходу"
+ },
+ "before": {
+  "note": "правила tree-v6 до пятого круга",
+  "base": [
+   {
+    "name": "сейчас",
+    "win": 43,
+    "noTrunk": 28,
+    "time": 30,
+    "early": 17
+   },
+   {
+    "name": "сейчас (случайно)",
+    "win": 40,
+    "noTrunk": 35,
+    "time": 25,
+    "early": 23
+   }
+  ],
+  "weather_off": [
+   {
+    "name": "без rain:spring",
+    "win": 37,
+    "noTrunk": 35,
+    "time": 29,
+    "early": 19
+   },
+   {
+    "name": "без rain:summer",
+    "win": 43,
+    "noTrunk": 30,
+    "time": 27,
+    "early": 17
+   },
+   {
+    "name": "без rain:autumn",
+    "win": 34,
+    "noTrunk": 31,
+    "time": 36,
+    "early": 17
+   },
+   {
+    "name": "без rain:winter",
+    "win": 43,
+    "noTrunk": 28,
+    "time": 29,
+    "early": 17
+   },
+   {
+    "name": "без sun:spring",
+    "win": 39,
+    "noTrunk": 35,
+    "time": 26,
+    "early": 19
+   },
+   {
+    "name": "без sun:summer",
+    "win": 45,
+    "noTrunk": 28,
+    "time": 27,
+    "early": 17
+   },
+   {
+    "name": "без sun:autumn",
+    "win": 45,
+    "noTrunk": 28,
+    "time": 28,
+    "early": 17
+   },
+   {
+    "name": "без sun:winter",
+    "win": 44,
+    "noTrunk": 27,
+    "time": 29,
+    "early": 17
+   },
+   {
+    "name": "без wind:spring",
+    "win": 44,
+    "noTrunk": 29,
+    "time": 28,
+    "early": 18
+   },
+   {
+    "name": "без wind:summer",
+    "win": 45,
+    "noTrunk": 28,
+    "time": 27,
+    "early": 17
+   },
+   {
+    "name": "без wind:autumn",
+    "win": 50,
+    "noTrunk": 27,
+    "time": 23,
+    "early": 17
+   },
+   {
+    "name": "без wind:winter",
+    "win": 32,
+    "noTrunk": 28,
+    "time": 40,
+    "early": 17
+   },
+   {
+    "name": "без lightning:spring",
+    "win": 34,
+    "noTrunk": 37,
+    "time": 30,
+    "early": 24
+   },
+   {
+    "name": "без lightning:summer",
+    "win": 44,
+    "noTrunk": 29,
+    "time": 27,
+    "early": 17
+   },
+   {
+    "name": "без lightning:autumn",
+    "win": 46,
+    "noTrunk": 28,
+    "time": 26,
+    "early": 17
+   },
+   {
+    "name": "без lightning:winter",
+    "win": 44,
+    "noTrunk": 28,
+    "time": 29,
+    "early": 17
+   },
+   {
+    "name": "без wildfire:spring",
+    "win": 71,
+    "noTrunk": 5,
+    "time": 25,
+    "early": 3
+   },
+   {
+    "name": "без wildfire:summer",
+    "win": 52,
+    "noTrunk": 25,
+    "time": 23,
+    "early": 17
+   },
+   {
+    "name": "без wildfire:autumn",
+    "win": 34,
+    "noTrunk": 28,
+    "time": 39,
+    "early": 17
+   },
+   {
+    "name": "без wildfire:winter",
+    "win": 44,
+    "noTrunk": 28,
+    "time": 29,
+    "early": 17
+   }
+  ],
+  "card_not_played": [
+   {
+    "name": "не играть bark",
+    "win": 23,
+    "noTrunk": 56,
+    "time": 21,
+    "early": 35
+   },
+   {
+    "name": "не играть leaf",
+    "win": 38,
+    "noTrunk": 30,
+    "time": 32,
+    "early": 18
+   },
+   {
+    "name": "не играть bird",
+    "win": 49,
+    "noTrunk": 31,
+    "time": 21,
+    "early": 17
+   },
+   {
+    "name": "не играть nest",
+    "win": 48,
+    "noTrunk": 31,
+    "time": 22,
+    "early": 17
+   },
+   {
+    "name": "не играть woodpecker",
+    "win": 38,
+    "noTrunk": 32,
+    "time": 31,
+    "early": 20
+   },
+   {
+    "name": "не играть squirrel",
+    "win": 44,
+    "noTrunk": 29,
+    "time": 27,
+    "early": 16
+   },
+   {
+    "name": "не играть grass",
+    "win": 42,
+    "noTrunk": 30,
+    "time": 28,
+    "early": 22
+   },
+   {
+    "name": "не играть bush",
+    "win": 38,
+    "noTrunk": 35,
+    "time": 28,
+    "early": 22
+   },
+   {
+    "name": "не играть flower",
+    "win": 41,
+    "noTrunk": 30,
+    "time": 30,
+    "early": 17
+   },
+   {
+    "name": "не играть bee",
+    "win": 41,
+    "noTrunk": 27,
+    "time": 33,
+    "early": 16
+   },
+   {
+    "name": "не играть hive",
+    "win": 41,
+    "noTrunk": 28,
+    "time": 31,
+    "early": 17
+   }
+  ],
+  "debuff_removed": [
+   {
+    "name": "без snake",
+    "win": 6,
+    "noTrunk": 74,
+    "time": 20,
+    "early": 35
+   },
+   {
+    "name": "без cuckoo",
+    "win": 36,
+    "noTrunk": 36,
+    "time": 28,
+    "early": 20
+   },
+   {
+    "name": "без beaver",
+    "win": 65,
+    "noTrunk": 19,
+    "time": 17,
+    "early": 12
+   },
+   {
+    "name": "без beetle",
+    "win": 56,
+    "noTrunk": 25,
+    "time": 19,
+    "early": 13
+   },
+   {
+    "name": "без caterpillarGreen",
+    "win": 50,
+    "noTrunk": 26,
+    "time": 24,
+    "early": 16
+   },
+   {
+    "name": "без caterpillarBlack",
+    "win": 49,
+    "noTrunk": 27,
+    "time": 25,
+    "early": 16
+   },
+   {
+    "name": "без bear",
+    "win": 42,
+    "noTrunk": 29,
+    "time": 29,
+    "early": 17
+   },
+   {
+    "name": "без eagle",
+    "win": 39,
+    "noTrunk": 30,
+    "time": 31,
+    "early": 18
+   }
+  ]
+ },
+ "proposals": [
+  {
+   "name": "сейчас",
+   "greedy": 43,
+   "random": 40,
+   "idle": 19,
+   "noTrunk": 28,
+   "time": 30,
+   "early": 17
+  },
+  {
+   "name": "весенний пожар гаснет через 2 хода",
+   "greedy": 48,
+   "random": 44,
+   "idle": 21,
+   "noTrunk": 19,
+   "time": 34,
+   "early": 11
+  },
+  {
+   "name": "змея идёт сначала к вредителям",
+   "greedy": 46,
+   "random": 42,
+   "idle": 19,
+   "noTrunk": 25,
+   "time": 28,
+   "early": 16
+  },
+  {
+   "name": "орехи без условия листьев",
+   "greedy": 48,
+   "random": 42,
+   "idle": 19,
+   "noTrunk": 26,
+   "time": 27,
+   "early": 16
+  },
+  {
+   "name": "осенний ветер сдувает только верхние листья",
+   "greedy": 44,
+   "random": 39,
+   "idle": 19,
+   "noTrunk": 27,
+   "time": 30,
+   "early": 17
+  },
+  {
+   "name": "голодные не мешают росту",
+   "greedy": 62,
+   "random": 52,
+   "idle": 37,
+   "noTrunk": 23,
+   "time": 15,
+   "early": 14
+  },
+  {
+   "name": "пожар 2 хода + змея к вредителям",
+   "greedy": 51,
+   "random": 45,
+   "idle": 21,
+   "noTrunk": 15,
+   "time": 34,
+   "early": 10
+  },
+  {
+   "name": "пожар 2 хода + змея к вредителям + орехи без листьев",
+   "greedy": 57,
+   "random": 49,
+   "idle": 21,
+   "noTrunk": 14,
+   "time": 29,
+   "early": 9
+  },
+  {
+   "name": "пожар 2 хода + змея к вредителям + орехи + осенний ветер мягче",
+   "greedy": 59,
+   "random": 49,
+   "idle": 21,
+   "noTrunk": 14,
+   "time": 27,
+   "early": 9
+  }
+ ],
+ "proposals_extra": [
+  {
+   "name": "бобров 6",
+   "win": 50,
+   "noTrunk": 28,
+   "time": 22,
+   "early": 16
+  },
+  {
+   "name": "бобров 4",
+   "win": 49,
+   "noTrunk": 25,
+   "time": 26,
+   "early": 14
+  },
+  {
+   "name": "голодные не мешают росту",
+   "win": 62,
+   "noTrunk": 23,
+   "time": 15,
+   "early": 14
+  },
+  {
+   "name": "орехи от 1 листа",
+   "win": 43,
+   "noTrunk": 27,
+   "time": 30,
+   "early": 17
+  },
+  {
+   "name": "летний ветер без бобров (нет эффекта)",
+   "win": 45,
+   "noTrunk": 28,
+   "time": 27,
+   "early": 17
+  },
+  {
+   "name": "бобров 6 + голодные не мешают",
+   "win": 70,
+   "noTrunk": 20,
+   "time": 10,
+   "early": 13
+  },
+  {
+   "name": "голодные не мешают + орехи от 1 листа",
+   "win": 62,
+   "noTrunk": 23,
+   "time": 15,
+   "early": 14
+  }
+ ],
+ "chosen": "весенний пожар гаснет сам через 2 хода + белка приносит орех каждый ход без условия листьев (выбор владельца 07.12.2026)",
+ "final": {
+  "name": "итог 07.12 (tree-v7)",
+  "greedy": {
+   "win": 53,
+   "noTrunk": 16,
+   "timeOut": 31,
+   "deadBy10": 10,
+   "nutsFall": 942,
+   "growBlockedShare": 62
+  },
+  "random": {
+   "win": 48,
+   "noTrunk": 25,
+   "timeOut": 28,
+   "deadBy10": 15,
+   "nutsFall": 624,
+   "growBlockedShare": 61
+  },
+  "idle": {
+   "win": 21,
+   "noTrunk": 57,
+   "timeOut": 22,
+   "deadBy10": 46,
+   "nutsFall": 0,
+   "growBlockedShare": 57
+  },
+  "keys": "win — % побед; timeOut — % поражений по 32 ходам; deadBy10 — % партий, проигранных к 10-му ходу; nutsFall — сколько раз упали орехи за 400 партий; growBlockedShare — % ходов без роста ствола"
+ }
+}
