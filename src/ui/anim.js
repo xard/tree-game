@@ -105,23 +105,23 @@ function diff(g, step, C, waitLabel) {
 // --- виды движения
 
 const FLYERS = new Set(['bird', 'woodpecker', 'bee', 'cuckoo', 'eagle', 'butterfly', 'chick']);
-const WALKERS = new Set(['beaver', 'bear']);
+const WALKERS = new Set(['beaver', 'bear', 'moose', 'hedgehog']);
 const CRAWLERS = new Set(['beetle', 'caterpillarGreen', 'caterpillarBlack']);
 const LIVING_T = new Set([...FLYERS, ...WALKERS, ...CRAWLERS, 'snake', 'squirrel']);
 // съеден тем, кто указан в причине
-const EATEN = new Set(['snake', 'bird', 'woodpecker', 'cuckoo', 'chick', 'caterpillar']);
+const EATEN = new Set(['snake', 'bird', 'woodpecker', 'cuckoo', 'chick', 'caterpillar', 'hedgehog', 'ants', 'moose']);
 // превращается на месте
 const MORPH = new Set(['hatch', 'grow', 'grows', 'metamorph', 'bushPlanted']);
 // какие события делают «появление на месте», а не приход издалека
 const POP_EVENTS = new Set(['birdHatched', 'chickHatched', 'metamorph', 'chickGrows', 'beeAppears', 'hiveAppears']);
 // действия: кто их делает — в поле by
-const CHEW = { beaverGnaws: 'wood', beaverEatsBush: 'leaf', beetleEats: 'wood', hungryBites: 'wood', caterpillarEats: 'leaf', bearEatsHoney: 'honey' };
-const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats']);
-const CHIPS = { wood: ['#8a5a2b', '#c89b5a'], leaf: ['#4f9a3a', '#9ccc65'], honey: ['#f2c14e', '#e0a800'] };
+const CHEW = { beaverGnaws: 'wood', beaverEatsBush: 'leaf', beetleEats: 'wood', hungryBites: 'wood', caterpillarEats: 'leaf', bearEatsHoney: 'honey', mooseBark: 'wood', mooseNuts: 'nut' };
+const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats', 'hedgehogEats']);
+const CHIPS = { wood: ['#8a5a2b', '#c89b5a'], leaf: ['#4f9a3a', '#9ccc65'], honey: ['#f2c14e', '#e0a800'], nut: ['#7a4a1e', '#b07a3a'] };
 
 const HIT = new Set([
   'beaverGnaws', 'beetleEats', 'caterpillarEats', 'hungryBites', 'burn', 'snakeBites', 'bearSweeps', 'beaverEatsBush',
-  'woodpeckerEats', 'birdEats', 'snakeEatsEgg', 'bearEatsHoney', 'fireBranches', 'lightningBranch', 'trunkLost', 'branchCellLost',
+  'woodpeckerEats', 'birdEats', 'snakeEatsEgg', 'bearEatsHoney', 'mooseBark', 'mooseNuts', 'hedgehogEats', 'fireBranches', 'lightningBranch', 'trunkLost', 'branchCellLost',
 ]);
 
 // Как уходит с поля: по причине и по виду.
@@ -131,6 +131,7 @@ function leaveKind(it, ev) {
   if (ev.via === 'trunk' || ev.via === 'branch' || ev.via === 'bush') return 'fall';
   const c = ev.cause;
   if (c === 'wind') return 'blown';
+  if (c === 'trampled') return 'trampled';
   if (c === 'downpour') return 'washed';
   if (c === 'eagle') return ev.carried ? 'carried' : 'leave';
   if (c === 'bear' || c === 'fire' || c === 'lightning' || c === 'thunder' && !LIVING_T.has(it.type)) return 'fall';
@@ -263,9 +264,10 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const fire = step.cur.fx.wildfire || step.cur.fx.fireRing || step.prev.fx.wildfire;
   if (!d.changes && !d.weather && !hits.length) {
     if (!caption) return null;
-    const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut'].includes(e.type));
+    const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut', 'anthillStops', 'hurricane', 'wolfHowls'].includes(e.type));
     if (!show) return null;
-    if (!fire) return { caption, ms: 1200, hold: 0, draw: null };
+    const scene = step.events.some((e) => e.type === 'wolfHowls' || e.type === 'hurricane');
+    if (!fire && !scene) return { caption, ms: 1200, hold: 0, draw: null };
   }
   const W = COLS * C;
   const H = boardH(C);
@@ -292,6 +294,10 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const eagle = step.events.find((e) => e.type === 'eagleTakes');
   if (eagle) for (const x of d.removed) if (x.ev && x.ev.cause === 'eagle') x.ev = { ...x.ev, carried: true };
   const nutFall = step.events.find((e) => e.type === 'nutsFall');
+  // волк: прибегает, воет, убегает; бобр убегает сразу, птицы — после воя
+  const wolfEv = step.events.find((e) => e.type === 'wolfHowls');
+  // ураган: вихрь проходит по полю слева направо и уносит листья
+  const storm = step.events.find((e) => e.type === 'hurricane');
 
   const moved = d.moved.filter((m) => !actors.has(m.a.id));
   const hidePrev = new Set([...d.removed.map((x) => x.it.id), ...d.moved.map((x) => x.a.id), ...actors.keys()]);
@@ -372,7 +378,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
       g.restore();
     }
     // опавшие листья — кружатся вниз (ветер уносит в сторону)
-    const windy = d.weather && d.weather.what === 'wind';
+    const windy = (d.weather && d.weather.what === 'wind') || !!storm;
     for (const v of d.leafGone) {
       const r = branchRect(C, v);
       const sway = Math.sin(e * Math.PI * 3) * C * 0.25;
@@ -406,7 +412,20 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     // ушедшие
     for (const { it, ev } of d.removed) {
       const kind = leaveKind(it, ev);
+      if (ev && (ev.cause === 'wolf' || ev.cause === 'wolfChase')) {
+        // убегают от волка: бобр — когда волк подбежал, птицы — когда он завыл
+        const k = ev.cause === 'wolf' ? clamp((te - 0.45) / 0.5) : clamp((te - 0.2) / 0.5);
+        const p = leavePath(it, k, W, C);
+        drawSprite(g, it.sprite, p.x, p.y, it.size, p.a);
+        continue;
+      }
       const a = Math.max(0, 1 - e);
+      if (kind === 'trampled') {
+        // растоптан: сплющивается к земле
+        const hh = it.size * (1 - e * 0.85);
+        drawSprite(g, it.sprite, it.x - it.size * e * 0.1, it.y + it.size - hh, it.size * (1 + e * 0.2), Math.max(0, 1 - e * e));
+        continue;
+      }
       if (kind === 'blown') drawSprite(g, it.sprite, it.x + e * C * 4, it.y - Math.sin(e * Math.PI) * C * 0.6, it.size, a);
       else if (kind === 'washed') drawSprite(g, it.sprite, it.x + Math.sin(e * 9) * C * 0.1, it.y + e * e * (H - it.y), it.size, a);
       else if (kind === 'carried') {
@@ -555,12 +574,79 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         drawSprite(g, ic, r.x + r.w / 2 - s / 2, r.y - s * 0.35 - s / 2, s, pulse);
       }
     }
+    if (wolfEv) drawWolf(g, te, W, C);
+    if (storm) drawStorm(g, te, W, C);
     if (d.weather) drawWeather(g, d.weather, t, W, C, step.events, d);
   };
   // время шага: погода медленнее и с задержкой, чтобы успеть прочитать (решение 07.12.2026)
-  const ms = isWeather ? 2500 : d.changes || actors.size || eagle ? 900 : hits.length ? 900 : 1200;
+  const ms = isWeather ? 2500 : wolfEv || storm ? 2200 : d.changes || actors.size || eagle ? 900 : hits.length ? 900 : 1200;
   const hold = isWeather ? 1500 : 250;
   return { caption, ms, hold, draw };
+}
+
+// Волк: бежит по земле к стволу, садится и воет (дуги звука), убегает в другую сторону.
+function drawWolf(g, t, W, C) {
+  const gy = 10 * C;
+  const stop = C * 0.9; // между муравейником и ежом, чтобы не закрывать их
+  let x;
+  let y = gy;
+  let howl = 0;
+  if (t < 0.3) {
+    const k = ease(t / 0.3);
+    x = lerp(-C, stop, k);
+    y = gy - Math.abs(Math.sin(k * Math.PI * 6)) * C * 0.1;
+  } else if (t < 0.7) {
+    x = stop;
+    howl = (t - 0.3) / 0.4;
+  } else {
+    const k = ease((t - 0.7) / 0.3);
+    x = lerp(stop, -C * 1.5, k);
+    y = gy - Math.abs(Math.sin(k * Math.PI * 6)) * C * 0.1;
+  }
+  g.save();
+  if (t >= 0.7) {
+    // убегает назад — разворачивается
+    g.translate(x + C, 0);
+    g.scale(-1, 1);
+    drawSprite(g, 'wolf', 0, y, C);
+  } else drawSprite(g, 'wolf', x, y, C);
+  g.restore();
+  if (howl > 0) {
+    g.save();
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = Math.max(1, C / 16);
+    const hx = x + C * 0.8;
+    const hy = y + C * 0.15;
+    for (let k = 0; k < 3; k++) {
+      const ph = (howl * 2 + k / 3) % 1;
+      g.globalAlpha = Math.max(0, 1 - ph) * Math.sin(howl * Math.PI);
+      g.beginPath();
+      g.arc(hx, hy, C * (0.3 + ph * 2.2), -Math.PI * 0.45, -Math.PI * 0.05);
+      g.stroke();
+    }
+    g.restore();
+  }
+}
+
+// Ураган: вихрь идёт по полю слева направо, качаясь.
+function drawStorm(g, t, W, C) {
+  const sz = C * 2.4;
+  const x = lerp(-sz, W, ease(t)) + Math.sin(t * Math.PI * 6) * C * 0.2;
+  const y = 10 * C + C - sz;
+  drawSprite(g, 'hurricane', x, y, sz, Math.min(1, Math.sin(t * Math.PI) * 2));
+  g.save();
+  g.globalAlpha = Math.sin(t * Math.PI) * 0.6;
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = Math.max(1, C / 20);
+  for (let k = 0; k < 10; k++) {
+    const yy = (((k * 37) % 100) / 100) * 10 * C;
+    const xx = (((k * 61) % 100) / 100) * W + t * W * 1.5 - W * 0.6;
+    g.beginPath();
+    g.moveTo(xx, yy);
+    g.lineTo(xx + C * 1.2, yy);
+    g.stroke();
+  }
+  g.restore();
 }
 
 function drawWeather(g, ev, t, W, C, events, d) {

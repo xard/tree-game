@@ -30,14 +30,14 @@ test('журнал: гром без существ — «никого не за�
   assert.ok(lines(s, 4, 'weather').some((l) => l.text === 'На дереве никого не задело'));
 });
 
-test('журнал: змея кусает двух бобров — одна строка «×2», место указано', () => {
+test('журнал: змея кусает двух короедов — одна строка «×2», место указано', () => {
   let s = blank({ turn: 10 });
-  s.moveBonus = -1; // снег: бобры в этот ход не грызут
-  ent(s, 'beaver', row(s, 1).id);
-  ent(s, 'beaver', row(s, 1).id);
+  s.moveBonus = -1; // снег: голодные короеды в этот ход не грызут
+  ent(s, 'beetle', row(s, 1).id, { hungry: true });
+  ent(s, 'beetle', row(s, 1).id, { hungry: true });
   nextDraw(s, 'snake');
   s = endTurn(s);
-  const bites = lines(s, 10, 'debuff').filter((l) => l.text === 'Змея укусила: Бобр');
+  const bites = lines(s, 10, 'debuff').filter((l) => l.text === 'Змея укусила: Короед');
   assert.equal(bites.length, 1);
   assert.equal(bites[0].n, 2);
   assert.deepEqual(bites[0].where, ['клетка ствола 1']);

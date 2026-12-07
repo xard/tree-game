@@ -14,7 +14,7 @@ export const SEASON_ICON = { spring: 'blossom', summer: 'sun', autumn: 'autumnLe
 
 // Полоса под деревом — только вредители у нижней клетки ствола (и у корня): то, что ждёт игрока
 // (решение владельца 07.12.2026). Помощники рисуются на самой клетке. Бобр, пока есть куст, — у куста.
-export const WAIT_TYPES = new Set(['snake', 'beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack', 'bear']);
+export const WAIT_TYPES = new Set(['snake', 'beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack', 'bear', 'moose']); // лось — 08.12.2026
 export function waitingEnts(s) {
   const at = new Set(['root', 'bush']);
   if (s.trunk[0]) at.add(s.trunk[0].id);
@@ -148,7 +148,7 @@ export function targetRect(s, type, t, C) {
     return { x: col * C, y: (10 - loc.row) * C, w: C, h: C };
   }
   if (t.cell === 'root') {
-    const col = type === 'grass' ? 1 : TRUNK_COL + 1;
+    const col = type === 'grass' ? 1 : type === 'hedgehog' ? 2 : type === 'anthill' ? 0 : TRUNK_COL + 1;
     return { x: col * C, y: 10 * C, w: C, h: C };
   }
   if (t.cell === 'bush') {
@@ -385,6 +385,8 @@ export function entPlacements(g, s, C, waitLabel) {
   for (const e of B.ents(s)) {
     if (e.at !== 'root' && e.at !== 'bush') continue;
     if (e.type === 'grass') put(e, 1 * C, 10 * C, C);
+    else if (e.type === 'anthill') put(e, 0, 10 * C, C); // муравейник — левый край земли
+    else if (e.type === 'hedgehog') put(e, 2 * C, 10 * C, C); // ёж — между травой и стволом
     else if (e.type === 'nutsFallen') put(e, 2 * C, 10 * C + C - small, small, { sprite: 'nut', twin: small / 2 });
     else if (e.type === 'bush') put(e, (TRUNK_COL + 1) * C, 10 * C, C, { sprite: e.eaten ? 'bushBitten' : 'bush', badge: e.eaten ? `${e.eaten}/2` : null });
     else if (e.type === 'flower' && e.at === 'bush') put(e, (TRUNK_COL + 2 + (e.slot || 0)) * C, 10 * C, C);
@@ -507,7 +509,10 @@ export function drawTrack(g, s, W, sel = null) {
     g.fillStyle = SEASON_BG[season];
     g.fillRect(x, y + 1, cw - 1, cw - 1);
     const w = s.track[i];
+    // прогноз погоды на этот ход (решение владельца 08.12.2026) — в клетке текущего хода
+    const fc = i + 1 === s.turn && s.phase !== 'over' && s.fc && s.fc.weather ? s.cards[s.fc.weather].type : null;
     if (w) drawSprite(g, w, x + (cw - icon) / 2, y + 1 + (cw - icon) / 2, icon);
+    else if (fc) drawSprite(g, fc, x + (cw - icon) / 2, y + 1 + (cw - icon) / 2, icon);
     else if (i + 1 > s.turn) drawSprite(g, SEASON_ICON[season], x + (cw - icon) / 2, y + 1 + (cw - icon) / 2, icon, 0.28);
     if (i + 1 === s.turn && s.phase !== 'over') {
       g.strokeStyle = '#c0392b';

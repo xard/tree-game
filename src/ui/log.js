@@ -21,27 +21,33 @@ const ICON = {
   squirrelRepelled: 'squirrel', hollowMade: 'woodpecker', woodpeckerLeaves: 'woodpecker', nut: 'nut', nutsFall: 'nut',
   eagleTakes: 'eagle', eagleGuards: 'eagle', cuckooKicksEgg: 'cuckoo', cuckooTakesNest: 'cuckoo',
   lightningBranch: 'lightning', barkStripped: 'lightning', sunPrune: 'sun',
+  reroll: 'cardBack', mooseTramples: 'moose', mooseBark: 'moose', mooseNuts: 'moose', mooseLeaves: 'moose',
+  wolfChases: 'wolf', wolfHowls: 'wolf', hurricane: 'hurricane', hedgehogEats: 'hedgehog', hedgehogLeaves: 'hedgehog',
+  antsEat: 'anthill', anthillStops: 'anthill', anthillGone: 'anthill', birdScared: 'bird',
 };
 const CAUSE_ICON = {
   thunder: 'lightning', wind: 'wind', downpour: 'rain', fire: 'fire', lightning: 'lightning', sun: 'sun', bear: 'bear',
   beaver: 'beaver', beetle: 'beetle', caterpillarGreen: 'caterpillarGreen', caterpillarBlack: 'caterpillarBlack',
+  wolf: 'wolf', scared: 'snake',
 };
 
 const GOOD = new Set([
   'grow', 'barkShield', 'leafShield', 'branchShield', 'beaverScared', 'birdEats', 'woodpeckerEats', 'eagleRepels',
   'fireOut', 'debuffBack', 'bushGrown', 'birdHatched', 'nestBuilt', 'hiveAppears', 'beeAppears', 'pollinate', 'eggLaid',
   'metamorph', 'butterflyPollinates', 'bearLeaves', 'hungryDone', 'bearKilled', 'eagleGuards', 'nut', 'nutsFall', 'hollowMade',
+  'wolfChases', 'hedgehogEats', 'antsEat', 'anthillStops', 'mooseLeaves',
 ]);
 const BAD = new Set([
   'trunkLost', 'branchCellLost', 'burn', 'fireStarts', 'fireBranches', 'lightningBranch', 'barkStripped', 'hungryBites',
   'beaverGnaws', 'beaverEatsBush', 'beetleEats', 'caterpillarEats', 'snakeEatsEgg', 'bearSweeps', 'bearEatsHoney',
   'redEggLaid', 'cuckooKicksEgg', 'cuckooTakesNest', 'chickReplacesEgg', 'chickTakesNest', 'chickGrows',
   'squirrelRepelled', 'birdLost', 'sunPrune', 'hiveExpired',
+  'mooseBark', 'mooseNuts', 'mooseTramples', 'hurricane',
 ]);
 // причины ухода, которые показываются сводной строкой «кто ушёл»
 const MASS = new Set([
   'thunder', 'wind', 'downpour', 'fire', 'lightning', 'sun', 'bear', 'beaver', 'beetle', 'caterpillarGreen',
-  'caterpillarBlack', 'nothingToEat', 'noBark', 'noTrunk', 'noFlowers', 'lost',
+  'caterpillarBlack', 'nothingToEat', 'noBark', 'noTrunk', 'noFlowers', 'lost', 'wolf',
 ]);
 // эти причины называются сами по себе, даже если вещь ушла вместе с клеткой
 const OWN_CAUSE = new Set(['thunder', 'wind', 'downpour', 'fire', 'lightning', 'sun']);
@@ -61,6 +67,8 @@ function tone(e) {
   if (e.type === 'snakeBites') return PESTS.has(e.what) ? 'good' : 'bad';
   if (e.type === 'eagleTakes') return e.what === 'bird' ? 'bad' : 'good';
   if (e.type === 'debuff') return e.placed ? 'bad' : '';
+  if (e.type === 'birdScared') return e.away ? 'bad' : '';
+  if (e.type === 'hurricane') return e.n ? 'bad' : '';
   if (GOOD.has(e.type)) return 'good';
   if (BAD.has(e.type)) return 'bad';
   return '';

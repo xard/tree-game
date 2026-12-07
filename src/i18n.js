@@ -30,7 +30,10 @@ export const STRINGS = {
       pestBoost: 'бобр и медведь ×2',
       frozen: 'снег: существа пропустят ход',
       extra: 'солнце: существа сходят дважды',
+      forecast: 'прогноз: {what}',
     },
+    reroll: 'Сменить погоду',
+    rerollHint: 'Отдать эту карту и сменить погоду этого хода (раз за ход)',
     seed: 'Партия',
     log: 'События',
     empty: 'Пусто',
@@ -43,11 +46,12 @@ export const STRINGS = {
       eagle: 'Орёл', rain: 'Дождь', sun: 'Солнце', wind: 'Ветер', lightning: 'Молния', wildfire: 'Пожар',
       egg: 'Яйцо', redEgg: 'Красное яйцо', chick: 'Кукушонок', butterfly: 'Бабочка', nutsFallen: 'Орехи',
       hollow: 'Дупло', nut: 'Орех',
+      moose: 'Лось', wolf: 'Волк', hurricane: 'Ураган', hedgehog: 'Ёж', anthill: 'Муравейник',
     },
     desc: {
       branch: 'Новая ветка у любой клетки ствола или продолжение ветки наружу, до 3 клеток.',
       leaf: 'Кладётся на ветку сверху или снизу. Если клетку ветки должно убрать — уходит лист.',
-      bird: 'Садится на ветку. На следующий ход вьёт гнездо. Охотится на гусениц.',
+      bird: 'Садится на ветку. На следующий ход вьёт гнездо. Охотится на гусениц и короедов. Змея её не кусает, а пугает.',
       woodpecker: 'Садится наверх ствола. Если на дереве есть короед, сразу съедает ближайшего, потом — по одному за ход. В конце хода делает дупло.',
       nest: 'На клетку ветки. На следующий ход в гнезде появляется яйцо, из него — птица.',
       flower: 'Только на свободную клетку ветки. На цветок сажают пчелу.',
@@ -57,9 +61,11 @@ export const STRINGS = {
       grass: 'На пустой корень (без куста). На следующий ход становится кустом.',
       squirrel: 'В дупло. Каждый ход приносит орех. 2 ореха падают: куст, бобр убегает.',
       hive: 'Только на свободную клетку ветки. Со следующего хода 4 хода прогоняет бобров. Медведь идёт к нему.',
+      hedgehog: 'У корня, один. Каждый ход съедает короеда или гусеницу на клетках ствола 1–2 и их ветках. Уходит через 4 хода.',
+      anthill: 'У корня, один. 6 ходов голодные короеды и гусеницы не садятся к стволу, а тех, кто уже сидит, съедают муравьи.',
     },
     weatherDesc: {
-      'rain:spring': '+2 листа на руку', 'rain:summer': '+1 ветка на руку',
+      'rain:spring': '+2 листа на руку; ствол +1 клетка, если не мешают вредители', 'rain:summer': '+1 ветка на руку; ствол +1 клетка, если не мешают вредители',
       'rain:autumn': 'Ливень смывает всех существ и объекты', 'rain:winter': 'Снег: существа пропускают ход',
       'sun:spring': '+1 цветок и +1 лист на руку', 'sun:summer': 'Уберите одну клетку ветки',
       'sun:autumn': 'Змеи ползут на клетку быстрее', 'sun:winter': 'Существа сходят дважды',
@@ -82,6 +88,8 @@ export const STRINGS = {
       egg: ['яйцо', 'яйца', 'яиц'], redEgg: ['красное яйцо', 'красных яйца', 'красных яиц'], flower: ['цветок', 'цветка', 'цветков'],
       hive: ['улей', 'улья', 'ульев'], leaf: ['лист', 'листа', 'листьев'], branch: ['ветка', 'ветки', 'веток'],
       bark: ['кора', 'коры', 'кор'], bush: ['куст', 'куста', 'кустов'], grass: ['трава', 'травы', 'трав'],
+      moose: ['лось', 'лося', 'лосей'], wolf: ['волк', 'волка', 'волков'], hedgehog: ['ёж', 'ежа', 'ежей'],
+      anthill: ['муравейник', 'муравейника', 'муравейников'],
       times: ['раз', 'раза', 'раз'],
     },
     pestDoingMany: {
@@ -103,13 +111,15 @@ export const STRINGS = {
       branchesBusy: 'на всех клетках веток уже что-то есть', noFlower: 'на дереве нет цветов', flowersBusy: 'на всех цветах уже кто-то сидит (пчела или чёрная гусеница)',
       barkFull: 'кора уже на всех клетках ствола', bushExists: 'куст уже есть: он может быть только один, а трава сажается только на пустой корень', grassExists: 'трава уже растёт на корне',
       noHollow: 'на стволе нет дупла (его делает дятел)', hollowsBusy: 'во всех дуплах уже сидят белки', none: '',
+      hedgehogExists: 'ёж у корня уже есть: он может быть только один', anthillExists: 'муравейник у корня уже есть: он может быть только один', noTrunk: 'у дерева нет ствола',
     },
     waitLabel: 'У нижней клетки ствола (сходят, когда вы закончите ход)',
     waitShort: 'У ствола:',
     animSpeed: ['Анимация выключена', 'Анимация: обычная', 'Анимация: быстрая'],
     waitDoes: {
       bear: 'полезет к улью и сметёт всё на пути; без улья дойдёт до верхушки и уйдёт', woodpecker: 'съест короеда, сделает дупло',
-      snake: 'поползёт к ближайшему существу и укусит его (яйца съест)', cuckoo: 'подложит красное яйцо в гнездо',
+      snake: 'поползёт к ближайшему существу и укусит его (яйца съест, птиц спугнёт, бобров не тронет)', cuckoo: 'подложит красное яйцо в гнездо',
+      moose: 'сдерёт кору с двух нижних клеток ствола (по клетке за ход), потом съест все орехи и уйдёт; дождь и медведь прогонят',
     },
     // журнал: части хода, места, что делают дебафы
     phases: {
@@ -121,7 +131,7 @@ export const STRINGS = {
       far: ', {n}-я от ствола', root: 'корень', bush: 'куст',
     },
     debuffDo: {
-      snake: 'Кусает существ на своей клетке и ест яйца, потом ползёт к ближайшей добыче. Бобра тоже кусает.',
+      snake: 'Кусает существ на своей клетке и ест яйца, потом ползёт к ближайшей добыче. Бобров не трогает; взрослую птицу не кусает, а пугает — она перелетает.',
       beaver: 'Со следующего хода грызёт ствол снизу; если есть куст — сначала 2 хода ест куст. Улей прогоняет.',
       beetle: 'Съедает кору и спускается к следующей коре; коры нет — уходит.',
       caterpillarGreen: 'Съест лист и через ход станет бабочкой. Птица её съест.',
@@ -129,6 +139,9 @@ export const STRINGS = {
       bear: 'Идёт к улью и сметает всё на пути (кору, листья, существ); улья нет — лезет на верхушку и уходит.',
       eagle: 'Забирает змею, бобра или птицу; если некого — 2 хода сторожит верхушку от змей и бобров.',
       cuckoo: 'Занимает свободное гнездо и подкладывает красное яйцо — из него вылупится кукушонок.',
+      moose: 'Сразу топчет траву. Каждый ход сдирает кору с одной из двух нижних клеток ствола, потом за ход съедает все орехи и уходит. Рост не останавливает. Прогоняют дождь и медведь, кусает змея.',
+      wolf: 'Прогоняет бобра, воет — птицы с клеток ствола 1–4 и их веток улетают — и уходит.',
+      hurricane: 'Сдувает все листья.',
       hungry: 'Есть нечего: сидит на низу ствола и в следующий ход сгрызёт нижнюю клетку ствола (кора примет укус).',
       noGrow: 'Пока вредитель на дереве, ствол не растёт.',
     },
@@ -145,17 +158,39 @@ export const STRINGS = {
       caterpillarGreen: 'Пропало вместе с клеткой ствола: {list}', caterpillarBlack: 'Пропало вместе с клеткой ствола: {list}',
       nothingToEat: 'Ушли — нечего есть: {list}', noBark: 'Ушли — кора кончилась: {list}', noTrunk: 'Ушли — ствола нет: {list}',
       noFlowers: 'Улетели — нет цветов: {list}', lost: 'Ушли: {list}',
+      wolf: 'Волк воем спугнул: {list}', scared: 'Улетели от змеи — сесть некуда: {list}',
     },
     nobodyHit: 'На дереве никого не задело',
     trackFuture: 'Ход {n} ({season}): погода ещё не выпала',
     trackPast: 'Ход {n} ({season}) — {what}: {effect}',
+    trackForecast: 'Ход {n} ({season}) — прогноз: {what}: {effect}. Не нравится — выберите карту и нажмите «Сменить погоду» (раз за ход, карта уходит).',
     why: { deal: 'раздача', rain: 'дождь', sun: 'солнце', bee: 'пчела', pest: 'на дереве вредитель', fire: 'идёт пожар' },
     back: {
       smoke: 'дым', fireRing: 'огонь вокруг дерева', eagle: 'орёл на верхушке', noTrunk: 'нет ствола',
-      hive: 'улей', noBark: 'нет коры', nothingToEat: 'нечего есть', noNest: 'нет свободного гнезда', unknown: '',
+      hive: 'улей', noBark: 'нет коры', nothingToEat: 'нечего есть', noNest: 'нет свободного гнезда', bear: 'у дерева медведь', unknown: '',
     },
     ev: {
       grow: 'Ствол вырос: {row} из 10',
+      'grow:rain': 'Дождь: ствол вырос — {row} из 10',
+      reroll: 'Погода сменена: была «{from}», стала «{what}» (отдана карта: {paid})',
+      mooseTramples: 'Лось затоптал траву',
+      mooseBark: 'Лось трётся о ствол — содрал кору',
+      mooseNuts: 'Лось съел орехи ({n})',
+      mooseLeaves: 'Лось ушёл',
+      'mooseLeaves:done': 'Лось ушёл: делать больше нечего',
+      'mooseLeaves:rain': 'Дождь прогнал лося',
+      'mooseLeaves:bear': 'Медведь прогнал лося',
+      wolfChases: 'Волк прогнал бобра',
+      wolfHowls: 'Волк завыл и ушёл',
+      hurricane: 'Ураган сдул листья: {n}',
+      'hurricane:0': 'Ураган: листьев на дереве не было',
+      hedgehogEats: 'Ёж съел: {what}',
+      hedgehogLeaves: 'Ёж ушёл',
+      antsEat: 'Муравьи съели голодного вредителя: {what}',
+      anthillStops: 'Муравьи не пустили к стволу: {what}',
+      anthillGone: 'Муравейник опустел',
+      birdScared: 'Змея спугнула птицу — птица перелетела',
+      'birdScared:away': 'Змея спугнула птицу — птица улетела',
       gain: 'На руку: {what} ({why})',
       play: 'Сыграно: {what}',
       discard: 'В отбой: {what}',
@@ -183,7 +218,7 @@ export const STRINGS = {
       birdHatched: 'Из яйца вылупилась птица',
       birdLost: 'Птенцу негде сесть — улетел',
       nestBuilt: 'Птица свила гнездо',
-      birdEats: 'Птица съела гусеницу',
+      birdEats: 'Птица съела: {what}',
       woodpeckerEats: 'Дятел съел короеда',
       pollinate: 'Пчела опылила цветок',
       hiveAppears: 'Появился улей',
@@ -231,18 +266,19 @@ export const STRINGS = {
 <h2>Ход</h2>
 <ol><li>Ствол растёт на клетку сам — но не растёт, пока на дереве бобр, короед или гусеница либо идёт пожар.</li>
 <li>На руку: 1 ветка и 2 бафа.</li>
+<li>Сразу видна погода этого хода (прогноз — на шкале погоды и в строке над полем). Не нравится — выберите карту и нажмите «Сменить погоду»: карта уходит, погода тянется заново. Раз за ход.</li>
 <li>Вы кладёте карты (нажмите карту, потом место на дереве). На руке — не больше 4 карт.</li>
 <li>Существа действуют в порядке появления.</li>
-<li>Тянутся дебафы — вредители: весной и летом по два, с осени по три. Первые 2 хода тихие: дебафов и пожара нет.</li>
-<li>Тянется погода; эффект зависит от сезона.</li></ol>
+<li>Тянутся дебафы: весной по три, с лета по четыре. Первые 2 хода тихие: дебафов и пожара нет.</li>
+<li>Приходит погода из прогноза; эффект зависит от сезона. Дождь весной и летом добавляет стволу клетку, если на дереве нет вредителей и пожара.</li></ol>
 <h2>Защита</h2>
 <p>Кора принимает удар вместо клетки ствола. Полные ветки (3 клетки) с обеих сторон защищают клетку от бобра и медведя: сначала теряется левая, потом правая. Лист защищает свою клетку ветки: вместо клетки уходит лист (сначала верхний). Если теряется вся ветка, клетки проверяются от ствола наружу: клетка с листом теряет лист и остаётся, первая клетка без листа теряется вместе со всем, что дальше.</p>
 <h2>Помощники</h2>
-<p>Дятел сразу съедает ближайшего короеда, потом по одному за ход, и делает дупло — в него можно посадить белку. Белка в дупле каждый ход приносит орех; 2 ореха падают на корень, прогоняют бобра, и на следующий ход из них вырастает куст. Трава сажается только на пустой корень и на следующий ход становится кустом; куст, положенный на траву, заменяет её. Куст задерживает бобра: бобр 2 раза грызёт куст, и куст пропадает. Пчела садится только на свободный цветок. Осенний дым до конца осени не пускает на дерево птиц, пчёл, дятлов и белок.</p>
+<p>Дятел сразу съедает ближайшего короеда, потом по одному за ход, и делает дупло — в него можно посадить белку. Белка в дупле каждый ход приносит орех; 2 ореха падают на корень, прогоняют бобра, и на следующий ход из них вырастает куст. Трава сажается только на пустой корень и на следующий ход становится кустом; куст, положенный на траву, заменяет её. Куст задерживает бобра: бобр 2 раза грызёт куст, и куст пропадает. Пчела садится только на свободный цветок. Птица ест гусениц и короедов. Ёж (у корня, один) 4 хода съедает по короеду или гусенице на клетках ствола 1–2 и их ветках. Муравейник (у корня, один) 6 ходов не пускает к стволу голодных короедов и гусениц, а тех, кто уже сидит, съедает. Осенний дым до конца осени не пускает на дерево птиц, пчёл, дятлов и белок.</p>
 <h2>Поле</h2>
 <p>Новые вредители садятся на нижнюю клетку ствола; все, кто сидит у нижней клетки ствола, показаны в ряд под деревом («У ствола:», на клетке — стрелка с числом); нажмите на ряд, чтобы узнать, что они будут делать. Ходят они, когда вы закончите ход. Сезон виден по фону и по цвету клеток погоды.</p>
 <h2>Опасности</h2>
-<p>Бобр грызёт ствол снизу — дерево оседает. Улей и упавшие орехи прогоняют бобра, куст его задерживает. Медведь идёт к улью и сметает всё на пути. Змея кусает существ и ест яйца. Короед ест кору. Гусеницы едят листья и цветы и становятся бабочками. Голодный короед или гусеница (нечего есть) садится на низ ствола и на следующий ход грызёт нижнюю клетку; кора принимает укус. Весенний пожар со следующего хода жжёт ствол снизу 2 хода (дождь тушит раньше); кора принимает огонь. Кукушка подкладывает красное яйцо.</p>
+<p>Бобр грызёт ствол снизу — дерево оседает. Улей и упавшие орехи прогоняют бобра, куст его задерживает. Медведь идёт к улью и сметает всё на пути. Змея кусает существ и ест яйца; бобров не трогает, взрослую птицу не кусает, а пугает — птица перелетает в свободное гнездо или повыше на ветку, а если некуда — улетает. Короед ест кору. Гусеницы едят листья и цветы и становятся бабочками. Голодный короед или гусеница (нечего есть) садится на низ ствола и на следующий ход грызёт нижнюю клетку; кора принимает укус. Весенний пожар со следующего хода жжёт ствол снизу 2 хода (дождь тушит раньше); кора принимает огонь. Кукушка подкладывает красное яйцо. Лось сразу топчет траву, каждый ход сдирает кору с одной из двух нижних клеток ствола, потом съедает все орехи и уходит; прогоняют дождь и медведь, кусает змея. Волк прогоняет бобра, воет — птицы с клеток ствола 1–4 и их веток улетают — и уходит. Ураган сдувает все листья.</p>
 <p>Нажмите на клетку без выбранной карты — увидите, что на ней.</p>`,
   },
   en: {
@@ -274,7 +310,10 @@ export const STRINGS = {
       pestBoost: 'beaver & bear ×2',
       frozen: 'snow: creatures will skip a turn',
       extra: 'sun: creatures will act twice',
+      forecast: 'forecast: {what}',
     },
+    reroll: 'Change weather',
+    rerollHint: 'Give up this card to change this turn\'s weather (once per turn)',
     seed: 'Game',
     log: 'Events',
     empty: 'Empty',
@@ -287,11 +326,12 @@ export const STRINGS = {
       eagle: 'Eagle', rain: 'Rain', sun: 'Sun', wind: 'Wind', lightning: 'Lightning', wildfire: 'Fire',
       egg: 'Egg', redEgg: 'Red egg', chick: 'Cuckoo chick', butterfly: 'Butterfly', nutsFallen: 'Nuts',
       hollow: 'Hollow', nut: 'Nut',
+      moose: 'Moose', wolf: 'Wolf', hurricane: 'Hurricane', hedgehog: 'Hedgehog', anthill: 'Anthill',
     },
     desc: {
       branch: 'Start a branch next to any trunk cell or extend one outward, up to 3 cells.',
       leaf: 'Goes on top or under a branch cell. If the cell would be removed, the leaf goes instead.',
-      bird: 'Sits on a branch. Builds a nest next turn. Hunts caterpillars.',
+      bird: 'Sits on a branch. Builds a nest next turn. Hunts caterpillars and bark beetles. Snakes scare it instead of biting.',
       woodpecker: 'Sits on top of the trunk. If there is a bark beetle, eats the nearest one at once, then one per turn. Makes a hollow at end of turn.',
       nest: 'On a branch cell. Next turn an egg appears; a bird hatches from it.',
       flower: 'Only on a free branch cell. Bees sit on flowers.',
@@ -301,9 +341,11 @@ export const STRINGS = {
       grass: 'On an empty root (no bush). Becomes a bush next turn.',
       squirrel: 'Into a hollow. Brings a nut every turn. 2 nuts fall: bush, beaver flees.',
       hive: 'Only on a free branch cell. From next turn scares beavers for 4 turns. Bears go for it.',
+      hedgehog: 'At the root, one at a time. Each turn eats a bark beetle or caterpillar on trunk cells 1–2 and their branches. Leaves after 4 turns.',
+      anthill: 'At the root, one at a time. For 6 turns hungry bark beetles and caterpillars cannot settle at the trunk, and ants eat those already there.',
     },
     weatherDesc: {
-      'rain:spring': '+2 leaves to hand', 'rain:summer': '+1 branch to hand',
+      'rain:spring': '+2 leaves to hand; trunk +1 cell unless pests are on the tree', 'rain:summer': '+1 branch to hand; trunk +1 cell unless pests are on the tree',
       'rain:autumn': 'Downpour washes away creatures and objects', 'rain:winter': 'Snow: creatures skip a turn',
       'sun:spring': '+1 flower and +1 leaf to hand', 'sun:summer': 'Remove one branch cell',
       'sun:autumn': 'Snakes crawl a cell faster', 'sun:winter': 'Creatures act twice',
@@ -321,6 +363,7 @@ export const STRINGS = {
       butterfly: ['butterfly', 'butterflies'], woodpecker: ['woodpecker', 'woodpeckers'], squirrel: ['squirrel', 'squirrels'],
       nest: ['nest', 'nests'], egg: ['egg', 'eggs'], redEgg: ['red egg', 'red eggs'], flower: ['flower', 'flowers'], hive: ['beehive', 'beehives'],
       leaf: ['leaf', 'leaves'], branch: ['branch', 'branches'], bark: ['bark', 'bark'], bush: ['bush', 'bushes'], grass: ['grass', 'grass'],
+      moose: ['moose', 'moose'], wolf: ['wolf', 'wolves'], hedgehog: ['hedgehog', 'hedgehogs'], anthill: ['anthill', 'anthills'],
       times: ['time', 'times'],
     },
     pestDoingMany: {
@@ -340,13 +383,15 @@ export const STRINGS = {
       branchesBusy: 'every branch cell is already taken', noFlower: 'there are no flowers on the tree', flowersBusy: 'every flower is taken (a bee or a black caterpillar)',
       barkFull: 'every trunk cell already has bark', bushExists: 'there is already a bush: only one is allowed, and grass only goes on an empty root', grassExists: 'grass is already growing on the root',
       noHollow: 'there is no hollow in the trunk (a woodpecker makes one)', hollowsBusy: 'every hollow already has a squirrel', none: '',
+      hedgehogExists: 'there is already a hedgehog at the root: only one is allowed', anthillExists: 'there is already an anthill at the root: only one is allowed', noTrunk: 'the tree has no trunk',
     },
     waitLabel: 'At the lowest trunk cell (they act when you end your turn)',
     waitShort: 'At trunk:',
     animSpeed: ['Animation off', 'Animation: normal', 'Animation: fast'],
     waitDoes: {
       bear: 'will climb to the beehive sweeping everything on the way; with no hive it reaches the top and leaves', woodpecker: 'will eat a bark beetle and make a hollow',
-      snake: 'will crawl to the nearest creature and bite it (eats eggs)', cuckoo: 'will lay a red egg in a nest',
+      snake: 'will crawl to the nearest creature and bite it (eats eggs, scares birds, leaves beavers alone)', cuckoo: 'will lay a red egg in a nest',
+      moose: 'will strip bark from the two lowest trunk cells (one per turn), then eat all nuts and leave; rain and bears drive it off',
     },
     phases: {
       grow: 'Growth', deal: 'To hand', player: 'Your moves', creatures: 'Creatures',
@@ -357,7 +402,7 @@ export const STRINGS = {
       far: ', {n} from the trunk', root: 'root', bush: 'bush',
     },
     debuffDo: {
-      snake: 'Bites creatures on its cell and eats eggs, then crawls to the nearest prey. Bites beavers too.',
+      snake: 'Bites creatures on its cell and eats eggs, then crawls to the nearest prey. Leaves beavers alone; does not bite adult birds but scares them to another spot.',
       beaver: 'From next turn gnaws the trunk from below; with a bush it eats the bush for 2 turns first. A beehive scares it off.',
       beetle: 'Eats bark and moves down to the next bark; leaves when there is none.',
       caterpillarGreen: 'Will eat a leaf and become a butterfly a turn later. A bird eats it.',
@@ -365,6 +410,9 @@ export const STRINGS = {
       bear: 'Heads for a beehive and sweeps everything on its way (bark, leaves, creatures); with no hive it climbs to the top and leaves.',
       eagle: 'Takes a snake, beaver or bird; if there is none, guards the top for 2 turns against snakes and beavers.',
       cuckoo: 'Takes a free nest and plants a red egg — a cuckoo chick will hatch.',
+      moose: 'Tramples grass at once. Each turn strips bark from one of the two lowest trunk cells, then eats all nuts in one turn and leaves. Does not stop growth. Rain and bears drive it off; snakes bite it.',
+      wolf: 'Chases a beaver away, howls — birds on trunk cells 1–4 and their branches fly off — and leaves.',
+      hurricane: 'Blows away all leaves.',
       hungry: 'Nothing to eat: waits at the bottom of the trunk and gnaws the lowest trunk cell next turn (bark takes the bite).',
       noGrow: 'While a pest is on the tree, the trunk does not grow.',
     },
@@ -381,17 +429,39 @@ export const STRINGS = {
       caterpillarGreen: 'Lost with the trunk cell: {list}', caterpillarBlack: 'Lost with the trunk cell: {list}',
       nothingToEat: 'Left — nothing to eat: {list}', noBark: 'Left — no bark left: {list}', noTrunk: 'Left — no trunk: {list}',
       noFlowers: 'Flew off — no flowers: {list}', lost: 'Left: {list}',
+      wolf: 'The wolf\'s howl scared off: {list}', scared: 'Fled the snake — nowhere to sit: {list}',
     },
     nobodyHit: 'Nobody on the tree was affected',
     trackFuture: 'Turn {n} ({season}): weather not drawn yet',
     trackPast: 'Turn {n} ({season}) — {what}: {effect}',
+    trackForecast: 'Turn {n} ({season}) — forecast: {what}: {effect}. Don\'t like it? Pick a card and press “Change weather” (once per turn, the card is spent).',
     why: { deal: 'deal', rain: 'rain', sun: 'sun', bee: 'bee', pest: 'a pest is on the tree', fire: 'the tree is on fire' },
     back: {
       smoke: 'smoke', fireRing: 'fire ring', eagle: 'eagle on top', noTrunk: 'no trunk',
-      hive: 'beehive', noBark: 'no bark', nothingToEat: 'nothing to eat', noNest: 'no free nest', unknown: '',
+      hive: 'beehive', noBark: 'no bark', nothingToEat: 'nothing to eat', noNest: 'no free nest', bear: 'a bear is at the tree', unknown: '',
     },
     ev: {
       grow: 'Trunk grew: {row} of 10',
+      'grow:rain': 'Rain: the trunk grew — {row} of 10',
+      reroll: 'Weather changed: was “{from}”, now “{what}” (card given: {paid})',
+      mooseTramples: 'The moose trampled the grass',
+      mooseBark: 'The moose rubs against the trunk — bark stripped',
+      mooseNuts: 'The moose ate the nuts ({n})',
+      mooseLeaves: 'The moose left',
+      'mooseLeaves:done': 'The moose left: nothing more to do',
+      'mooseLeaves:rain': 'Rain drove the moose away',
+      'mooseLeaves:bear': 'The bear drove the moose away',
+      wolfChases: 'The wolf chased a beaver away',
+      wolfHowls: 'The wolf howled and left',
+      hurricane: 'The hurricane blew away leaves: {n}',
+      'hurricane:0': 'Hurricane: there were no leaves on the tree',
+      hedgehogEats: 'The hedgehog ate: {what}',
+      hedgehogLeaves: 'The hedgehog left',
+      antsEat: 'Ants ate a hungry pest: {what}',
+      anthillStops: 'Ants kept a pest off the trunk: {what}',
+      anthillGone: 'The anthill emptied',
+      birdScared: 'A snake scared a bird — it moved to another spot',
+      'birdScared:away': 'A snake scared a bird — it flew away',
       gain: 'To hand: {what} ({why})',
       play: 'Played: {what}',
       discard: 'Discarded: {what}',
@@ -419,7 +489,7 @@ export const STRINGS = {
       birdHatched: 'A bird hatched',
       birdLost: 'The fledgling had nowhere to sit and flew off',
       nestBuilt: 'A bird built a nest',
-      birdEats: 'A bird ate a caterpillar',
+      birdEats: 'A bird ate: {what}',
       woodpeckerEats: 'A woodpecker ate a bark beetle',
       pollinate: 'A bee pollinated a flower',
       hiveAppears: 'A beehive appeared',
@@ -467,18 +537,19 @@ export const STRINGS = {
 <h2>Turn</h2>
 <ol><li>The trunk grows one cell by itself — but not while a beaver, bark beetle or caterpillar is on the tree, or while it is on fire.</li>
 <li>You get 1 branch and 2 buffs.</li>
+<li>This turn's weather is known in advance (forecast on the weather track and in the line above the board). Don't like it? Pick a card and press “Change weather”: the card is spent and the weather is drawn again. Once per turn.</li>
 <li>Play cards (tap a card, then a spot on the tree). Keep at most 4 cards in hand.</li>
 <li>Creatures act in order of arrival.</li>
-<li>Debuffs (pests) are drawn: two in spring and summer, three from autumn on. The first 2 turns are calm: no debuffs and no fire.</li>
-<li>A weather card is drawn; its effect depends on the season.</li></ol>
+<li>Debuffs are drawn: three in spring, four from summer on. The first 2 turns are calm: no debuffs and no fire.</li>
+<li>The forecast weather arrives; its effect depends on the season. Rain in spring and summer adds a trunk cell unless pests are on the tree or it is on fire.</li></ol>
 <h2>Protection</h2>
 <p>Bark takes a hit instead of a trunk cell. Full branches (3 cells) on both sides protect a cell from beavers and bears: the left one goes first, then the right. A leaf protects its branch cell: the leaf goes instead of the cell (top leaf first). When a whole branch is lost, cells are checked from the trunk outward: a cell with a leaf loses the leaf and stays, the first cell without one is lost with everything beyond it.</p>
 <h2>Helpers</h2>
-<p>The woodpecker eats the nearest bark beetle at once, then one per turn, and makes a hollow where a squirrel can live. A squirrel in a hollow brings a nut every turn; 2 nuts fall onto the root, scare a beaver off, and next turn grow into a bush. Grass only goes on an empty root and turns into a bush next turn; a bush played on grass replaces it. The bush holds a beaver back: the beaver gnaws it twice and the bush is gone. A bee only lands on a free flower. Autumn smoke keeps birds, bees, woodpeckers and squirrels off the tree until the end of autumn.</p>
+<p>The woodpecker eats the nearest bark beetle at once, then one per turn, and makes a hollow where a squirrel can live. A squirrel in a hollow brings a nut every turn; 2 nuts fall onto the root, scare a beaver off, and next turn grow into a bush. Grass only goes on an empty root and turns into a bush next turn; a bush played on grass replaces it. The bush holds a beaver back: the beaver gnaws it twice and the bush is gone. A bee only lands on a free flower. Birds eat caterpillars and bark beetles. A hedgehog (at the root, one at a time) eats a bark beetle or caterpillar on trunk cells 1–2 and their branches each turn for 4 turns. An anthill (at the root, one at a time) keeps hungry bark beetles and caterpillars off the trunk for 6 turns and eats those already there. Autumn smoke keeps birds, bees, woodpeckers and squirrels off the tree until the end of autumn.</p>
 <h2>Board</h2>
 <p>New pests land on the lowest trunk cell; everyone at the lowest trunk cell is shown in a row under the tree (“At trunk:”, the cell shows an arrow with a count); tap the row to see what they will do. They act when you end your turn. The season shows in the background and in the colour of the weather cells.</p>
 <h2>Dangers</h2>
-<p>The beaver gnaws the trunk from below and the tree sinks. A beehive and fallen nuts scare it off; a bush holds it up. The bear heads for a beehive and sweeps everything on its way. Snakes bite creatures and eat eggs. Bark beetles eat bark. Caterpillars eat leaves and flowers and become butterflies. A hungry bark beetle or caterpillar (nothing to eat) settles at the bottom of the trunk and gnaws the lowest cell next turn; bark takes the bite. Spring fire burns the trunk from below for 2 turns from the next turn (rain puts it out sooner); bark takes the fire. The cuckoo plants a red egg.</p>
+<p>The beaver gnaws the trunk from below and the tree sinks. A beehive and fallen nuts scare it off; a bush holds it up. The bear heads for a beehive and sweeps everything on its way. Snakes bite creatures and eat eggs; they leave beavers alone and don't bite adult birds but scare them — the bird moves to a free nest or higher up a branch, or flies away if there is nowhere to go. Bark beetles eat bark. Caterpillars eat leaves and flowers and become butterflies. A hungry bark beetle or caterpillar (nothing to eat) settles at the bottom of the trunk and gnaws the lowest cell next turn; bark takes the bite. Spring fire burns the trunk from below for 2 turns from the next turn (rain puts it out sooner); bark takes the fire. The cuckoo plants a red egg. The moose tramples grass at once, strips bark from one of the two lowest trunk cells each turn, then eats all nuts and leaves; rain and bears drive it off, snakes bite it. The wolf chases a beaver away, howls — birds on trunk cells 1–4 and their branches fly off — and leaves. The hurricane blows away all leaves.</p>
 <p>Tap a cell with no card selected to see what is on it.</p>`,
   },
 };
@@ -511,7 +582,9 @@ export function eventText(lang, e) {
   const S = STRINGS[lang];
   if (e.type === 'removed' || e.type === 'branchPlaced') return null;
   if (e.type === 'gain' && e.why === 'deal') return null; // раздачу показываем одной строкой в UI
-  const tpl = e.type === 'fireOut' && e.cause === 'burnedOut' ? S.ev.fireBurnedOut : S.ev[e.type];
+  const sub = e.type === 'mooseLeaves' ? e.why : e.type === 'hurricane' && !e.n ? '0' : e.type === 'birdScared' && e.away ? 'away'
+    : e.type === 'grow' && e.why ? e.why : null;
+  const tpl = e.type === 'fireOut' && e.cause === 'burnedOut' ? S.ev.fireBurnedOut : (sub && S.ev[`${e.type}:${sub}`]) || S.ev[e.type];
   if (!tpl) return null;
   const name = (t) => S.names[t] || t || '';
   const params = {
@@ -519,6 +592,8 @@ export function eventText(lang, e) {
     what: name(e.what),
     why: e.type === 'debuffBack' ? S.back[e.why] ?? e.why : S.why[e.why] ?? e.why,
     deck: S.deckNames[e.deck] || e.deck,
+    from: name(e.from),
+    paid: name(e.paid),
     season: e.season ? S.seasons[e.season] : '',
     effect: e.type === 'weather' ? S.weatherDesc[`${e.what === undefined ? '' : e.what}:${e.season}`] : '',
     result: e.result === 'win' ? S.win : e.reason === 'noTrunk' ? S.loseNoTrunk : S.lose,

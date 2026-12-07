@@ -16,6 +16,7 @@ export function blank({ trunk = 3, turn = 5 } = {}) {
   s.trunk = [];
   s.ents = {};
   s.log = [];
+  s.fc = { weather: null }; // прогноз пуст: погоду задаёт nextDraw
   s.turn = turn;
   for (let i = 0; i < trunk; i++) addTrunk(s);
   return s;
@@ -33,6 +34,7 @@ function deckOf(type) {
     rain: 'weather', sun: 'weather', wind: 'weather', lightning: 'weather', wildfire: 'weather',
     snake: 'debuff', cuckoo: 'debuff', beaver: 'debuff', beetle: 'debuff',
     caterpillarGreen: 'debuff', caterpillarBlack: 'debuff', bear: 'debuff', eagle: 'debuff',
+    moose: 'debuff', wolf: 'debuff', hurricane: 'debuff',
   };
   return map[type] || 'buff';
 }

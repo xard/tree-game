@@ -1,7 +1,7 @@
 // Боты для headless-симулятора. Бот видит только публичное API движка.
 
-import { applyAction, legalTargets } from '../src/engine/engine.js';
-import { HAND_MAX } from '../src/engine/cards.js';
+import { applyAction, legalTargets, canReroll } from '../src/engine/engine.js';
+import { HAND_MAX, seasonOf } from '../src/engine/cards.js';
 import * as B from '../src/engine/board.js';
 
 // Простой детерминированный ГПСЧ бота (отдельно от RNG партии).
@@ -41,7 +41,46 @@ export function randomBot(seed) {
 
 // Бот с простыми эвристиками: защищает низ ствола, строит полные ветки снизу,
 // кладёт листья, держит кусты и ульи против бобра.
-const PRIORITY = ['bark', 'branch', 'grass', 'bush', 'leaf', 'flower', 'bee', 'hive', 'nest', 'bird', 'woodpecker', 'squirrel'];
+const PRIORITY = ['bark', 'branch', 'grass', 'bush', 'hedgehog', 'anthill', 'leaf', 'flower', 'bee', 'hive', 'nest', 'bird', 'woodpecker', 'squirrel'];
+
+// «Без карт»: ничего не кладёт, только сбрасывает лишнее.
+export const idleBot = {
+  name: 'idle',
+  choose: (s, o) => o[0],
+  turn(s) {
+    while (s.hand.length > HAND_MAX) s = applyAction(s, { type: 'discard', card: s.hand[0] });
+    return s;
+  },
+};
+
+// Что придержать на руке, глядя на прогноз погоды (6-й круг, 08.12.2026).
+function holdSet(s) {
+  const hold = new Set();
+  const w = s.fc && s.fc.weather && s.cards[s.fc.weather].type;
+  const key = w ? `${w}:${seasonOf(s.turn)}` : '';
+  const LIVE = ['bird', 'bee', 'woodpecker', 'squirrel', 'hedgehog'];
+  if (key === 'wind:autumn') ['leaf', 'nest', 'hive', 'flower'].forEach((x) => hold.add(x));
+  if (key === 'wind:winter' || key === 'lightning:spring') LIVE.forEach((x) => hold.add(x));
+  if (key === 'rain:autumn') [...LIVE, 'nest', 'flower', 'hive', 'bush', 'grass', 'anthill'].forEach((x) => hold.add(x));
+  if (key === 'lightning:winter') hold.add('bark');
+  return hold;
+}
+
+// Погода, которую стоит сменить, отдав карту.
+function badWeather(s, type) {
+  const key = `${type}:${seasonOf(s.turn)}`;
+  const leaves = B.allLeaves(s).length;
+  const branches = B.branchCount(s);
+  switch (key) {
+    case 'wildfire:spring': return s.trunk.length >= 3;
+    case 'wind:autumn': return leaves >= 4;
+    case 'wildfire:summer': return branches >= 3;
+    case 'lightning:summer': case 'lightning:autumn': return branches >= 4;
+    case 'rain:autumn': return B.ents(s).length >= 4;
+    case 'lightning:winter': return s.trunk.filter((t) => t.bark).length >= 2;
+    default: return false;
+  }
+}
 
 function scoreTarget(s, type, t) {
   const loc = B.locate(s, t.cell === 'bush' || t.cell === 'root' ? t.cell : t.cell);
@@ -65,6 +104,14 @@ function scoreTarget(s, type, t) {
 
 export function greedyBot(seed) {
   const r = botRng(seed);
+  // чем больше — тем менее нужна карта
+  const val = (s, c) => {
+    let v = PRIORITY.indexOf(s.cards[c].type);
+    if (v < 0) v = PRIORITY.length;
+    if (!legalTargets(s, c).length) v += 6;
+    return v;
+  };
+  const worst = (s, list) => list.reduce((a, b) => (val(s, b) > val(s, a) ? b : a));
   return {
     name: 'greedy',
     choose(s, options) {
@@ -84,10 +131,11 @@ export function greedyBot(seed) {
       return best;
     },
     turn(s) {
+      const hold = holdSet(s);
       for (let guard = 0; guard < 20; guard++) {
         const playable = s.hand
           .map((c) => ({ c, type: s.cards[c].type, ts: legalTargets(s, c) }))
-          .filter((x) => x.ts.length);
+          .filter((x) => x.ts.length && !hold.has(x.type));
         if (!playable.length) break;
         playable.sort((a, b) => PRIORITY.indexOf(a.type) - PRIORITY.indexOf(b.type));
         const { c, type, ts } = playable[0];
@@ -102,7 +150,13 @@ export function greedyBot(seed) {
         }
         s = applyAction(s, { type: 'play', card: c, target: best });
       }
-      while (s.hand.length > HAND_MAX) s = applyAction(s, { type: 'discard', card: s.hand[0] });
+      if (s.phase === 'over') return s;
+      // плохая погода в прогнозе — сменить, отдав самую ненужную карту
+      if (canReroll(s) && badWeather(s, s.cards[s.fc.weather].type)) {
+        const pay = worst(s, s.hand);
+        if (val(s, pay) >= 8 || s.hand.length > HAND_MAX) s = applyAction(s, { type: 'reroll', card: pay });
+      }
+      while (s.hand.length > HAND_MAX) s = applyAction(s, { type: 'discard', card: worst(s, s.hand) });
       return s;
     },
   };

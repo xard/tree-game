@@ -56,6 +56,8 @@ main { display: flex; flex-direction: column; align-items: center; gap: 6px; pad
 #actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
 #hand-count { margin-right: auto; opacity: 0.8; }
 #hand-count.warn { color: #ff9e85; font-weight: 600; opacity: 1; }
+body:not(.wide) #hand-count.busy { display: none; }
+body:not(.wide) #actions.rr button { font-size: 12px; padding: 4px 2px; line-height: 1.1; }
 
 #log-box summary { cursor: pointer; opacity: 0.85; }
 #log { max-height: 30vh; overflow-y: auto; font-size: 12px; padding: 4px 2px; }
@@ -88,6 +90,7 @@ main { display: flex; flex-direction: column; align-items: center; gap: 6px; pad
 body.wide main { flex-direction: row; align-items: flex-start; justify-content: center; gap: 16px; }
 body.wide #side { width: 380px; }
 body.wide #log { max-height: calc(100vh - 330px); }
+body.wide #actions button { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
 #track { cursor: pointer; }
 
 /* Телефон (решение 07.12.2026): игра занимает весь экран — поле во всю ширину, подсказка поверх

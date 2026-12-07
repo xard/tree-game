@@ -1,7 +1,7 @@
 // Интерфейс: связывает движок, отрисовку и DOM.
 // Партия хранится как seed + список действий и при перезагрузке переигрывается (движок детерминирован).
 
-import { createGame, applyAction, legalTargets, canEnd, noTargetReason, setTracer } from '../engine/engine.js';
+import { createGame, applyAction, legalTargets, canEnd, canReroll, noTargetReason, setTracer } from '../engine/engine.js';
 import { buildSteps, playSteps } from './anim.js';
 import { HAND_MAX, seasonOf } from '../engine/cards.js';
 import * as B from '../engine/board.js';
@@ -12,7 +12,7 @@ import {
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVE_KEY = 'tree-save-v1';
+const SAVE_KEY = 'tree-save-v2'; // v2 — шестой круг (08.12.2026): старые записи ходов с новыми правилами не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -331,6 +331,7 @@ function renderStatus() {
   if (game.boost.debuff) fx.push(E.pestBoost);
   if (game.moveBonus < 0) fx.push(E.frozen);
   if (game.moveBonus > 0) fx.push(E.extra);
+  if (game.phase !== 'over' && game.fc && game.fc.weather) fx.push(fmt(E.forecast, { what: S.names[game.cards[game.fc.weather].type] }));
   $('effects').textContent = fx.join(' · ');
   const d = game.decks;
   $('decks').textContent = `${S.decks}: ${S.deckNames.buff} ${d.buff.length} · ${S.deckNames.debuff} ${d.debuff.length} · ${S.deckNames.leaf} ${d.leaf.length} · ${S.deckNames.branch} ${d.branch.length}`;
@@ -408,6 +409,12 @@ function renderHand() {
   $('btn-end').disabled = !canEnd(game);
   $('btn-discard').textContent = S.discard;
   $('btn-discard').hidden = !selected;
+  const rr = !!selected && canReroll(game);
+  $('btn-reroll').textContent = S.reroll;
+  $('btn-reroll').title = S.rerollHint;
+  $('btn-reroll').hidden = !rr;
+  $('hand-count').classList.toggle('busy', rr);
+  $('actions').classList.toggle('rr', rr);
   $('btn-discard').classList.toggle('warn', over);
   $('hand-count').textContent = `${game.hand.length}/${HAND_MAX}`;
   $('hand-count').classList.toggle('warn', over);
@@ -505,7 +512,10 @@ function onTrackTap(ev) {
   const n = i + 1;
   const season = seasonOf(n);
   const w = game.track[i];
-  const text = w
+  const fw = !w && game.phase !== 'over' && n === game.turn && game.fc && game.fc.weather ? game.cards[game.fc.weather].type : null;
+  const text = fw
+    ? fmt(S.trackForecast, { n, season: S.seasons[season], what: S.names[fw], effect: S.weatherDesc[`${fw}:${season}`] })
+    : w
     ? fmt(S.trackPast, { n, season: S.seasons[season], what: S.names[w], effect: S.weatherDesc[`${w}:${season}`] })
     : fmt(S.trackFuture, { n, season: S.seasons[season] });
   selected = null;
@@ -520,6 +530,7 @@ function bind() {
   $('track').addEventListener('click', onTrackTap);
   $('btn-end').onclick = () => act({ type: 'end' });
   $('btn-discard').onclick = () => selected && act({ type: 'discard', card: selected });
+  $('btn-reroll').onclick = () => selected && canReroll(game) && act({ type: 'reroll', card: selected });
   $('btn-new').onclick = () => startGame(newSeed());
   $('banner-new').onclick = () => startGame(newSeed());
   $('btn-lang').onclick = () => {

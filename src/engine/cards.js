@@ -3,10 +3,14 @@
 export const DECKS = {
   trunk: { trunk: 10 },
   branch: { branch: 21 },
-  buff: { bird: 3, woodpecker: 2, nest: 4, flower: 4, bee: 2, bush: 2, bark: 3, grass: 3, squirrel: 2 },
+  buff: {
+    bird: 3, woodpecker: 2, nest: 4, flower: 4, bee: 2, bush: 2, bark: 3, grass: 3, squirrel: 2,
+    hedgehog: 2, anthill: 2, // ёж и муравейник — 6-й круг, решение владельца 08.12.2026
+  },
   debuff: {
     snake: 3, cuckoo: 2, beaver: 8, beetle: 3, // бобров 8 вместо 4 — баланс Q-37, 03.12.2026
     caterpillarGreen: 2, caterpillarBlack: 2, bear: 3, eagle: 1,
+    moose: 3, wolf: 2, hurricane: 2, // лось, волк, ураган — решение владельца 08.12.2026
   },
   weather: { rain: 8, sun: 8, wind: 8, lightning: 4, wildfire: 4 }, // пожаров 4: было 8 (Q-37), вернули 4 по выбору владельца 07.12.2026
   leaf: { leaf: 20 },
@@ -16,7 +20,7 @@ export const DECKS = {
 export const LIVING = new Set([
   'bird', 'eagle', 'woodpecker', 'bee', 'snake', 'cuckoo', 'chick',
   'caterpillarGreen', 'caterpillarBlack', 'bear', 'squirrel', 'butterfly',
-  'beaver', 'beetle',
+  'beaver', 'beetle', 'moose', 'hedgehog',
 ]);
 
 export const CATERPILLARS = new Set(['caterpillarGreen', 'caterpillarBlack']);
