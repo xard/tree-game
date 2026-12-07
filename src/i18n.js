@@ -54,7 +54,7 @@ export const STRINGS = {
       bee: 'Сажается на цветок, каждый ход опыляет ближайший. После 2 опылений — улей на руку.',
       bush: 'Растёт на корне. Бобр сначала 2 хода ест куст и только потом берётся за ствол.',
       bark: 'На клетку ствола. Принимает удар вместо клетки.',
-      grass: 'На корень. На следующий ход становится кустом.',
+      grass: 'На пустой корень (без куста). На следующий ход становится кустом.',
       squirrel: 'В дупло. Если на ветке у дупла 2 листа — орех за ход. 2 ореха падают: куст, бобр убегает.',
       hive: 'Только на свободную клетку ветки. Со следующего хода 4 хода прогоняет бобров. Медведь идёт к нему.',
     },
@@ -101,11 +101,12 @@ export const STRINGS = {
       phase: 'сейчас не ваш ход', smoke: 'дым до конца осени: живые не садятся на дерево', branchesFull: 'все ветки уже полные (по 3 клетки), а новых веток больше не поставить',
       leavesFull: 'на всех клетках веток уже по 2 листа', noBranch: 'на дереве нет ни одной клетки ветки', eagle: 'орёл на верхушке не подпускает птиц',
       branchesBusy: 'на всех клетках веток уже что-то есть', noFlower: 'на дереве нет цветов', flowersBusy: 'на всех цветах уже кто-то сидит (пчела или чёрная гусеница)',
-      barkFull: 'кора уже на всех клетках ствола', bushExists: 'куст уже есть — он может быть только один', grassExists: 'трава уже растёт на корне',
+      barkFull: 'кора уже на всех клетках ствола', bushExists: 'куст уже есть: он может быть только один, а трава сажается только на пустой корень', grassExists: 'трава уже растёт на корне',
       noHollow: 'на стволе нет дупла (его делает дятел)', hollowsBusy: 'во всех дуплах уже сидят белки', none: '',
     },
     waitLabel: 'У нижней клетки ствола (сходят, когда вы закончите ход)',
     waitShort: 'У ствола:',
+    animSpeed: ['Анимация выключена', 'Анимация: обычная', 'Анимация: быстрая'],
     waitDoes: {
       bear: 'полезет к улью и сметёт всё на пути; без улья дойдёт до верхушки и уйдёт', woodpecker: 'съест короеда, сделает дупло',
       snake: 'поползёт к ближайшему существу и укусит его (яйца съест)', cuckoo: 'подложит красное яйцо в гнездо',
@@ -236,7 +237,7 @@ export const STRINGS = {
 <h2>Защита</h2>
 <p>Кора принимает удар вместо клетки ствола. Полные ветки (3 клетки) с обеих сторон защищают клетку от бобра и медведя: сначала теряется левая, потом правая. Лист защищает свою клетку ветки: вместо клетки уходит лист (сначала верхний). Если теряется вся ветка, клетки проверяются от ствола наружу: клетка с листом теряет лист и остаётся, первая клетка без листа теряется вместе со всем, что дальше.</p>
 <h2>Помощники</h2>
-<p>Дятел сразу съедает ближайшего короеда, потом по одному за ход, и делает дупло — в него можно посадить белку. Трава на следующий ход становится кустом; куст задерживает бобра на 2 хода. Пчела садится только на свободный цветок. Осенний дым до конца осени не пускает на дерево птиц, пчёл, дятлов и белок.</p>
+<p>Дятел сразу съедает ближайшего короеда, потом по одному за ход, и делает дупло — в него можно посадить белку. Трава сажается только на пустой корень и на следующий ход становится кустом; куст, положенный на траву, заменяет её. Куст задерживает бобра: бобр 2 раза грызёт куст, и куст пропадает. Пчела садится только на свободный цветок. Осенний дым до конца осени не пускает на дерево птиц, пчёл, дятлов и белок.</p>
 <h2>Поле</h2>
 <p>Новые вредители садятся на нижнюю клетку ствола; все, кто сидит у нижней клетки ствола, показаны в ряд под деревом («У ствола:», на клетке — стрелка с числом); нажмите на ряд, чтобы узнать, что они будут делать. Ходят они, когда вы закончите ход. Сезон виден по фону и по цвету клеток погоды.</p>
 <h2>Опасности</h2>
@@ -296,7 +297,7 @@ export const STRINGS = {
       bee: 'Sits on a flower and pollinates the nearest one each turn. After 2 — a beehive to your hand.',
       bush: 'Grows on the root. A beaver spends 2 turns eating the bush before it starts on the trunk.',
       bark: 'On a trunk cell. Takes a hit instead of the cell.',
-      grass: 'On the root. Becomes a bush next turn.',
+      grass: 'On an empty root (no bush). Becomes a bush next turn.',
       squirrel: 'Into a hollow. With 2 leaves on the branch by the hollow — a nut per turn. 2 nuts fall: bush, beaver flees.',
       hive: 'Only on a free branch cell. From next turn scares beavers for 4 turns. Bears go for it.',
     },
@@ -336,11 +337,12 @@ export const STRINGS = {
       phase: 'it is not your turn', smoke: 'smoke until the end of autumn: no creature can land on the tree', branchesFull: 'all branches are full (3 cells) and no more branches can be started',
       leavesFull: 'every branch cell already has 2 leaves', noBranch: 'there is no branch cell on the tree', eagle: 'the eagle on top keeps birds away',
       branchesBusy: 'every branch cell is already taken', noFlower: 'there are no flowers on the tree', flowersBusy: 'every flower is taken (a bee or a black caterpillar)',
-      barkFull: 'every trunk cell already has bark', bushExists: 'there is already a bush — only one is allowed', grassExists: 'grass is already growing on the root',
+      barkFull: 'every trunk cell already has bark', bushExists: 'there is already a bush: only one is allowed, and grass only goes on an empty root', grassExists: 'grass is already growing on the root',
       noHollow: 'there is no hollow in the trunk (a woodpecker makes one)', hollowsBusy: 'every hollow already has a squirrel', none: '',
     },
     waitLabel: 'At the lowest trunk cell (they act when you end your turn)',
     waitShort: 'At trunk:',
+    animSpeed: ['Animation off', 'Animation: normal', 'Animation: fast'],
     waitDoes: {
       bear: 'will climb to the beehive sweeping everything on the way; with no hive it reaches the top and leaves', woodpecker: 'will eat a bark beetle and make a hollow',
       snake: 'will crawl to the nearest creature and bite it (eats eggs)', cuckoo: 'will lay a red egg in a nest',
@@ -470,7 +472,7 @@ export const STRINGS = {
 <h2>Protection</h2>
 <p>Bark takes a hit instead of a trunk cell. Full branches (3 cells) on both sides protect a cell from beavers and bears: the left one goes first, then the right. A leaf protects its branch cell: the leaf goes instead of the cell (top leaf first). When a whole branch is lost, cells are checked from the trunk outward: a cell with a leaf loses the leaf and stays, the first cell without one is lost with everything beyond it.</p>
 <h2>Helpers</h2>
-<p>The woodpecker eats the nearest bark beetle at once, then one per turn, and makes a hollow where a squirrel can live. Grass turns into a bush next turn; the bush holds a beaver back for 2 turns. A bee only lands on a free flower. Autumn smoke keeps birds, bees, woodpeckers and squirrels off the tree until the end of autumn.</p>
+<p>The woodpecker eats the nearest bark beetle at once, then one per turn, and makes a hollow where a squirrel can live. Grass only goes on an empty root and turns into a bush next turn; a bush played on grass replaces it. The bush holds a beaver back: the beaver gnaws it twice and the bush is gone. A bee only lands on a free flower. Autumn smoke keeps birds, bees, woodpeckers and squirrels off the tree until the end of autumn.</p>
 <h2>Board</h2>
 <p>New pests land on the lowest trunk cell; everyone at the lowest trunk cell is shown in a row under the tree (“At trunk:”, the cell shows an arrow with a count); tap the row to see what they will do. They act when you end your turn. The season shows in the background and in the colour of the weather cells.</p>
 <h2>Dangers</h2>

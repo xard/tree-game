@@ -1,7 +1,8 @@
 // Интерфейс: связывает движок, отрисовку и DOM.
 // Партия хранится как seed + список действий и при перезагрузке переигрывается (движок детерминирован).
 
-import { createGame, applyAction, legalTargets, canEnd, noTargetReason } from '../engine/engine.js';
+import { createGame, applyAction, legalTargets, canEnd, noTargetReason, setTracer } from '../engine/engine.js';
+import { buildSteps, playSteps } from './anim.js';
 import { HAND_MAX, seasonOf } from '../engine/cards.js';
 import * as B from '../engine/board.js';
 import { STRINGS, detectLang, fmt, countPhrase } from '../i18n.js';
@@ -24,6 +25,9 @@ let flash = [];
 let flashTimer = null;
 let message = '';
 let C = 48;
+// анимация хода: 1 — обычная, 2 — быстрая, 0 — выключена
+let animSpeed = Number(localStorage.getItem('tree-anim') ?? 1);
+let cancelAnim = null;
 
 // ---------------------------------------------------------------- партия
 
@@ -71,22 +75,60 @@ function save() {
   }
 }
 
+const snap = (st) => {
+  const { log: _l, ...rest } = st;
+  return { s: structuredClone(rest), n: st.log.length };
+};
+
 function act(action) {
+  if (cancelAnim) cancelAnim();
   const before = game.log.length;
+  const frames = animSpeed ? [snap(game)] : null;
+  if (frames) setTracer((st) => frames.push(snap(st)));
   try {
     game = applyAction(game, action);
   } catch (e) {
     message = e.message;
     renderAll();
     return;
+  } finally {
+    setTracer(null);
   }
   actions.push(action);
   save();
   selected = null;
   info = null;
   message = '';
-  flashEvents(game.log.slice(before));
-  renderAll();
+  if (frames) animate(frames, before);
+  else {
+    flashEvents(game.log.slice(before));
+    renderAll();
+  }
+}
+
+// Проигрывает ход на поле, потом показывает итог. Нажатие на поле — сразу к итогу.
+function animate(frames, before) {
+  const steps = buildSteps(frames, game.log);
+  const dpr = window.devicePixelRatio || 1;
+  const g = $('board').getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  document.body.classList.add('busy');
+  renderLog();
+  cancelAnim = playSteps(steps, {
+    g, C, dpr, lang, speed: animSpeed,
+    uiFor: (st) => ({ seasonName: cap(S.seasons[seasonOf(Math.min(st.turn, 32))]), waitLabel: S.waitShort }),
+    onCaption: (text) => {
+      $('overlay').textContent = text;
+      $('overlay').className = '';
+      $('status').textContent = text;
+    },
+    done: () => {
+      cancelAnim = null;
+      document.body.classList.remove('busy');
+      flashEvents(game.log.slice(before));
+      renderAll();
+    },
+  });
 }
 
 function flashEvents(evs) {
@@ -102,22 +144,55 @@ function flashEvents(evs) {
 
 // ---------------------------------------------------------------- размеры
 
+// Решение 07.12.2026: на телефоне поле занимает всю ширину, поэтому клетка не обязана быть
+// кратной 16 пикселям (пиксели спрайтов могут отличаться на 1 физический пиксель — на глаз незаметно).
+// На широком экране — кратно 16 физическим пикселям, там места хватает.
+function snapCell(cell, dpr, exact) {
+  if (!exact) return Math.floor(cell * dpr) / dpr;
+  return (Math.max(1, Math.floor((cell * dpr) / 16)) * 16) / dpr;
+}
+
+const ACT_W = 84;
+const CARD_H = 54;
+
 function layout() {
-  const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const wide = vw >= 860 && vw > vh;
+  const dpr = window.devicePixelRatio || 1;
+  const wide = window.innerWidth >= 860 && window.innerWidth > vh;
   document.body.classList.toggle('wide', wide);
+  document.documentElement.classList.toggle('narrow', !wide); // без полосы прокрутки: на телефоне её и так нет
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const root = document.documentElement.style;
   let cell;
   if (wide) {
-    cell = Math.floor((vh - 130) / (ROWS + 0.5));
+    cell = (vh - 130) / (ROWS + 0.5);
   } else {
-    // B4: 7 колонок по ширине; если экран низкий — уменьшаем, чтобы влезла рука.
-    cell = Math.min(Math.floor((vw - 8) / COLS), Math.floor((vh - 290) / (ROWS + 0.5)));
+    // Телефон: всё окно — игра. Поле во всю ширину, если по высоте хватает места под карты.
+    const cardW = Math.floor((vw - 8 - ACT_W - 4 - 3 * 4) / 4);
+    root.setProperty('--card-w', `${cardW}px`);
+    root.setProperty('--card-h', `${CARD_H}px`);
+    root.setProperty('--act-w', `${ACT_W}px`);
+    const headerH = document.querySelector('header').offsetHeight;
+    const controlsH = 2 * CARD_H + 4;
+    const rest = headerH + 9 + 7 + controlsH + trackGeom(vw).h + 2;
+    cell = Math.min(vw / COLS, (vh - rest) / (ROWS + 0.5));
   }
-  const scale = Math.max(1, Math.floor(cell / 16));
-  C = scale * 16;
+  applySize(snapCell(Math.max(16, cell), dpr, wide), wide, vw, dpr);
+  if (!wide) {
+    // доводка по факту: низ кнопок должен совпасть с низом экрана
+    const over = $('controls').getBoundingClientRect().bottom + window.scrollY - vh;
+    if (Math.abs(over) > 1) {
+      const fit = Math.min(vw / COLS, C - over / (ROWS + 0.5));
+      applySize(snapCell(Math.max(16, fit), dpr, false), wide, vw, dpr);
+    }
+  }
+}
+
+function applySize(c, wide, vw, dpr) {
+  C = c;
+  const root = document.documentElement.style;
+  root.setProperty('--cell', `${C}px`);
   const W = COLS * C;
-  const dpr = window.devicePixelRatio || 1;
   const board = $('board');
   board.style.width = `${W}px`;
   board.style.height = `${boardH(C)}px`;
@@ -129,7 +204,8 @@ function layout() {
   track.style.height = `${th}px`;
   track.width = Math.round(W * dpr);
   track.height = Math.round(th * dpr);
-  document.documentElement.style.setProperty('--board-w', `${W}px`);
+  $('overlay').style.left = `${Math.round(C * 2)}px`;
+  root.setProperty('--board-w', `${wide ? W : vw}px`);
 }
 
 // ---------------------------------------------------------------- отрисовка
@@ -141,6 +217,7 @@ function currentTargets() {
 }
 
 function drawAll() {
+  if (cancelAnim) return; // идёт анимация — поле рисует она
   const dpr = window.devicePixelRatio || 1;
   const bg = $('board').getContext('2d');
   bg.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -184,7 +261,8 @@ function renderAll(resized = false) {
   $('btn-lang').textContent = S.lang;
   // На узком экране — значки, полные названия в подсказке.
   const narrow = window.innerWidth < 520;
-  for (const [id, label, glyph] of [['btn-new', S.newGame, '↻'], ['btn-rules', S.rules, '?'], ['btn-full', S.fullscreen, '⛶']]) {
+  const speedLabel = S.animSpeed[animSpeed];
+  for (const [id, label, glyph] of [['btn-new', S.newGame, '↻'], ['btn-rules', S.rules, '?'], ['btn-full', S.fullscreen, '⛶'], ['btn-speed', speedLabel, ['⏸', '▶', '⏩'][animSpeed]]]) {
     $(id).textContent = narrow ? glyph : label;
     $(id).title = label;
     $(id).setAttribute('aria-label', label);
@@ -225,6 +303,16 @@ function renderStatus() {
   const st = $('status');
   st.textContent = text;
   st.className = game.phase === 'over' ? (game.result === 'win' ? 'win' : 'lose') : '';
+  // на телефоне подсказка и эффекты — поверх верхнего ряда неба
+  const ov = $('overlay');
+  ov.textContent = text || '';
+  if (fx.length) {
+    const f = document.createElement('div');
+    f.className = 'fx';
+    f.textContent = fx.join(' · ');
+    ov.appendChild(f);
+  }
+  ov.className = st.className;
   $('banner').hidden = game.phase !== 'over';
   $('banner-text').textContent = game.result === 'win' ? S.win : game.reason === 'noTrunk' ? S.loseNoTrunk : S.lose;
   $('banner-new').textContent = S.newGame;
@@ -254,7 +342,7 @@ function renderHand() {
     if (id === selected) btn.classList.add('sel');
     const playable = playerPhase && legalTargets(game, id).length > 0;
     if (!playable) btn.classList.add('dim');
-    btn.appendChild(iconCanvas(type, 32));
+    btn.appendChild(iconCanvas(type, document.body.classList.contains('wide') ? 32 : 28));
     const label = document.createElement('span');
     label.textContent = S.names[type];
     btn.appendChild(label);
@@ -325,6 +413,10 @@ function describeCell(cellId) {
 // ---------------------------------------------------------------- ввод
 
 function onBoardTap(ev) {
+  if (cancelAnim) {
+    cancelAnim();
+    return;
+  }
   const rect = $('board').getBoundingClientRect();
   const px = ev.clientX - rect.left;
   const py = ev.clientY - rect.top;
@@ -383,6 +475,11 @@ function bind() {
     localStorage.setItem('tree-lang', lang);
     renderAll();
   };
+  $('btn-speed').onclick = () => {
+    animSpeed = (animSpeed + 1) % 3;
+    localStorage.setItem('tree-anim', String(animSpeed));
+    renderAll();
+  };
   $('btn-rules').onclick = () => {
     $('rules-body').innerHTML = S.help;
     $('rules').hidden = false;
@@ -390,6 +487,15 @@ function bind() {
   $('rules').onclick = (e) => {
     if (e.target.id === 'rules' || e.target.id === 'rules-close') $('rules').hidden = true;
   };
+  // Телефон: первое касание разворачивает игру на весь экран (кнопка ⛶ возвращает обратно).
+  const autoFull = () => {
+    const el = document.documentElement;
+    if (!document.body.classList.contains('wide') && matchMedia('(pointer: coarse)').matches && !document.fullscreenElement
+      && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches && el.requestFullscreen) {
+      el.requestFullscreen().catch(() => {});
+    }
+  };
+  document.addEventListener('pointerdown', autoFull, { once: true });
   $('btn-full').onclick = () => {
     const el = document.documentElement;
     if (document.fullscreenElement) document.exitFullscreen();

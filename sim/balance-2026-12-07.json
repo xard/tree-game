@@ -1,0 +1,104 @@
+{
+ "date": "2026-12-07",
+ "columns": {
+  "idle": "% побед без карт",
+  "random": "% побед, случайные карты",
+  "greedy": "% побед, простая стратегия",
+  "noTrunk": "% поражений (простая стратегия)",
+  "deadBy10": "% поражений к 10-му ходу (простая стратегия)"
+ },
+ "grid": [
+  {
+   "name": "сейчас",
+   "idle": 9,
+   "random": 24,
+   "greedy": 30,
+   "noTrunk": 48,
+   "deadBy10": 30
+  },
+  {
+   "name": "A бобр не мешает росту",
+   "idle": 27,
+   "random": 48,
+   "greedy": 59,
+   "noTrunk": 34,
+   "deadBy10": 25
+  },
+  {
+   "name": "B пожаров 4 (было 8)",
+   "idle": 19,
+   "random": 41,
+   "greedy": 45,
+   "noTrunk": 28,
+   "deadBy10": 17
+  },
+  {
+   "name": "C весенний пожар гаснет сам через 2 хода",
+   "idle": 12,
+   "random": 31,
+   "greedy": 40,
+   "noTrunk": 33,
+   "deadBy10": 19
+  },
+  {
+   "name": "D дебафов 1-2-2-3",
+   "idle": 13,
+   "random": 38,
+   "greedy": 41,
+   "noTrunk": 38,
+   "deadBy10": 23
+  },
+  {
+   "name": "E тихих ходов 4",
+   "idle": 27,
+   "random": 51,
+   "greedy": 62,
+   "noTrunk": 13,
+   "deadBy10": 0
+  },
+  {
+   "name": "A+C",
+   "idle": 35,
+   "random": 65,
+   "greedy": 73,
+   "noTrunk": 17,
+   "deadBy10": 14
+  },
+  {
+   "name": "A+B",
+   "idle": 53,
+   "random": 67,
+   "greedy": 76,
+   "noTrunk": 17,
+   "deadBy10": 13
+  },
+  {
+   "name": "C+D",
+   "idle": 15,
+   "random": 45,
+   "greedy": 51,
+   "noTrunk": 22,
+   "deadBy10": 14
+  },
+  {
+   "name": "A+C+D",
+   "idle": 41,
+   "random": 80,
+   "greedy": 86,
+   "noTrunk": 10,
+   "deadBy10": 9
+  }
+ ],
+ "chosen": "B — пожаров 4 вместо 8 (выбор владельца 07.12.2026)",
+ "final": {
+  "name": "итог 07.12: B + трава только на пустой корень, куст заменяет траву",
+  "idle": 19,
+  "random": 40,
+  "greedy": 43,
+  "noTrunk": 28,
+  "deadBy10": 17,
+  "games": 400,
+  "seeds": "g0..g399"
+ },
+ "gridNote": "сетка вариантов до выбора; число партий в прогоне не записано (по умолчанию скрипта — 400)"
+}

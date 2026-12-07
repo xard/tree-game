@@ -42,7 +42,7 @@ export function createGame(seed, opts = {}) {
     // дебафов 1 за ход весной и 2 — с лета. Симулятор может подставить другие настройки для опытов.
     cfg: {
       growthBlock: ['pest', 'fire'], debuffs: [2, 2, 3, 3], calmTurns: 2, hungry: true, // «вдвое сложнее» — решение 03.12.2026
-      startTrunk: 0, blockMinTrunk: 0, deckExtra: null, ...(opts.cfg || {}),
+      startTrunk: 0, blockMinTrunk: 0, deckExtra: null, blockPests: null, fireTurns: null, ...(opts.cfg || {}),
     },
   };
   for (const [deck, base] of Object.entries(DECKS)) {
@@ -67,6 +67,16 @@ export function createGame(seed, opts = {}) {
 }
 
 // ---------------------------------------------------------------- служебное
+
+// Снимки для анимации: интерфейс может попросить вызывать функцию после каждого шага
+// (рост, раздача, ход каждого существа, каждый дебаф, погода, конец хода). На правила не влияет.
+let tracer = null;
+export function setTracer(fn) {
+  tracer = fn;
+}
+function cp(s) {
+  if (tracer) tracer(s);
+}
 
 // Запись журнала. ph — часть хода (рост, раздача, игрок, существа, дебаф, погода, конец),
 // pos — где на дереве это было в момент события (для журнала и меток на поле).
@@ -276,6 +286,7 @@ function startTurn(s) {
       log(s, 'grow', { cell: t.id, row: s.trunk.length });
     }
   }
+  cp(s);
   if (s.trunk.length >= TRUNK_MAX) return finish(s, 'win', 'grown');
   // 2. Раздача: 1 ветка + 2 бафа (Q-1)
   s.ph = 'deal';
@@ -284,6 +295,7 @@ function startTurn(s) {
   give(s, draw(s, 'buff', s.boost.buff), 'deal');
   s.boost.buff = null;
   s.phase = 'player';
+  cp(s);
 }
 
 // Q-37: условия, при которых ствол в этот ход не растёт.
@@ -291,7 +303,8 @@ const PESTS = new Set(['beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack
 function growthBlocked(s) {
   const g = s.cfg.growthBlock;
   if (!g.length || !s.trunk.length || s.trunk.length < s.cfg.blockMinTrunk) return null;
-  if (g.includes('pest') && Object.values(s.ents).some((e) => PESTS.has(e.type))) return 'pest';
+  const bp = s.cfg.blockPests ? new Set(s.cfg.blockPests) : PESTS;
+  if (g.includes('pest') && Object.values(s.ents).some((e) => bp.has(e.type) || (e.hungry && PESTS.has(e.type)))) return 'pest';
   if (g.includes('fire') && s.fx.wildfire) return 'fire';
   if (g.includes('winter') && seasonOf(s.turn) === 'winter') return 'winter';
   return null;
@@ -343,6 +356,7 @@ export function applyAction(state, action) {
     default:
       throw new Error('unknown action ' + action.type);
   }
+  cp(s);
   return s;
 }
 
@@ -358,6 +372,7 @@ function endPlayerPhase(s) {
   const calm = s.turn <= s.cfg.calmTurns; // тихое начало — без дебафов и пожара (Q-37)
   if (!calm) for (let n = s.cfg.debuffs[SEASONS.indexOf(seasonOf(s.turn))]; n > 0; n--) debuffPhase(s); // 5
   weatherPhase(s); // 6
+  cp(s);
   if (s.pending) {
     s.phase = 'choice';
     return;
@@ -379,8 +394,10 @@ function resolveChoice(s, target) {
 }
 
 function finishTurn(s) {
+  cp(s); // конец погоды
   s.ph = 'end';
   endOfTurn(s);
+  cp(s);
   // Решение владельца 03.12.2026 (заменяет Q-34): ствол потерял все клетки — поражение.
   if (!s.trunk.length) return finish(s, 'lose', 'noTrunk');
   if (s.turn >= TURNS) return finish(s, 'lose', 'time');
@@ -444,7 +461,8 @@ export function legalTargets(s, cardId) {
       if (!B.bush(s)) out.push({ cell: 'root' }); // Q-18: куст один
       break;
     case 'grass':
-      if (!B.entsOfType(s, 'grass').length) out.push({ cell: 'root' });
+      // Решение владельца 07.12.2026: трава — только на пустой корень (нет ни куста, ни травы).
+      if (!B.bush(s) && !B.entsOfType(s, 'grass').length) out.push({ cell: 'root' });
       break;
     case 'woodpecker':
       if (!smoke && s.trunk.length) out.push({ cell: s.trunk[s.trunk.length - 1].id });
@@ -479,7 +497,7 @@ export function noTargetReason(s, cardId) {
     case 'bee': return B.entsOfType(s, 'flower').length ? 'flowersBusy' : 'noFlower';
     case 'bark': return 'barkFull';
     case 'bush': return 'bushExists';
-    case 'grass': return 'grassExists';
+    case 'grass': return B.bush(s) ? 'bushExists' : 'grassExists';
     case 'squirrel': return s.trunk.some((t) => t.hollow) ? 'hollowsBusy' : 'noHollow';
     default: return 'none';
   }
@@ -529,6 +547,8 @@ function playCard(s, cardId, target) {
       B.trunkCell(s, target.cell).bark = cardId;
       break;
     case 'bush':
+      // Куст на место травы: трава больше не нужна и уходит в колоду (07.12.2026).
+      for (const g of B.entsOfType(s, 'grass')) removeEnt(s, g.id, 'deck', 'bushPlanted');
       addEnt(s, 'bush', 'root', { card: cardId, eaten: 0 });
       break;
     case 'grass':
@@ -557,15 +577,20 @@ function creaturePhase(s) {
   if (s.moveBonus) log(s, moves === 0 ? 'frozen' : 'extraMoves', { moves });
   s.moveBonus = 0;
   if (s.fx.wildfire) burn(s); // TODO(spec): весенний пожар горит в начале фазы существ
+  cp(s);
   // Q-3: существа действуют в порядке появления на дереве. Объекты тикают в том же порядке.
   const order = B.ents(s).sort((a, b) => a.seq - b.seq).map((e) => e.id);
   for (const id of order) {
     const e = s.ents[id];
     if (!e) continue;
     if (LIVING.has(e.type)) {
-      for (let m = 0; m < moves && s.ents[id]; m++) act(s, s.ents[id]);
+      for (let m = 0; m < moves && s.ents[id]; m++) {
+        act(s, s.ents[id]);
+        cp(s);
+      }
     } else {
       tick(s, e);
+      cp(s);
     }
   }
 }
@@ -577,6 +602,13 @@ function burn(s) {
     log(s, 'fireOut', { cause: 'noTrunk' });
     return;
   }
+  if (s.cfg.fireTurns && (s.fx.fireBurns || 0) >= s.cfg.fireTurns) {
+    s.fx.wildfire = false;
+    s.fx.fireBurns = 0;
+    log(s, 'fireOut', { cause: 'burnedOut' });
+    return;
+  }
+  s.fx.fireBurns = (s.fx.fireBurns || 0) + 1;
   log(s, 'burn', { cell: s.trunk[0].id });
   hitTrunk(s, 0, 'fire');
 }
@@ -1106,6 +1138,7 @@ function debuffPhase(s) {
       entry.hungry = !!e.hungry;
     }
   }
+  cp(s);
 }
 
 function placeDebuff(s, c, type) {
@@ -1335,6 +1368,7 @@ function weatherPhase(s) {
       // Решение 03.12.2026: пожар начинает жечь со следующего хода (в фазе существ),
       // чтобы игрок успел положить кору.
       s.fx.wildfire = true;
+      s.fx.fireBurns = 0;
       log(s, 'fireStarts');
       break;
     case 'wildfire:summer': {

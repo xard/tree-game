@@ -35,6 +35,8 @@ header button { padding: 3px 8px; font-size: 13px; min-width: 30px; }
 
 main { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 4px; }
 #field { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#board-wrap { position: relative; }
+#overlay { position: absolute; display: none; }
 #side { width: var(--board-w); max-width: 100%; display: flex; flex-direction: column; gap: 6px; }
 
 #status { min-height: 2.7em; font-size: 13px; }
@@ -87,3 +89,35 @@ body.wide main { flex-direction: row; align-items: flex-start; justify-content: 
 body.wide #side { width: 380px; }
 body.wide #log { max-height: calc(100vh - 330px); }
 #track { cursor: pointer; }
+
+/* Телефон (решение 07.12.2026): игра занимает весь экран — поле во всю ширину, подсказка поверх
+   верхнего ряда неба (там никогда нет дерева), карты и кнопки под полем; журнал — ниже, за краем экрана. */
+body:not(.wide) header { padding: 3px 6px; gap: 4px; }
+body:not(.wide) header strong { font-size: 15px; }
+body:not(.wide) main { padding: 3px 0 6px; gap: 4px; }
+body:not(.wide) #field { gap: 3px; }
+body:not(.wide) #side { gap: 4px; padding: 0 4px; }
+body:not(.wide) { overflow-x: hidden; }
+body:not(.wide) #overlay {
+  display: block; top: 3px; right: 3px; max-height: calc(var(--cell) * 2.2); overflow: hidden;
+  background: rgba(255, 249, 232, 0.9); color: #2a1d10; border-radius: 5px; padding: 3px 6px;
+  font-size: 12px; line-height: 1.3; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
+body:not(.wide) #overlay:empty { display: none; }
+body:not(.wide) #overlay .fx { color: #8a4b0b; font-size: 11px; }
+body:not(.wide) #overlay.win { color: #22620f; font-weight: 600; }
+body:not(.wide) #overlay.lose { color: #9a2a12; font-weight: 600; }
+body:not(.wide) #status, body:not(.wide) #effects { display: none; }
+body:not(.wide) #controls { display: flex; gap: 4px; align-items: stretch; }
+body:not(.wide) #hand-row { flex: 1; min-width: 0; min-height: calc(var(--card-h) * 2 + 4px); }
+body:not(.wide) #hand { gap: 4px; }
+body:not(.wide) .card { width: var(--card-w); height: var(--card-h); padding: 3px 2px; justify-content: center; }
+body:not(.wide) .card span { font-size: 11px; }
+body:not(.wide) #actions { flex-direction: column; justify-content: flex-end; align-items: stretch; width: var(--act-w); gap: 4px; }
+body:not(.wide) #actions button { padding: 6px 4px; white-space: normal; line-height: 1.15; }
+body:not(.wide) #btn-end { flex: 1; max-height: var(--card-h); }
+body:not(.wide) #hand-count { margin: 0; text-align: center; }
+body:not(.wide) #log { max-height: none; }
+html.narrow { scrollbar-width: none; }
+html.narrow::-webkit-scrollbar { display: none; }
+body.busy #controls { opacity: 0.6; pointer-events: none; }

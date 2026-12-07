@@ -8,7 +8,7 @@ export const DECKS = {
     snake: 3, cuckoo: 2, beaver: 8, beetle: 3, // бобров 8 вместо 4 — баланс Q-37, 03.12.2026
     caterpillarGreen: 2, caterpillarBlack: 2, bear: 3, eagle: 1,
   },
-  weather: { rain: 8, sun: 8, wind: 8, lightning: 4, wildfire: 8 }, // пожаров 8 вместо 4 — Q-37
+  weather: { rain: 8, sun: 8, wind: 8, lightning: 4, wildfire: 4 }, // пожаров 4: было 8 (Q-37), вернули 4 по выбору владельца 07.12.2026
   leaf: { leaf: 20 },
 };
 

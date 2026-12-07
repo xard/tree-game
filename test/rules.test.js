@@ -878,3 +878,21 @@ test('осеннее солнце: змея ходит на 2 клетки', () 
   s = endTurn(s);
   assert.equal(ofType(s, 'snake')[0].at, row(s, 4).id);
 });
+
+test('трава только на пустой корень; куст на траву заменяет её (решение 07.12.2026)', () => {
+  let s = blank();
+  ent(s, 'bush', 'root', { eaten: 0 });
+  const g = hand(s, 'grass');
+  assert.equal(legalTargets(s, g).length, 0);
+  assert.equal(noTargetReason(s, g), 'bushExists');
+  s = blank();
+  ent(s, 'grass', 'root');
+  s = play(s, 'bush', { cell: 'root' });
+  assert.equal(ofType(s, 'grass').length, 0);
+  assert.equal(ofType(s, 'bush').length, 1);
+});
+
+test('пожаров в колоде погоды 4 (решение 07.12.2026)', () => {
+  const s = createGame('fires');
+  assert.equal(Object.values(s.cards).filter((c) => c.type === 'wildfire').length, 4);
+});

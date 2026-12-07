@@ -1,5 +1,5 @@
 // Офлайн-кеш. При изменении файлов игры поднимайте VERSION.
-const VERSION = 'tree-v5';
+const VERSION = 'tree-v6';
 const FILES = [
   './',
   'index.html',
@@ -14,6 +14,7 @@ const FILES = [
   'src/engine/rng.js',
   'src/ui/app.js',
   'src/ui/log.js',
+  'src/ui/anim.js',
   'src/ui/render.js',
   'src/ui/sprites.js',
 ];

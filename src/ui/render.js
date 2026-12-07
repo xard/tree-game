@@ -66,15 +66,22 @@ export function spriteCanvas(name, outline = false) {
 const OUTLINE = '#fff3c4';
 
 export const CARD_ICON = { branch: 'cardBranch', leaf: 'cardLeaf', bark: 'cardBark', trunk: 'cardTrunk' };
-const ENT_SPRITE = { nutsFallen: 'nut' };
 
 // Существа на поле рисуются с обводкой (решение 03.12.2026: бобр и медведь сливались со стволом).
 export function drawSprite(g, name, x, y, size, alpha = 1) {
   const c = spriteCanvas(name, LIVING.has(name));
   if (!c) return;
   if (alpha !== 1) g.globalAlpha = alpha;
-  g.drawImage(c, Math.round(x), Math.round(y), size, size);
+  // координаты — по физическим пикселям экрана, чтобы пиксели спрайта не «плыли»
+  const k = g.getTransform ? g.getTransform().a || 1 : 1;
+  g.drawImage(c, Math.round(x * k) / k, Math.round(y * k) / k, size, size);
   if (alpha !== 1) g.globalAlpha = 1;
+}
+
+// Размер спрайта, кратный 16 физическим пикселям, не больше px.
+export function spriteSize(g, px) {
+  const k = g.getTransform ? g.getTransform().a || 1 : 1;
+  return (Math.max(1, Math.floor((px * k) / SIZE)) * SIZE) / k;
 }
 
 const SEASON_SKY = {
@@ -181,7 +188,7 @@ export function drawBoard(g, s, C, ui = {}) {
   g.fillRect(0, 0, W, H);
   // знаки сезона на небе: бледные, в стороне от ствола
   const sIcon = SEASON_ICON[season];
-  const half = Math.max(1, Math.floor(C / SIZE / 2)) * SIZE;
+  const half = spriteSize(g, C / 2);
   for (const [cx, cy] of [[0, 2], [6, 1], [1, 5], [5, 4], [0, 8], [6, 7], [2, 1], [4, 8]]) {
     drawSprite(g, sIcon, cx * C + (C - half) / 2, cy * C + (C - half) / 2, half, 0.22);
   }
@@ -201,6 +208,7 @@ export function drawBoard(g, s, C, ui = {}) {
   g.fillRect(0, ROWS * C, W, stripH(C));
   g.fillStyle = '#4f9a3a';
   g.fillRect(0, 10 * C, W, Math.max(2, C / 16));
+  if (ui.bgOnly) return; // только небо и земля — подложка для анимации
 
   // разметка рядов: тонкие номера ствола
   g.fillStyle = 'rgba(0,0,0,0.18)';
@@ -215,9 +223,10 @@ export function drawBoard(g, s, C, ui = {}) {
     g.setLineDash([]);
   }
 
-  const small = Math.max(1, Math.floor(C / SIZE / 2)) * SIZE;
+  const small = spriteSize(g, C / 2);
+  const hide = ui.hide || null;
 
-  // ствол и ветки
+  // ствол и ветки (существа и предметы — ниже, одним проходом)
   s.trunk.forEach((t, i) => {
     const y = (9 - i) * C;
     const x = TRUNK_COL * C;
@@ -227,7 +236,6 @@ export function drawBoard(g, s, C, ui = {}) {
         drawSprite(g, 'branch', bx, y, C);
         if (b.leafTop) drawSprite(g, 'leafTop', bx, y, C);
         if (b.leafBottom) drawSprite(g, 'leafBottom', bx, y, C);
-        drawBranchEnts(g, s, b, bx, y, C, small);
       });
     }
     drawSprite(g, 'trunk', x, y, C);
@@ -238,64 +246,24 @@ export function drawBoard(g, s, C, ui = {}) {
     }
     // пожар — под существами, чтобы не закрывать тех, кто сидит на нижней клетке
     if (i === 0 && s.fx.wildfire) drawSprite(g, 'fire', x, y, C, 0.85);
-    const here = B.entsAt(s, t.id);
-    const sq = here.find((e) => e.type === 'squirrel');
-    if (sq) drawSprite(g, 'squirrel', x + (C - small) / 2, y + (C - small) / 2, small);
     if (i === 0) {
       // те, кто у нижней клетки, нарисованы в полосе под деревом; здесь — только стрелка с числом
-      const n = waitingEnts(s).filter((e) => e.at === t.id).length;
+      const n = waitingEnts(s).filter((e) => e.at === t.id && !(hide && hide.has(e.id))).length;
       if (n) badge(g, `↓${n}`, x, y + C - Math.max(9, Math.floor(C / 4)) - 2, C);
-    } else drawStack(g, here.filter((e) => e.type !== 'squirrel'), x, y, C, small);
+    }
   });
-
-  // корень
   drawSprite(g, 'root', TRUNK_COL * C, 10 * C, C);
-  for (const e of B.ents(s)) {
-    if (e.at !== 'root' && e.at !== 'bush') continue;
-    if (e.type === 'grass') drawSprite(g, 'grass', 1 * C, 10 * C, C);
-    else if (e.type === 'nutsFallen') {
-      drawSprite(g, 'nut', 2 * C, 10 * C + C - small, small);
-      drawSprite(g, 'nut', 2 * C + small / 2, 10 * C + C - small, small);
-    } else if (e.type === 'bush') {
-      drawSprite(g, 'bush', (TRUNK_COL + 1) * C, 10 * C, C);
-      if (e.eaten) badge(g, `${e.eaten}/2`, (TRUNK_COL + 1) * C, 10 * C, C);
-    } else if (e.type === 'flower' && e.at === 'bush') {
-      const fx = (TRUNK_COL + 2 + e.slot) * C;
-      drawSprite(g, 'flower', fx, 10 * C, C);
-      for (const c of B.contents(s, e.id)) drawSprite(g, c.type, fx + C - small, 10 * C, small);
-    } else if (e.type === 'hive' && e.at === 'bush') {
-      drawSprite(g, 'hive', (TRUNK_COL + 1) * C + C - small, 10 * C, small);
-    }
-  }
 
-  // полоса под деревом: кто сходит, когда вы закончите ход
-  const groups = waitingGroups(s);
-  if (groups.length) {
+  // существа и предметы
+  const pl = entPlacements(g, s, C, ui.waitLabel);
+  if (pl.stripLabel && waitingEnts(s).some((e) => !(hide && hide.has(e.id)))) {
     const sh = stripH(C);
-    const y0 = ROWS * C;
-    const ic = Math.max(1, Math.floor(sh / SIZE)) * SIZE;
-    const fs = Math.max(9, Math.floor(sh / 2.2));
-    g.font = `bold ${fs}px monospace`;
+    g.font = `bold ${Math.max(9, Math.floor(sh / 2.2))}px monospace`;
     g.textBaseline = 'middle';
-    let x = 4;
-    if (ui.waitLabel) {
-      g.fillStyle = '#f3e2c4';
-      g.fillText(ui.waitLabel, x, y0 + sh / 2);
-      x += g.measureText(ui.waitLabel).width + 6;
-    }
-    for (const gr of groups) {
-      if (x + ic > W) break;
-      drawSprite(g, gr.type, x, y0 + (sh - ic) / 2, ic);
-      x += ic + 1;
-      if (gr.n > 1 || gr.hungry) {
-        const t = `${gr.hungry ? '!' : ''}${gr.n > 1 ? `×${gr.n}` : ''}`;
-        g.fillStyle = gr.hungry ? '#ffb4a8' : '#f3e2c4';
-        g.fillText(t, x, y0 + sh / 2);
-        x += g.measureText(t).width;
-      }
-      x += 6;
-    }
+    g.fillStyle = '#f3e2c4';
+    g.fillText(pl.stripLabel, 4, ROWS * C + sh / 2);
   }
+  drawPlacements(g, pl.items, hide, C);
 
   // что пропало за прошлый ход: метки на тех местах, где оно было
   for (const m of ui.lost || []) {
@@ -346,42 +314,120 @@ function badge(g, text, x, y, C) {
   g.fillText(text, x + C - w + 2, y + 1);
 }
 
-// Несколько существ на клетке ствола: первое крупно, остальные мелко по углам.
-// Одинаковые существа — одной картинкой с числом.
-function drawStack(g, list, x, y, C, small) {
-  const types = new Map();
-  for (const e of list) if (LIVING.has(e.type)) types.set(e.type, (types.get(e.type) || 0) + 1);
-  [...types].forEach(([type, n], idx) => {
-    if (idx === 0) {
-      drawSprite(g, type, x, y, C);
-      if (n > 1) badge(g, `×${n}`, x, y + C - Math.max(9, Math.floor(C / 4)) - 2, C);
-    } else {
-      const corners = [[C - small, 0], [0, C - small], [0, 0]];
-      const [dx, dy] = corners[(idx - 1) % 3];
-      drawSprite(g, type, x + dx, y + dy, small);
+// Где нарисовано каждое существо и предмет (одно место на id) — общий расчёт для поля и анимации.
+// grp — одинаковые на одном месте рисуются одной картинкой с числом.
+export function entPlacements(g, s, C, waitLabel) {
+  const small = spriteSize(g, C / 2);
+  const items = [];
+  const put = (e, x, y, size, extra = {}) => items.push({ id: e.id, type: e.type, sprite: e.type, x, y, size, ...extra });
+  // ствол: белка в дупле по центру, остальные — стопкой (кроме нижней клетки)
+  s.trunk.forEach((t, i) => {
+    const x = TRUNK_COL * C;
+    const y = (9 - i) * C;
+    const here = B.entsAt(s, t.id);
+    for (const e of here) if (e.type === 'squirrel') put(e, x + (C - small) / 2, y + (C - small) / 2, small);
+    if (i === 0) return;
+    const types = [];
+    for (const e of here) if (LIVING.has(e.type) && e.type !== 'squirrel' && !e.in && !types.includes(e.type)) types.push(e.type);
+    for (const e of here) {
+      if (!LIVING.has(e.type) || e.type === 'squirrel' || e.in) continue;
+      const idx = types.indexOf(e.type);
+      if (idx === 0) put(e, x, y, C, { grp: `c${t.id}:${e.type}`, cnt: 'cell' });
+      else {
+        const corners = [[C - small, 0], [0, C - small], [0, 0]];
+        const [dx, dy] = corners[(idx - 1) % 3];
+        put(e, x + dx, y + dy, small, { grp: `c${t.id}:${e.type}` });
+      }
     }
+    for (const side of ['L', 'R']) t[side].forEach((b, k) => branchPlacements(g, s, b, (TRUNK_COL + (side === 'L' ? -(k + 1) : k + 1)) * C, y, C, small, put));
   });
+  if (s.trunk[0]) {
+    const t = s.trunk[0];
+    for (const side of ['L', 'R']) t[side].forEach((b, k) => branchPlacements(g, s, b, (TRUNK_COL + (side === 'L' ? -(k + 1) : k + 1)) * C, 9 * C, C, small, put));
+  }
+  // корень
+  for (const e of B.ents(s)) {
+    if (e.at !== 'root' && e.at !== 'bush') continue;
+    if (e.type === 'grass') put(e, 1 * C, 10 * C, C);
+    else if (e.type === 'nutsFallen') put(e, 2 * C, 10 * C + C - small, small, { sprite: 'nut', twin: small / 2 });
+    else if (e.type === 'bush') put(e, (TRUNK_COL + 1) * C, 10 * C, C, { badge: e.eaten ? `${e.eaten}/2` : null });
+    else if (e.type === 'flower' && e.at === 'bush') put(e, (TRUNK_COL + 2 + (e.slot || 0)) * C, 10 * C, C);
+    else if (e.type === 'hive' && e.at === 'bush') put(e, (TRUNK_COL + 1) * C + C - small, 10 * C, small);
+  }
+  // полоса под деревом: кто сходит, когда вы закончите ход
+  const waiting = waitingEnts(s);
+  let stripLabel = null;
+  if (waiting.length) {
+    const sh = stripH(C);
+    const y0 = ROWS * C;
+    const ic = spriteSize(g, sh);
+    g.font = `bold ${Math.max(9, Math.floor(sh / 2.2))}px monospace`;
+    let x = 4;
+    if (waitLabel) {
+      stripLabel = waitLabel;
+      x += g.measureText(waitLabel).width + 6;
+    }
+    const groups = new Map();
+    for (const e of waiting) {
+      const k = `${e.type}|${e.hungry ? 1 : 0}`;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(e);
+    }
+    for (const [k, list] of groups) {
+      for (const e of list) put(e, x, y0 + (sh - ic) / 2, ic, { grp: `w${k}`, cnt: 'strip', hungry: !!e.hungry });
+      const n = list.length;
+      const lbl = `${list[0].hungry ? '!' : ''}${n > 1 ? `×${n}` : ''}`;
+      x += ic + 1 + (lbl ? g.measureText(lbl).width : 0) + 6;
+    }
+  }
+  return { items, stripLabel };
 }
 
-function drawBranchEnts(g, s, b, x, y, C, small) {
+function branchPlacements(g, s, b, x, y, C, small, put) {
   const here = B.entsAt(s, b.id);
   const obj = here.find((e) => !e.in && ['nest', 'flower', 'hive'].includes(e.type));
   // Решение 03.12.2026: при листьях предмет рисуется меньше и по центру, чтобы были видны и лист, и предмет.
-  const os = b.leafTop || b.leafBottom ? SIZE * Math.max(1, Math.floor((C / SIZE) * (2 / 3))) : C;
-  if (obj) drawSprite(g, obj.type, x + (C - os) / 2, y + (C - os) / 2, os);
+  const os = b.leafTop || b.leafBottom ? spriteSize(g, (C * 2) / 3) : C;
   if (obj) {
-    const inside = B.contents(s, obj.id);
-    const egg = inside.find((e) => e.type === 'egg' || e.type === 'redEgg');
-    const occ = inside.find((e) => LIVING.has(e.type));
-    if (egg) drawSprite(g, egg.type, x + C - small, y + C - small, small);
-    if (occ) drawSprite(g, occ.type, x + (C - small) / 2, y, small * (occ.type === 'bee' ? 1 : 1));
+    put(obj, x + (C - os) / 2, y + (C - os) / 2, os);
+    for (const e of B.contents(s, obj.id)) {
+      if (e.type === 'egg' || e.type === 'redEgg') put(e, x + C - small, y + C - small, small);
+      else if (LIVING.has(e.type)) put(e, x + (C - small) / 2, y, small);
+    }
   }
   for (const e of here) {
-    if (e.in) continue;
-    if (!LIVING.has(e.type)) continue;
-    if (e.slot === 'leafTop') drawSprite(g, e.type, x + C - small, y, small);
-    else if (e.slot === 'leafBottom') drawSprite(g, e.type, x + C - small, y + C - small, small);
-    else drawSprite(g, ENT_SPRITE[e.type] || e.type, x, y, C);
+    if (e.in || !LIVING.has(e.type)) continue;
+    if (e.slot === 'leafTop') put(e, x + C - small, y, small);
+    else if (e.slot === 'leafBottom') put(e, x + C - small, y + C - small, small);
+    else put(e, x, y, C);
+  }
+}
+
+export function drawPlacements(g, items, hide, C) {
+  const seen = new Map();
+  for (const it of items) {
+    if (hide && hide.has(it.id)) continue;
+    if (it.grp) {
+      if (seen.has(it.grp)) {
+        seen.get(it.grp).n++;
+        continue;
+      }
+      seen.set(it.grp, { it, n: 1 });
+    }
+    drawSprite(g, it.sprite, it.x, it.y, it.size);
+    if (it.twin) drawSprite(g, it.sprite, it.x + it.twin, it.y, it.size);
+    if (it.badge) badge(g, it.badge, it.x, it.y, C);
+  }
+  // числа у одинаковых
+  for (const { it, n } of seen.values()) {
+    if (it.cnt === 'cell' && n > 1) badge(g, `×${n}`, it.x, it.y + C - Math.max(9, Math.floor(C / 4)) - 2, C);
+    if (it.cnt === 'strip' && (n > 1 || it.hungry)) {
+      const sh = it.size;
+      g.font = `bold ${Math.max(9, Math.floor(stripH(C) / 2.2))}px monospace`;
+      g.textBaseline = 'middle';
+      g.fillStyle = it.hungry ? '#ffb4a8' : '#f3e2c4';
+      g.fillText(`${it.hungry ? '!' : ''}${n > 1 ? `×${n}` : ''}`, it.x + sh + 1, it.y + sh / 2);
+    }
   }
 }
 

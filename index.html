@@ -18,6 +18,7 @@
   <strong id="title">Дерево</strong>
   <span id="turn"></span>
   <span class="grow"></span>
+  <button id="btn-speed"></button>
   <button id="btn-rules"></button>
   <button id="btn-lang"></button>
   <button id="btn-full"></button>
@@ -26,18 +27,20 @@
 <main>
   <section id="field">
     <canvas id="track"></canvas>
-    <canvas id="board"></canvas>
+    <div id="board-wrap"><canvas id="board"></canvas><div id="overlay"></div></div>
   </section>
   <section id="side">
     <div id="status"></div>
     <div id="effects"></div>
-    <div id="hand-row">
-      <div id="hand"></div>
-    </div>
-    <div id="actions">
-      <span id="hand-count"></span>
-      <button id="btn-discard" hidden></button>
-      <button id="btn-end" class="primary"></button>
+    <div id="controls">
+      <div id="hand-row">
+        <div id="hand"></div>
+      </div>
+      <div id="actions">
+        <span id="hand-count"></span>
+        <button id="btn-discard" hidden></button>
+        <button id="btn-end" class="primary"></button>
+      </div>
     </div>
     <details id="log-box" open>
       <summary id="log-title"></summary>

@@ -66,7 +66,7 @@ function tone(e) {
   return '';
 }
 
-function iconOf(e) {
+export function iconOf(e) {
   if (ICON[e.type]) return ICON[e.type];
   if (e.type === 'hungryDone') return e.what;
   if (e.what) return CARD_ICON[e.what] || e.what;
