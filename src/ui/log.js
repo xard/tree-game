@@ -277,7 +277,7 @@ function iconWordsOf(lang) {
   return r;
 }
 
-function iconImg(name, px, cls) {
+export function iconImg(name, px, cls) {
   const u = iconUrl(name);
   if (!u) return null;
   const img = document.createElement('img');

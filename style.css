@@ -129,3 +129,15 @@ body.busy #controls { opacity: 0.6; pointer-events: none; }
 .fly{position:fixed;z-index:50;pointer-events:none;image-rendering:pixelated;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
 .ln .tx img.ii { display: inline-block; vertical-align: -3px; margin-right: 2px; image-rendering: pixelated; }
 .ln.sum { margin: 1px 0 2px; font-size: 12px; color: #d8e6cf; background: rgba(255,255,255,0.04); }
+/* окно «что здесь» по нажатию на клетку или существо */
+#pop { position: absolute; z-index: 6; overflow-y: auto; background: rgba(255, 249, 232, 0.97); color: #2a1d10;
+  border-radius: 6px; padding: 5px 8px 6px; font-size: 12px; line-height: 1.3; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+#pop[hidden] { display: none; }
+#pop .pt { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 2px; }
+#pop .px { border: 0; background: rgba(0,0,0,0.08); color: #2a1d10; border-radius: 4px; font-size: 16px; line-height: 1; padding: 2px 7px; cursor: pointer; }
+#pop .pr { display: flex; gap: 6px; align-items: flex-start; padding: 4px 0; border-top: 1px solid rgba(60,40,20,0.12); }
+#pop .pr > img { flex: none; image-rendering: pixelated; }
+#pop .pn { font-weight: 700; }
+#pop .pnow { color: #8a3b0b; }
+#pop .pab { color: #5b4a36; font-size: 11px; }
+#pop img.ii { display: inline-block; vertical-align: -3px; margin-right: 2px; image-rendering: pixelated; }

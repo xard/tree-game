@@ -154,6 +154,22 @@ export const STRINGS = {
       root: 'корень корня корни', fire: 'пожар', rain: 'дождь ливень', wind: 'ветер', lightning: 'молния гром', sun: 'солнце',
       hurricane: 'ураган', smoke: 'дым', snowflake: 'снег',
     },
+    // окно по нажатию на клетку или на существо у ствола
+    pop: {
+      close: 'Закрыть', empty: 'Здесь пусто', now: 'Сейчас', trunkCell: 'высота ствола сейчас {h} из 10',
+      branchCell: 'Клетка ветки, {k}-я от ствола', branchLocked: 'продолжить эту ветку нельзя — на ней гусеница',
+      leafTop: 'Лист сверху', leafBottom: 'Лист снизу', leafNote: 'если клетку ветки должно убрать, уйдёт лист, а клетка останется',
+      barkNote: 'примет следующий удар вместо клетки ствола', hollowNote: 'орехов: {n} из 2; в свободное дупло можно посадить белку',
+      root: 'Корень', strip: 'У нижней клетки ствола — сходят, когда вы закончите ход',
+    },
+    about: {
+      egg: 'Когда вы закончите ход, из яйца вылупится птица: сядет в гнездо, если оно свободно, иначе перелетит на ближайшую пустую клетку ветки; некуда — улетит.',
+      redEgg: 'Подкинула кукушка. Когда вы закончите ход, из него вылупится кукушонок.',
+      chick: 'Кукушонок: выкидывает чужое яйцо из ближайшего гнезда и садится туда (или занимает пустое гнездо), на следующий ход вырастает в кукушку.',
+      butterfly: 'Опыляет ближайший свободный цветок и улетает.',
+      nutsFallen: 'Упавшие орехи: прогоняют бобра, на следующий ход из них вырастет куст. Полёвка их съест.',
+      hollow: 'Дупло сделал дятел.',
+    },
     // журнал: части хода, места, что делают дебафы
     phases: {
       grow: 'Рост', deal: 'На руку', player: 'Ваши ходы', creatures: 'Существа',
@@ -476,6 +492,21 @@ export const STRINGS = {
       snake: 'will crawl to the nearest creature and bite it (scares birds, leaves beavers and hedgehogs alone; after eating an egg or a chick it leaves)', cuckoo: 'will lay a red egg in a nest',
       moose: 'will strip bark from the two lowest trunk cells (one per turn), then eat all nuts and leave; rain and bears drive it off',
       vole: 'gnaws the roots — while it is here the trunk does not grow; leaves when it finds fallen nuts; a hedgehog or a snake eats it',
+    },
+    pop: {
+      close: 'Close', empty: 'Nothing here', now: 'Now', trunkCell: 'the trunk is {h} of 10 tall now',
+      branchCell: 'Branch cell, {k} from the trunk', branchLocked: 'this branch cannot be extended — a caterpillar is on it',
+      leafTop: 'Top leaf', leafBottom: 'Bottom leaf', leafNote: 'if the branch cell is to be removed, the leaf goes and the cell stays',
+      barkNote: 'takes the next hit instead of the trunk cell', hollowNote: 'nuts: {n} of 2; a squirrel can move into a free hollow',
+      root: 'Root', strip: 'At the lowest trunk cell — they act when you end your turn',
+    },
+    about: {
+      egg: 'When you end your turn, a bird hatches: it takes the nest if it is free, otherwise it moves to the nearest empty branch cell; with nowhere to go it flies away.',
+      redEgg: 'Planted by a cuckoo. When you end your turn, a cuckoo chick hatches from it.',
+      chick: 'Cuckoo chick: throws an egg out of the nearest nest and takes it (or takes an empty nest), and grows into a cuckoo next turn.',
+      butterfly: 'Pollinates the nearest free flower and flies away.',
+      nutsFallen: 'Fallen nuts: scare a beaver off and grow into a bush next turn. A vole eats them.',
+      hollow: 'Made by a woodpecker.',
     },
     iconWords: {
       beaver: 'beaver beavers', beetle: 'bark beetle|bark beetles', vole: 'vole voles', crow: 'crow crows', mistletoe: 'mistletoe',

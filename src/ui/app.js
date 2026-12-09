@@ -3,12 +3,13 @@
 
 import { createGame, applyAction, legalTargets, canEnd, noTargetReason, setTracer } from '../engine/engine.js';
 import { buildSteps, playSteps } from './anim.js';
-import { HAND_MAX, seasonOf } from '../engine/cards.js';
+import { HAND_MAX, seasonOf, LIVING } from '../engine/cards.js';
 import * as B from '../engine/board.js';
 import { STRINGS, detectLang, fmt, countPhrase } from '../i18n.js';
-import { renderLogInto, richText } from './log.js';
+import { renderLogInto, richText, iconImg, placeText } from './log.js';
 import {
   COLS, ROWS, drawBoard, drawTrack, drawSprite, targetRect, cellRect, cellAt, CARD_ICON, boardH, trackGeom, waitingGroups, bushBeavers,
+  entPlacements, waitingEnts,
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
@@ -82,6 +83,7 @@ const snap = (st) => {
 
 function act(action, fly = null) {
   if (cancelAnim) cancelAnim();
+  closePop();
   const before = game.log.length;
   const frames = animSpeed ? [snap(game)] : null;
   if (frames) setTracer((st) => frames.push(snap(st)));
@@ -344,7 +346,8 @@ function renderStatus() {
   if (game.phase === 'over') text = game.result === 'win' ? S.win : game.reason === 'noTrunk' ? S.loseNoTrunk : S.lose;
   else if (game.phase === 'choice') text = S.choosePrune;
   else if (info) {
-    text = info.text;
+    // подробности клетки — в окне; в строке подсказки только перечень
+    text = info.cell ? info.short || info.text : info.text;
     short = info.short || '';
   }
   else if (selected) {
@@ -372,9 +375,10 @@ function renderStatus() {
       ov.appendChild(f);
     }
   };
-  fill(text);
+  const popOpen = !$('pop').hidden;
+  fill(popOpen ? '' : text);
   // не влезло в плашку над полем — там короткая строка, полный текст под картами
-  const cut = !!text && ov.scrollHeight > ov.clientHeight;
+  const cut = !popOpen && !!text && ov.scrollHeight > ov.clientHeight;
   if (cut) fill(`${short || text.slice(0, 80)} ${S.moreBelow}`);
   st.classList.toggle('full-hidden', !cut);
   $('banner').hidden = game.phase !== 'over';
@@ -413,6 +417,7 @@ function renderHand() {
     btn.appendChild(label);
     btn.disabled = !playerPhase;
     btn.onclick = () => {
+      closePop();
       selected = selected === id ? null : id;
       info = null;
       message = '';
@@ -530,10 +535,158 @@ function onBoardTap(ev) {
   }
   const cell = cellAt(game, px, py, C);
   selected = null;
-  info = cell ? { cell, text: describeCell(cell), short: describeCell(cell, true) } : null;
+  // в ряду «У ствола» — какое именно существо нажато
+  let strip = null;
+  if (cell === 'strip') {
+    const pl = entPlacements($('board').getContext('2d'), game, C, S.waitShort);
+    const hit = pl.items.find((it) => it.cnt === 'strip' && px >= it.x - 3 && px < it.x + it.size + 3);
+    if (hit) strip = `${hit.type}|${hit.hungry ? 1 : 0}`;
+  }
+  const same = info && info.cell === cell && info.strip === strip;
+  info = cell && !same ? { cell, strip, text: describeCell(cell), short: describeCell(cell, true) } : null;
+  if (info) openPop(cell, strip, px, py);
+  else closePop();
   renderStatus();
   renderHand();
   drawAll();
+}
+
+// ---------------------------------------------------------------- окно «что здесь»
+
+function closePop() {
+  const p = $('pop');
+  if (p) p.hidden = true;
+}
+
+// Строки окна: значок, название, что делает сейчас, общее описание.
+function popRows(cellId, strip) {
+  const N = S.names;
+  const P = S.pop;
+  const rows = [];
+  const about = (t) => S.desc[t] || S.debuffDo[t] || S.about[t] || '';
+  const entRow = (e, n = 1) => ({
+    icon: CARD_ICON[e.type] || (e.type === 'mistletoe' && e.dryAt != null ? 'mistletoeDry' : e.type === 'nutsFallen' ? 'nut' : e.type),
+    name: n > 1 ? countPhrase(lang, e.type, n) : N[e.type] || e.type,
+    now: e.hungry ? S.debuffDo.hungry : entNote(e),
+    about: e.hungry ? '' : about(e.type),
+  });
+  if (cellId === 'strip') {
+    for (const g of waitingGroups(game)) {
+      const key = `${g.type}|${g.hungry ? 1 : 0}`;
+      if (strip && key !== strip) continue;
+      const e = waitingEnts(game).find((x) => x.type === g.type && !!x.hungry === !!g.hungry);
+      if (e) rows.push(entRow(e, g.n));
+    }
+    return { title: P.strip, rows };
+  }
+  if (cellId === 'root' || cellId === 'bush') {
+    const wait = new Set(waitingEnts(game).map((e) => e.id));
+    for (const e of B.ents(game)) if ((e.at === 'root' || e.at === 'bush') && !wait.has(e.id) && e.type !== 'beaver') rows.push(entRow(e));
+    for (const e of bushBeavers(game)) rows.push(entRow(e));
+    return { title: P.root, rows };
+  }
+  const t = B.trunkCell(game, cellId);
+  const b = B.branchCell(game, cellId);
+  const loc = B.locate(game, cellId);
+  const title = loc ? placeText(S, loc).replace(/^./, (c) => c.toUpperCase()) : '';
+  if (t) {
+    rows.push({ icon: 'cardTrunk', name: N.trunk, now: fmt(P.trunkCell, { h: game.trunk.length }), about: '' });
+    if (t.bark) rows.push({ icon: 'cardBark', name: N.bark, now: P.barkNote, about: '' });
+    if (t.hollow) rows.push({ icon: 'hollow', name: N.hollow, now: fmt(P.hollowNote, { n: t.hollow.nuts || 0 }), about: S.about.hollow });
+  }
+  if (b) {
+    const locked = B.entsAt(game, cellId).some((e) => e.type === 'caterpillarGreen' || e.type === 'caterpillarBlack')
+      || (loc && game.trunk[loc.i][loc.side].some((c) => B.entsAt(game, c.id).some((e) => e.type === 'caterpillarGreen' || e.type === 'caterpillarBlack')));
+    rows.push({ icon: 'branch', name: fmt(P.branchCell, { k: loc.k + 1 }), now: locked ? P.branchLocked : '', about: '' });
+    if (b.leafTop) rows.push({ icon: 'leafTop', name: P.leafTop, now: P.leafNote, about: '' });
+    if (b.leafBottom) rows.push({ icon: 'leafBottom', name: P.leafBottom, now: P.leafNote, about: '' });
+  }
+  // предметы, потом то, что в них, потом существа
+  // кто стоит в ряду «У ствола» или ест куст — показан там, здесь не повторяем
+  const elsewhere = new Set([...waitingEnts(game), ...bushBeavers(game)].map((e) => e.id));
+  const here = B.entsAt(game, cellId).filter((e) => !elsewhere.has(e.id));
+  const objs = here.filter((e) => !e.in && !LIVING.has(e.type));
+  for (const o of objs) {
+    rows.push(entRow(o));
+    for (const x of B.contents(game, o.id)) rows.push(entRow(x));
+  }
+  for (const e of here) {
+    if (objs.includes(e) || (e.in && objs.some((o) => o.id === e.in))) continue;
+    rows.push(entRow(e));
+  }
+  return { title, rows };
+}
+
+function openPop(cellId, strip, px, py) {
+  const p = $('pop');
+  const { title, rows } = popRows(cellId, strip);
+  p.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'pt';
+  const h = document.createElement('span');
+  h.textContent = title;
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'px';
+  x.textContent = '×';
+  x.title = S.pop.close;
+  x.setAttribute('aria-label', S.pop.close);
+  x.onclick = (ev) => {
+    ev.stopPropagation();
+    info = null;
+    closePop();
+    renderStatus();
+    drawAll();
+  };
+  head.append(h, x);
+  p.appendChild(head);
+  if (!rows.length) {
+    const e = document.createElement('div');
+    e.className = 'pab';
+    e.textContent = S.pop.empty;
+    p.appendChild(e);
+  }
+  for (const r of rows) {
+    const row = document.createElement('div');
+    row.className = 'pr';
+    const img = iconImg(r.icon, 24);
+    if (img) row.appendChild(img);
+    const tx = document.createElement('div');
+    const nm = document.createElement('div');
+    nm.className = 'pn';
+    nm.textContent = r.name;
+    tx.appendChild(nm);
+    if (r.now) {
+      const nw = document.createElement('div');
+      nw.className = 'pnow';
+      richText(nw, r.now, lang, [r.icon]);
+      tx.appendChild(nw);
+    }
+    if (r.about && r.about !== r.now) {
+      const ab = document.createElement('div');
+      ab.className = 'pab';
+      richText(ab, r.about, lang, [r.icon]);
+      tx.appendChild(ab);
+    }
+    row.appendChild(tx);
+    p.appendChild(row);
+  }
+  // окно не закрывает нажатую клетку: клетка внизу — окно сверху, и наоборот
+  p.hidden = false;
+  const H = $('board').clientHeight;
+  const W = $('board').clientWidth;
+  const w = Math.min(W - 8, 340);
+  p.style.width = `${w}px`;
+  p.style.maxHeight = `${Math.round(H * 0.5)}px`;
+  p.style.left = `${Math.round(Math.max(4, Math.min(W - w - 4, px - w / 2)))}px`;
+  const r = cellRect(game, cellId, C) || { y: py, h: C };
+  if (r.y + r.h / 2 > H / 2) {
+    p.style.top = '4px';
+    p.style.bottom = '';
+  } else {
+    p.style.top = '';
+    p.style.bottom = `${Math.max(4, $('board-wrap').clientHeight - H + 4)}px`;
+  }
 }
 
 // Нажатие на клетку шкалы погоды: что эта погода сделала (или что ход ещё впереди).
@@ -568,6 +721,8 @@ function bind() {
   $('btn-new').onclick = () => startGame(newSeed());
   $('banner-new').onclick = () => startGame(newSeed());
   $('btn-lang').onclick = () => {
+    closePop();
+    info = null;
     lang = lang === 'ru' ? 'en' : 'ru';
     S = STRINGS[lang];
     localStorage.setItem('tree-lang', lang);
