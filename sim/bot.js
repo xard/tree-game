@@ -1,6 +1,6 @@
 // Боты для headless-симулятора. Бот видит только публичное API движка.
 
-import { applyAction, legalTargets, canReroll } from '../src/engine/engine.js';
+import { applyAction, legalTargets } from '../src/engine/engine.js';
 import { HAND_MAX, seasonOf } from '../src/engine/cards.js';
 import * as B from '../src/engine/board.js';
 
@@ -151,11 +151,6 @@ export function greedyBot(seed) {
         s = applyAction(s, { type: 'play', card: c, target: best });
       }
       if (s.phase === 'over') return s;
-      // плохая погода в прогнозе — сменить, отдав самую ненужную карту
-      if (canReroll(s) && badWeather(s, s.cards[s.fc.weather].type)) {
-        const pay = worst(s, s.hand);
-        if (val(s, pay) >= 8 || s.hand.length > HAND_MAX) s = applyAction(s, { type: 'reroll', card: pay });
-      }
       while (s.hand.length > HAND_MAX) s = applyAction(s, { type: 'discard', card: worst(s, s.hand) });
       return s;
     },

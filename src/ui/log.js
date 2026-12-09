@@ -21,21 +21,21 @@ const ICON = {
   squirrelRepelled: 'squirrel', hollowMade: 'woodpecker', woodpeckerLeaves: 'woodpecker', nut: 'nut', nutsFall: 'nut',
   eagleTakes: 'eagle', eagleGuards: 'eagle', cuckooKicksEgg: 'cuckoo', cuckooTakesNest: 'cuckoo',
   lightningBranch: 'lightning', barkStripped: 'lightning', sunPrune: 'sun',
-  reroll: 'cardBack', mooseTramples: 'moose', mooseBark: 'moose', mooseNuts: 'moose', mooseLeaves: 'moose',
+  hedgehogChases: 'hedgehog', snakeFed: 'snake', mooseTramples: 'moose', mooseBark: 'moose', mooseNuts: 'moose', mooseLeaves: 'moose',
   wolfChases: 'wolf', wolfHowls: 'wolf', hurricane: 'hurricane', hedgehogEats: 'hedgehog', hedgehogLeaves: 'hedgehog',
-  antsEat: 'anthill', anthillStops: 'anthill', anthillGone: 'anthill', birdScared: 'bird',
+  anthillStirred: 'anthill', anthillGone: 'anthill', birdScared: 'bird',
 };
 const CAUSE_ICON = {
   thunder: 'lightning', wind: 'wind', downpour: 'rain', fire: 'fire', lightning: 'lightning', sun: 'sun', bear: 'bear',
   beaver: 'beaver', beetle: 'beetle', caterpillarGreen: 'caterpillarGreen', caterpillarBlack: 'caterpillarBlack',
-  wolf: 'wolf', scared: 'snake',
+  wolf: 'wolf', scared: 'snake', ants: 'anthill', anthill: 'anthill',
 };
 
 const GOOD = new Set([
   'grow', 'barkShield', 'leafShield', 'branchShield', 'beaverScared', 'birdEats', 'woodpeckerEats', 'eagleRepels',
   'fireOut', 'debuffBack', 'bushGrown', 'birdHatched', 'nestBuilt', 'hiveAppears', 'beeAppears', 'pollinate', 'eggLaid',
   'metamorph', 'butterflyPollinates', 'bearLeaves', 'hungryDone', 'bearKilled', 'eagleGuards', 'nut', 'nutsFall', 'hollowMade',
-  'wolfChases', 'hedgehogEats', 'antsEat', 'anthillStops', 'mooseLeaves',
+  'wolfChases', 'hedgehogEats', 'hedgehogChases', 'snakeFed', 'anthillStirred', 'mooseLeaves',
 ]);
 const BAD = new Set([
   'trunkLost', 'branchCellLost', 'burn', 'fireStarts', 'fireBranches', 'lightningBranch', 'barkStripped', 'hungryBites',
@@ -47,7 +47,7 @@ const BAD = new Set([
 // причины ухода, которые показываются сводной строкой «кто ушёл»
 const MASS = new Set([
   'thunder', 'wind', 'downpour', 'fire', 'lightning', 'sun', 'bear', 'beaver', 'beetle', 'caterpillarGreen',
-  'caterpillarBlack', 'nothingToEat', 'noBark', 'noTrunk', 'noFlowers', 'lost', 'wolf',
+  'caterpillarBlack', 'nothingToEat', 'noBark', 'noTrunk', 'noFlowers', 'lost', 'wolf', 'ants', 'anthill',
 ]);
 // эти причины называются сами по себе, даже если вещь ушла вместе с клеткой
 const OWN_CAUSE = new Set(['thunder', 'wind', 'downpour', 'fire', 'lightning', 'sun']);

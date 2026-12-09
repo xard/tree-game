@@ -109,14 +109,14 @@ const WALKERS = new Set(['beaver', 'bear', 'moose', 'hedgehog']);
 const CRAWLERS = new Set(['beetle', 'caterpillarGreen', 'caterpillarBlack']);
 const LIVING_T = new Set([...FLYERS, ...WALKERS, ...CRAWLERS, 'snake', 'squirrel']);
 // съеден тем, кто указан в причине
-const EATEN = new Set(['snake', 'bird', 'woodpecker', 'cuckoo', 'chick', 'caterpillar', 'hedgehog', 'ants', 'moose']);
+const EATEN = new Set(['snake', 'bird', 'woodpecker', 'cuckoo', 'chick', 'caterpillar', 'hedgehog', 'moose']);
 // превращается на месте
 const MORPH = new Set(['hatch', 'grow', 'grows', 'metamorph', 'bushPlanted']);
 // какие события делают «появление на месте», а не приход издалека
 const POP_EVENTS = new Set(['birdHatched', 'chickHatched', 'metamorph', 'chickGrows', 'beeAppears', 'hiveAppears']);
 // действия: кто их делает — в поле by
 const CHEW = { beaverGnaws: 'wood', beaverEatsBush: 'leaf', beetleEats: 'wood', hungryBites: 'wood', caterpillarEats: 'leaf', bearEatsHoney: 'honey', mooseBark: 'wood', mooseNuts: 'nut' };
-const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats', 'hedgehogEats']);
+const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats', 'hedgehogEats', 'hedgehogChases']);
 const CHIPS = { wood: ['#8a5a2b', '#c89b5a'], leaf: ['#4f9a3a', '#9ccc65'], honey: ['#f2c14e', '#e0a800'], nut: ['#7a4a1e', '#b07a3a'] };
 
 const HIT = new Set([
@@ -264,7 +264,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const fire = step.cur.fx.wildfire || step.cur.fx.fireRing || step.prev.fx.wildfire;
   if (!d.changes && !d.weather && !hits.length) {
     if (!caption) return null;
-    const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut', 'anthillStops', 'hurricane', 'wolfHowls'].includes(e.type));
+    const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut', 'anthillStirred', 'hurricane', 'wolfHowls'].includes(e.type));
     if (!show) return null;
     const scene = step.events.some((e) => e.type === 'wolfHowls' || e.type === 'hurricane');
     if (!fire && !scene) return { caption, ms: 1200, hold: 0, draw: null };

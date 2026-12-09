@@ -1,7 +1,7 @@
 // Интерфейс: связывает движок, отрисовку и DOM.
 // Партия хранится как seed + список действий и при перезагрузке переигрывается (движок детерминирован).
 
-import { createGame, applyAction, legalTargets, canEnd, canReroll, noTargetReason, setTracer } from '../engine/engine.js';
+import { createGame, applyAction, legalTargets, canEnd, noTargetReason, setTracer } from '../engine/engine.js';
 import { buildSteps, playSteps } from './anim.js';
 import { HAND_MAX, seasonOf } from '../engine/cards.js';
 import * as B from '../engine/board.js';
@@ -12,7 +12,7 @@ import {
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVE_KEY = 'tree-save-v2'; // v2 — шестой круг (08.12.2026): старые записи ходов с новыми правилами не совпадут
+const SAVE_KEY = 'tree-save-v3'; // v3 — седьмой круг (08.12.2026): старые записи ходов с новыми правилами не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -409,12 +409,6 @@ function renderHand() {
   $('btn-end').disabled = !canEnd(game);
   $('btn-discard').textContent = S.discard;
   $('btn-discard').hidden = !selected;
-  const rr = !!selected && canReroll(game);
-  $('btn-reroll').textContent = S.reroll;
-  $('btn-reroll').title = S.rerollHint;
-  $('btn-reroll').hidden = !rr;
-  $('hand-count').classList.toggle('busy', rr);
-  $('actions').classList.toggle('rr', rr);
   $('btn-discard').classList.toggle('warn', over);
   $('hand-count').textContent = `${game.hand.length}/${HAND_MAX}`;
   $('hand-count').classList.toggle('warn', over);
@@ -530,7 +524,6 @@ function bind() {
   $('track').addEventListener('click', onTrackTap);
   $('btn-end').onclick = () => act({ type: 'end' });
   $('btn-discard').onclick = () => selected && act({ type: 'discard', card: selected });
-  $('btn-reroll').onclick = () => selected && canReroll(game) && act({ type: 'reroll', card: selected });
   $('btn-new').onclick = () => startGame(newSeed());
   $('banner-new').onclick = () => startGame(newSeed());
   $('btn-lang').onclick = () => {

@@ -56,8 +56,6 @@ main { display: flex; flex-direction: column; align-items: center; gap: 6px; pad
 #actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
 #hand-count { margin-right: auto; opacity: 0.8; }
 #hand-count.warn { color: #ff9e85; font-weight: 600; opacity: 1; }
-body:not(.wide) #hand-count.busy { display: none; }
-body:not(.wide) #actions.rr button { font-size: 12px; padding: 4px 2px; line-height: 1.1; }
 
 #log-box summary { cursor: pointer; opacity: 0.85; }
 #log { max-height: 30vh; overflow-y: auto; font-size: 12px; padding: 4px 2px; }
