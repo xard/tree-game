@@ -44,8 +44,9 @@ export function createGame(seed, opts = {}) {
     // первые 3 хода тихие (без дебафов и пожара); голодный дебаф грызёт ствол;
     // дебафов 1 за ход весной и 2 — с лета. Симулятор может подставить другие настройки для опытов.
     cfg: {
-      // дебафов за ход 3-4-4-4 (весна, лето, осень, зима) — 6-й круг, решение владельца 08.12.2026 (было 2-2-3-3)
-      growthBlock: ['pest', 'fire'], debuffs: [3, 4, 4, 4], calmTurns: 2, hungry: true,
+      // дебафов за ход (весна, лето, осень, зима): 4-4-5-5 — 8-й круг, решение владельца 09.12.2026 (было 3-4-4-4)
+      growthBlock: ['pest', 'fire'], debuffs: [4, 4, 5, 5],
+      calmTurns: 2, hungry: true,
       startTrunk: 0, blockMinTrunk: 0, deckExtra: null, blockPests: null, fireTurns: 2, // весенний пожар гаснет сам после 2 ходов — решение владельца 07.12.2026
       ...(opts.cfg || {}),
     },
@@ -319,13 +320,17 @@ function drawWeather(s) {
 }
 
 // Q-37: условия, при которых ствол в этот ход не растёт.
-const PESTS = new Set(['beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack']);
+// 8-й круг (решение владельца 09.12.2026): рост держат только бобр и короед (и голодный короед);
+// гусеницы рост ствола не держат, зато не дают удлинить свою ветку.
+const PESTS = new Set(['beaver', 'beetle']);
 function growthBlocked(s) {
   const g = s.cfg.growthBlock;
   if (!g.length || !s.trunk.length || s.trunk.length < s.cfg.blockMinTrunk) return null;
   const bp = s.cfg.blockPests ? new Set(s.cfg.blockPests) : PESTS;
-  if (g.includes('pest') && Object.values(s.ents).some((e) => bp.has(e.type) || (e.hungry && PESTS.has(e.type)))) return 'pest';
+  if (g.includes('pest') && Object.values(s.ents).some((e) => bp.has(e.type))) return 'pest';
   if (g.includes('fire') && s.fx.wildfire) return 'fire';
+  // полёвка подгрызает корень: пока она у корня (со следующего хода после прихода), ствол не растёт
+  if (B.entsOfType(s, 'vole').some((v) => v.born < s.turn)) return 'vole';
   if (g.includes('winter') && seasonOf(s.turn) === 'winter') return 'winter';
   return null;
 }
@@ -441,6 +446,7 @@ export function legalTargets(s, cardId) {
       for (const t of s.trunk) {
         for (const side of ['L', 'R']) {
           const n = t[side].length;
+          if (n > 0 && caterpillarOn(s, t[side])) continue; // гусеница не даёт удлинить свою ветку (09.12.2026)
           if ((n === 0 && nb < MAX_BRANCHES) || (n > 0 && n < BRANCH_LEN)) out.push({ cell: t.id, side });
         }
       }
@@ -509,6 +515,9 @@ export function legalTargets(s, cardId) {
   return out;
 }
 const FIRE_LOCK = new Set(['bark', 'branch', 'squirrel']);
+function caterpillarOn(s, cells) {
+  return cells.some((b) => B.entsAt(s, b.id).some((e) => CATERPILLARS.has(e.type)));
+}
 
 // Почему у карты сейчас нет места (для подсказки игроку). null — место есть.
 export function noTargetReason(s, cardId) {
@@ -520,7 +529,7 @@ export function noTargetReason(s, cardId) {
   if (s.fx.smoke && smokeBlocks.includes(type)) return 'smoke';
   if (s.fx.wildfire && FIRE_LOCK.has(type) && s.trunk.length && legalTargets({ ...s, fx: { ...s.fx, wildfire: false } }, cardId).length) return 'fire';
   switch (type) {
-    case 'branch': return 'branchesFull';
+    case 'branch': return s.trunk.some((x) => ['L', 'R'].some((sd) => x[sd].length && x[sd].length < BRANCH_LEN && caterpillarOn(s, x[sd]))) ? 'caterpillar' : 'branchesFull';
     case 'leaf': return cells.length ? 'leavesFull' : 'noBranch';
     case 'bird': return B.eagleGuard(s) ? 'eagle' : cells.length ? 'branchesBusy' : 'noBranch';
     case 'nest':
@@ -591,7 +600,7 @@ function playCard(s, cardId, target) {
     case 'woodpecker': {
       const wp = addEnt(s, 'woodpecker', target.cell, { card: cardId, madeHollow: false });
       // Решение владельца 03.12.2026: есть короед — дятел сразу его съедает (как птица гусеницу).
-      if (B.entsOfType(s, 'beetle').length) actWoodpecker(s, wp);
+      if (B.entsOfType(s, 'beetle', 'fungus').length) actWoodpecker(s, wp); // и трутовик (8-й круг)
       break;
     }
     case 'squirrel':
@@ -601,6 +610,10 @@ function playCard(s, cardId, target) {
       // Ёж при появлении (7-й круг, 08.12.2026): змею на ветках нижней клетки ствола съедает,
       // змею в ряду «У ствола» (у корня, у куста, на самой нижней клетке) прогоняет.
       const hog = addEnt(s, 'hedgehog', 'root', { card: cardId });
+      for (const v of B.entsOfType(s, 'vole')) {
+        removeEnt(s, v.id, 'deck', 'hedgehog');
+        log(s, 'hedgehogEats', { what: 'vole', cell: 'root', by: hog.id });
+      }
       for (const sn of B.entsOfType(s, 'snake').sort((a, b) => a.seq - b.seq)) {
         const l = B.locate(s, sn.at);
         const cell = sn.at;
@@ -720,6 +733,54 @@ function tick(s, e) {
         log(s, 'hiveExpired', { cell: e.at });
       }
       break;
+    case 'fungus': {
+      // Трутовик (8-й круг, 09.12.2026): растёт на клетке ствола без коры; кору на эту клетку — гибнет;
+      // на следующий ход после прихода клетка сгнивает (как удар по стволу).
+      const i = s.trunk.findIndex((x) => x.id === e.at);
+      if (i < 0) { removeEnt(s, e.id, 'deck', 'gone'); break; }
+      if (s.trunk[i].bark) {
+        removeEnt(s, e.id, 'deck', 'bark');
+        log(s, 'fungusDies', { cell: e.at, cause: 'bark' });
+        break;
+      }
+      if (next) {
+        const cell = e.at;
+        log(s, 'fungusRots', { cell, by: e.id });
+        removeEnt(s, e.id, 'deck', 'rot');
+        hitTrunk(s, i, 'fungus');
+      }
+      break;
+    }
+    case 'mistletoe': {
+      // Омела (8-й круг): со следующего хода забирает лист со своей клетки и ползёт к следующей клетке ветки;
+      // на клетке без листа через ход клетка засыхает и отваливается со всем, что дальше. Птица её склёвывает.
+      if (!next) break;
+      const loc = B.locate(s, e.at);
+      if (!loc || loc.kind !== 'branch') { removeEnt(s, e.id, 'deck', 'gone'); break; }
+      const b = B.branchCell(s, e.at);
+      const slot = b.leafTop ? 'leafTop' : b.leafBottom ? 'leafBottom' : null;
+      if (slot) {
+        cardTo(s, b[slot], 'deck');
+        b[slot] = null;
+        e.dryAt = null;
+        log(s, 'mistletoeEatsLeaf', { cell: e.at, by: e.id });
+      } else if (e.dryAt == null) {
+        e.dryAt = s.turn;
+        log(s, 'mistletoeDrying', { cell: e.at, by: e.id });
+        break;
+      } else {
+        const n = s.trunk[loc.i][loc.side].length - loc.k;
+        log(s, 'mistletoeDries', { cell: e.at, n, by: e.id });
+        removeBranchFrom(s, loc.i, loc.side, loc.k, 'deck', 'mistletoe');
+        break;
+      }
+      const nx = s.trunk[loc.i][loc.side][loc.k + 1];
+      if (nx) {
+        e.at = nx.id;
+        log(s, 'mistletoeCrawls', { cell: nx.id, by: e.id });
+      }
+      break;
+    }
     case 'anthill':
       // Муравейник живёт 2 хода: защищает в фазе дебафов хода, когда положен, и следующего.
       if (s.turn - e.born >= 2) {
@@ -780,6 +841,8 @@ function act(s, e) {
     case 'chick': return actChick(s, e);
     case 'moose': return actMoose(s, e);
     case 'hedgehog': return actHedgehog(s, e);
+    case 'vole': return actVole(s, e);
+    case 'crow': return actCrow(s, e);
     default: return undefined; // белка работает в конце хода
   }
 }
@@ -801,7 +864,7 @@ function canBirdSit(s, cellId) {
 
 // Добыча птицы: гусеницы и короеды (короеды — решение владельца 08.12.2026).
 function birdPrey(s) {
-  return B.entsOfType(s, ...CATERPILLARS, 'beetle');
+  return B.entsOfType(s, ...CATERPILLARS, 'beetle', 'mistletoe'); // и омела — 8-й круг
 }
 
 function actBird(s, e) {
@@ -829,12 +892,12 @@ function birdHunt(s, bird) {
 }
 
 function actWoodpecker(s, e) {
-  const beetles = B.entsOfType(s, 'beetle');
+  const beetles = B.entsOfType(s, 'beetle', 'fungus'); // и трутовик — 8-й круг
   const prey = B.nearest(s, e.at, beetles, (b) => b.at);
   if (!prey) return;
   e.at = prey.at;
   removeEnt(s, prey.id, 'deck', 'woodpecker');
-  log(s, 'woodpeckerEats', { cell: e.at, by: e.id });
+  log(s, 'woodpeckerEats', { what: prey.type, cell: e.at, by: e.id });
 }
 
 function freeFlowers(s, exceptId) {
@@ -1150,7 +1213,8 @@ function actMoose(s, e) {
 // Ёж: каждый ход съедает самого нижнего короеда или гусеницу на клетках ствола 1–2 и их ветках
 // (и голодных у низа ствола); через 4 хода уходит.
 function actHedgehog(s, e) {
-  const prey = B.entsOfType(s, 'beetle', ...CATERPILLARS).filter((x) => {
+  const prey = B.entsOfType(s, 'beetle', ...CATERPILLARS, 'vole').filter((x) => {
+    if (x.at === 'root') return true; // полёвка у корня
     const l = B.locate(s, x.at);
     return l && l.row <= 2;
   });
@@ -1164,6 +1228,60 @@ function actHedgehog(s, e) {
     removeEnt(s, e.id, 'deck', 'leaves');
     log(s, 'hedgehogLeaves');
   }
+}
+
+// Полёвка (8-й круг, 09.12.2026): у корня; пока сидит, ствол не растёт. Найдёт упавшие орехи — съест и уйдёт сытой.
+// Уходит, только если её съедят (ёж, змея) или прогонит погода.
+function actVole(s, e) {
+  const nuts = B.entsOfType(s, 'nutsFallen')[0];
+  if (nuts) {
+    removeEnt(s, nuts.id, 'deck', 'vole');
+    log(s, 'voleEatsNuts', { cell: 'root', by: e.id });
+    removeEnt(s, e.id, 'deck', 'fed');
+    return;
+  }
+  if (e.born < s.turn) log(s, 'voleGnaws', { cell: 'root', by: e.id });
+}
+
+// Ворона (8-й круг): на следующий ход после прихода крадёт яйцо из гнезда без птицы или орех из дупла;
+// красть нечего — отламывает крайнюю клетку самой высокой ветки. И улетает.
+function highestBranch(s) {
+  for (let i = s.trunk.length - 1; i >= 0; i--) {
+    const L = s.trunk[i].L.length;
+    const R = s.trunk[i].R.length;
+    if (L || R) return { i, side: R > L ? 'R' : 'L' };
+  }
+  return null;
+}
+function crowLoot(s) {
+  const guarded = (x) => (x.in && B.contents(s, x.in).some((y) => y.type === 'bird')) || B.entsAt(s, x.at).some((y) => y.type === 'bird');
+  const egg = B.entsOfType(s, 'egg').sort((a, b) => a.seq - b.seq).find((x) => !guarded(x));
+  if (egg) return { egg };
+  const t = s.trunk.find((x) => x.hollow && x.hollow.nuts > 0);
+  if (t) return { hollow: t };
+  return null;
+}
+function actCrow(s, e) {
+  if (e.born >= s.turn) return;
+  const l = crowLoot(s);
+  if (l && l.egg) {
+    const cell = l.egg.at;
+    removeEnt(s, l.egg.id, 'deck', 'crow');
+    log(s, 'crowSteals', { what: 'egg', cell, by: e.id });
+  } else if (l && l.hollow) {
+    l.hollow.hollow.nuts--;
+    log(s, 'crowSteals', { what: 'nut', cell: l.hollow.id, by: e.id });
+  } else {
+    const hb = highestBranch(s);
+    if (hb) {
+      const br = s.trunk[hb.i][hb.side];
+      log(s, 'crowBreaks', { cell: br[br.length - 1].id, by: e.id });
+      removeEnt(s, e.id, 'deck', 'flewAway');
+      removeBranchFrom(s, hb.i, hb.side, br.length - 1, 'deck', 'crow');
+      return;
+    }
+  }
+  removeEnt(s, e.id, 'deck', 'flewAway');
 }
 
 function actEagle(s, e) {
@@ -1237,7 +1355,7 @@ function endOfTurn(s) {
       log(s, 'hollowMade', { cell: t.id });
     }
     // Q-14: короедов нет — делает дупло и замешивается в колоду.
-    if (!B.entsOfType(s, 'beetle').length) {
+    if (!B.entsOfType(s, 'beetle', 'fungus').length) {
       removeEnt(s, w.id, 'deck', 'done');
       log(s, 'woodpeckerLeaves');
     }
@@ -1273,9 +1391,22 @@ function nutsFall(s, t) {
 
 function debuffPhase(s) {
   s.ph = 'debuff';
-  const c = draw(s, 'debuff', s.boost.debuff);
+  let c = draw(s, 'debuff', s.boost.debuff);
   s.boost.debuff = null;
   if (!c) return;
+  // 8-й круг (09.12.2026): одинаковых вредителей на дереве — не больше одного; лишний возвращается в колоду,
+  // вместо него тянется другой.
+  const onTree = (cc) => B.entsOfType(s, s.cards[cc].type).length > 0;
+  if (onTree(c)) {
+    const held = [];
+    for (let k = 0; c && onTree(c) && k < 6; k++) {
+      held.push(c);
+      c = draw(s, 'debuff');
+    }
+    for (const h of held) s.decks.debuff.push(h);
+    log(s, 'debuffSwap', { what: [...new Set(held.map((h) => s.cards[h].type))] });
+    if (!c || onTree(c)) return;
+  }
   const type = s.cards[c].type;
   bump(s.stats.drawn, type);
   const entry = log(s, 'debuff', { what: type });
@@ -1357,6 +1488,32 @@ function placeDebuff(s, c, type) {
         log(s, 'mooseTramples', { cell: 'root' });
       }
       addEnt(s, 'moose', 'root', { card: c });
+      return undefined;
+    }
+    case 'vole':
+      if (!bottom) return back('noTrunk');
+      if (B.entsOfType(s, 'hedgehog').length) return back('hedgehog');
+      addEnt(s, 'vole', 'root', { card: c });
+      return undefined;
+    case 'crow': {
+      const l = crowLoot(s);
+      const hb = l ? null : highestBranch(s);
+      if (!l && !hb) return back('nothingToSteal');
+      const at = l ? (l.egg ? l.egg.at : l.hollow.id) : s.trunk[hb.i][hb.side].at(-1).id;
+      addEnt(s, 'crow', at, { card: c, aim: l ? (l.egg ? 'egg' : 'nut') : 'branch' });
+      return undefined;
+    }
+    case 'mistletoe': {
+      const cells = B.allBranchCells(s).filter((b) => !B.entsAt(s, b.id).some((x) => x.type === 'mistletoe'));
+      const spot = B.lowest(s, cells, (b) => b.id, (b) => (b.leafTop || b.leafBottom ? 0 : 1));
+      if (!spot) return back('noBranch');
+      addEnt(s, 'mistletoe', spot.id, { card: c });
+      return undefined;
+    }
+    case 'fungus': {
+      const tc = s.trunk.find((x) => !x.bark && !B.entsAt(s, x.id).some((y) => y.type === 'fungus'));
+      if (!tc) return back('allBark');
+      addEnt(s, 'fungus', tc.id, { card: c });
       return undefined;
     }
     case 'wolf':

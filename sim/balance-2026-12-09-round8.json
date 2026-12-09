@@ -1,0 +1,2191 @@
+{
+ "date": "2026-12-09",
+ "round": 8,
+ "note": "Восьмой круг. Движок игры, 1200 партий на каждый способ игры: разумная (greedy), случайная (random), без карт (idle). Опыты w*/rw* — подбор новых вредителей и числа дебафов до переноса в игру.",
+ "engine": {
+  "v10 (8-й круг)": {
+   "idle": {
+    "name": "v10 (8-й круг)",
+    "kind": "idle",
+    "win": 0,
+    "noTrunk": 98.9,
+    "time": 1.1,
+    "blocked": 56.7,
+    "avgTurns": 10.4,
+    "ev": {
+     "nutsFall": 0,
+     "beaverScared": 0,
+     "snakeBites": 2.28,
+     "resinTrap": 0,
+     "birdHatched": 0,
+     "growBonus": 0,
+     "birdFlees": 0,
+     "hungryDone": 1.15,
+     "birdScared": 0,
+     "mooseBark": 0,
+     "mooseNuts": 0,
+     "mooseTramples": 0,
+     "wolfChases": 0.97,
+     "wolfScares": 0,
+     "hurricaneLeaf": 0,
+     "mooseLeaves": 1.5,
+     "hedgehogEats": 0,
+     "antsEat": 0,
+     "anthillStops": 0,
+     "hogSnake": 0,
+     "snakeAteBird": 0
+    }
+   },
+   "greedy": {
+    "name": "v10 (8-й круг)",
+    "kind": "greedy",
+    "win": 77.8,
+    "noTrunk": 9.7,
+    "time": 12.6,
+    "blocked": 50.3,
+    "avgTurns": 21.3,
+    "ev": {
+     "nutsFall": 1.29,
+     "beaverScared": 0.54,
+     "snakeBites": 5.04,
+     "resinTrap": 0,
+     "birdHatched": 1.66,
+     "growBonus": 0,
+     "birdFlees": 0,
+     "hungryDone": 0.92,
+     "birdScared": 1.15,
+     "mooseBark": 0.69,
+     "mooseNuts": 0.09,
+     "mooseTramples": 0.16,
+     "wolfChases": 1.61,
+     "wolfScares": 0,
+     "hurricaneLeaf": 0,
+     "mooseLeaves": 1.77,
+     "hedgehogEats": 4.05,
+     "antsEat": 0,
+     "anthillStops": 0,
+     "hogSnake": 0,
+     "snakeAteBird": 0
+    }
+   },
+   "random": {
+    "name": "v10 (8-й круг)",
+    "kind": "random",
+    "win": 60.5,
+    "noTrunk": 17.1,
+    "time": 22.4,
+    "blocked": 52.1,
+    "avgTurns": 22.6,
+    "ev": {
+     "nutsFall": 0.91,
+     "beaverScared": 0.38,
+     "snakeBites": 5.17,
+     "resinTrap": 0,
+     "birdHatched": 2.11,
+     "growBonus": 0,
+     "birdFlees": 0,
+     "hungryDone": 0.94,
+     "birdScared": 0.83,
+     "mooseBark": 0.6,
+     "mooseNuts": 0.1,
+     "mooseTramples": 0.22,
+     "wolfChases": 1.71,
+     "wolfScares": 0,
+     "hurricaneLeaf": 0,
+     "mooseLeaves": 2.12,
+     "hedgehogEats": 3.46,
+     "antsEat": 0,
+     "anthillStops": 0,
+     "hogSnake": 0,
+     "snakeAteBird": 0
+    }
+   }
+  }
+ },
+ "experiments": {
+  "w5": [
+   {
+    "name": "T тест",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3
+      }
+     }
+    },
+    "N": 100
+   }
+  ],
+  "w6": [
+   {
+    "name": "P0 выбранные правила, без новых",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw"
+    },
+    "N": 600
+   },
+   {
+    "name": "P1 + новые по 2",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "deckExtra": {
+      "debuff": {
+       "vole": 2,
+       "crow": 2,
+       "mistletoe": 2,
+       "fungus": 2
+      }
+     }
+    },
+    "N": 600
+   },
+   {
+    "name": "P2 + новые по 3",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3
+      }
+     }
+    },
+    "N": 600
+   },
+   {
+    "name": "P3 + новые по 3, бобров 4",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3,
+       "beaver": -4
+      }
+     }
+    },
+    "N": 600
+   },
+   {
+    "name": "P4 + новые по 3, дебафов 4-5-5-5",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "debuffs": [
+      4,
+      5,
+      5,
+      5
+     ],
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3
+      }
+     }
+    },
+    "N": 600
+   },
+   {
+    "name": "P5 + новые по 3, без повтора в одном ходу нет, лишний не приходит",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "skip",
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3
+      }
+     }
+    },
+    "N": 600
+   }
+  ],
+  "w7": [
+   {
+    "name": "Q1 новые по 3 сильнее (полёвка сидит, пока не съедят; трутовик за 1 ход)",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "voleStay": true,
+     "fungusTurns": 1,
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3
+      }
+     }
+    },
+    "N": 600
+   },
+   {
+    "name": "Q2 Q1 + дебафов 4-5-5-5",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "voleStay": true,
+     "fungusTurns": 1,
+     "debuffs": [
+      4,
+      5,
+      5,
+      5
+     ],
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3
+      }
+     }
+    },
+    "N": 600
+   },
+   {
+    "name": "Q3 новые по 3, бобров до 2 одновременно",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "capBy": {
+      "beaver": 2
+     },
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3
+      }
+     }
+    },
+    "N": 600
+   },
+   {
+    "name": "Q4 Q1 + бобров до 2",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "capBy": {
+      "beaver": 2
+     },
+     "voleStay": true,
+     "fungusTurns": 1,
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3
+      }
+     }
+    },
+    "N": 600
+   },
+   {
+    "name": "Q5 Q1 + бобров до 2 + дебафов 4-5-5-5",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "capBy": {
+      "beaver": 2
+     },
+     "voleStay": true,
+     "fungusTurns": 1,
+     "debuffs": [
+      4,
+      5,
+      5,
+      5
+     ],
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3
+      }
+     }
+    },
+    "N": 600
+   },
+   {
+    "name": "Q6 новые по 3 + дебафов 4-5-5-5 + бобров до 2",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "capBy": {
+      "beaver": 2
+     },
+     "debuffs": [
+      4,
+      5,
+      5,
+      5
+     ],
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3
+      }
+     }
+    },
+    "N": 600
+   }
+  ],
+  "w8": [
+   {
+    "name": "R1 набор 77/61 + переделанные ворона и омела, дебафов 4-5-5-5",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "voleStay": true,
+     "fungusTurns": 1,
+     "crowBreak": true,
+     "mistletoeDry": true,
+     "debuffs": [
+      4,
+      5,
+      5,
+      5
+     ],
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3
+      }
+     }
+    },
+    "N": 800
+   },
+   {
+    "name": "R2 то же, дебафов 4-4-5-5",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "voleStay": true,
+     "fungusTurns": 1,
+     "crowBreak": true,
+     "mistletoeDry": true,
+     "debuffs": [
+      4,
+      4,
+      5,
+      5
+     ],
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3
+      }
+     }
+    },
+    "N": 800
+   },
+   {
+    "name": "R3 то же, дебафов 3-4-4-4",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "voleStay": true,
+     "fungusTurns": 1,
+     "crowBreak": true,
+     "mistletoeDry": true,
+     "debuffs": [
+      3,
+      4,
+      4,
+      4
+     ],
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3
+      }
+     }
+    },
+    "N": 800
+   },
+   {
+    "name": "R4 то же, дебафов 3-4-5-5",
+    "cfg": {
+     "blockPests": [
+      "beetle",
+      "beaver"
+     ],
+     "hungryBlock": [
+      "beetle",
+      "beaver"
+     ],
+     "catBlocksBranch": true,
+     "cap": 1,
+     "capMode": "redraw",
+     "voleStay": true,
+     "fungusTurns": 1,
+     "crowBreak": true,
+     "mistletoeDry": true,
+     "debuffs": [
+      3,
+      4,
+      5,
+      5
+     ],
+     "deckExtra": {
+      "debuff": {
+       "vole": 3,
+       "crow": 3,
+       "mistletoe": 3,
+       "fungus": 3
+      }
+     }
+    },
+    "N": 800
+   }
+  ],
+  "rw6": {
+   "P0 выбранные правила, без новых": {
+    "idle": {
+     "name": "P0 выбранные правила, без новых",
+     "kind": "idle",
+     "win": 4.8,
+     "noTrunk": 89.3,
+     "time": 5.8,
+     "blocked": 51.2,
+     "avgTurns": 13.3,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 3.14,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.87,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 2.07,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 2.72,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "greedy": {
+     "name": "P0 выбранные правила, без новых",
+     "kind": "greedy",
+     "win": 95.2,
+     "noTrunk": 4,
+     "time": 0.8,
+     "blocked": 47.1,
+     "avgTurns": 17.3,
+     "ev": {
+      "nutsFall": 1.31,
+      "beaverScared": 0.61,
+      "snakeBites": 4.07,
+      "resinTrap": 0,
+      "birdHatched": 1.96,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.73,
+      "birdScared": 1.14,
+      "mooseBark": 0.63,
+      "mooseNuts": 0.11,
+      "mooseTramples": 0.15,
+      "wolfChases": 1.88,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.61,
+      "hedgehogEats": 2.67,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "P0 выбранные правила, без новых",
+     "kind": "random",
+     "win": 90.7,
+     "noTrunk": 5.8,
+     "time": 3.5,
+     "blocked": 48.8,
+     "avgTurns": 19.1,
+     "ev": {
+      "nutsFall": 0.93,
+      "beaverScared": 0.49,
+      "snakeBites": 4.21,
+      "resinTrap": 0,
+      "birdHatched": 2.73,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.63,
+      "birdScared": 0.97,
+      "mooseBark": 0.51,
+      "mooseNuts": 0.17,
+      "mooseTramples": 0.22,
+      "wolfChases": 2.15,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 2.1,
+      "hedgehogEats": 2.12,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   },
+   "P1 + новые по 2": {
+    "idle": {
+     "name": "P1 + новые по 2",
+     "kind": "idle",
+     "win": 1.8,
+     "noTrunk": 93.5,
+     "time": 4.7,
+     "blocked": 55.9,
+     "avgTurns": 12.7,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 2.62,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.46,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 1.29,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 2.01,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "greedy": {
+     "name": "P1 + новые по 2",
+     "kind": "greedy",
+     "win": 95.8,
+     "noTrunk": 3.2,
+     "time": 1,
+     "blocked": 46.9,
+     "avgTurns": 17.8,
+     "ev": {
+      "nutsFall": 1.35,
+      "beaverScared": 0.56,
+      "snakeBites": 3.59,
+      "resinTrap": 0,
+      "birdHatched": 2.01,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.61,
+      "birdScared": 1.12,
+      "mooseBark": 0.59,
+      "mooseNuts": 0.09,
+      "mooseTramples": 0.1,
+      "wolfChases": 1.11,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.29,
+      "hedgehogEats": 2.33,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "P1 + новые по 2",
+     "kind": "random",
+     "win": 88,
+     "noTrunk": 6.8,
+     "time": 5.2,
+     "blocked": 48.8,
+     "avgTurns": 19.6,
+     "ev": {
+      "nutsFall": 1.03,
+      "beaverScared": 0.5,
+      "snakeBites": 3.7,
+      "resinTrap": 0,
+      "birdHatched": 2.79,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.55,
+      "birdScared": 0.97,
+      "mooseBark": 0.51,
+      "mooseNuts": 0.13,
+      "mooseTramples": 0.19,
+      "wolfChases": 1.31,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.67,
+      "hedgehogEats": 1.8,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   },
+   "P2 + новые по 3": {
+    "greedy": {
+     "name": "P2 + новые по 3",
+     "kind": "greedy",
+     "win": 96.3,
+     "noTrunk": 2.2,
+     "time": 1.5,
+     "blocked": 47.1,
+     "avgTurns": 18,
+     "ev": {
+      "nutsFall": 1.46,
+      "beaverScared": 0.6,
+      "snakeBites": 3.73,
+      "resinTrap": 0,
+      "birdHatched": 2.12,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.53,
+      "birdScared": 1.08,
+      "mooseBark": 0.56,
+      "mooseNuts": 0.1,
+      "mooseTramples": 0.12,
+      "wolfChases": 0.96,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.23,
+      "hedgehogEats": 2.22,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "idle": {
+     "name": "P2 + новые по 3",
+     "kind": "idle",
+     "win": 1.7,
+     "noTrunk": 94.8,
+     "time": 3.5,
+     "blocked": 57.2,
+     "avgTurns": 12.3,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 2.27,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.34,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 1.01,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.67,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "P2 + новые по 3",
+     "kind": "random",
+     "win": 86.2,
+     "noTrunk": 6,
+     "time": 7.8,
+     "blocked": 49,
+     "avgTurns": 20.1,
+     "ev": {
+      "nutsFall": 1.19,
+      "beaverScared": 0.55,
+      "snakeBites": 3.69,
+      "resinTrap": 0,
+      "birdHatched": 2.81,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.47,
+      "birdScared": 0.91,
+      "mooseBark": 0.52,
+      "mooseNuts": 0.13,
+      "mooseTramples": 0.13,
+      "wolfChases": 1.18,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.56,
+      "hedgehogEats": 1.84,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   },
+   "P3 + новые по 3, бобров 4": {
+    "greedy": {
+     "name": "P3 + новые по 3, бобров 4",
+     "kind": "greedy",
+     "win": 95.3,
+     "noTrunk": 3.8,
+     "time": 0.8,
+     "blocked": 44.9,
+     "avgTurns": 16.9,
+     "ev": {
+      "nutsFall": 1.39,
+      "beaverScared": 0.4,
+      "snakeBites": 3.3,
+      "resinTrap": 0,
+      "birdHatched": 1.95,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.56,
+      "birdScared": 1.01,
+      "mooseBark": 0.62,
+      "mooseNuts": 0.08,
+      "mooseTramples": 0.08,
+      "wolfChases": 0.64,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.26,
+      "hedgehogEats": 2.21,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "idle": {
+     "name": "P3 + новые по 3, бобров 4",
+     "kind": "idle",
+     "win": 8.3,
+     "noTrunk": 79.5,
+     "time": 12.2,
+     "blocked": 54.9,
+     "avgTurns": 15.6,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 3.93,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 2.13,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 0.93,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 2.35,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "P3 + новые по 3, бобров 4",
+     "kind": "random",
+     "win": 93.2,
+     "noTrunk": 3.5,
+     "time": 3.3,
+     "blocked": 45.9,
+     "avgTurns": 18.6,
+     "ev": {
+      "nutsFall": 0.9,
+      "beaverScared": 0.28,
+      "snakeBites": 3.39,
+      "resinTrap": 0,
+      "birdHatched": 2.61,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.55,
+      "birdScared": 0.85,
+      "mooseBark": 0.47,
+      "mooseNuts": 0.1,
+      "mooseTramples": 0.13,
+      "wolfChases": 0.7,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.53,
+      "hedgehogEats": 1.67,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   },
+   "P4 + новые по 3, дебафов 4-5-5-5": {
+    "idle": {
+     "name": "P4 + новые по 3, дебафов 4-5-5-5",
+     "kind": "idle",
+     "win": 0.7,
+     "noTrunk": 96.7,
+     "time": 2.7,
+     "blocked": 57.6,
+     "avgTurns": 11.2,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 2.62,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.32,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 1.28,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.82,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "greedy": {
+     "name": "P4 + новые по 3, дебафов 4-5-5-5",
+     "kind": "greedy",
+     "win": 88.2,
+     "noTrunk": 7.2,
+     "time": 4.7,
+     "blocked": 50.8,
+     "avgTurns": 19.7,
+     "ev": {
+      "nutsFall": 1.25,
+      "beaverScared": 0.61,
+      "snakeBites": 5.39,
+      "resinTrap": 0,
+      "birdHatched": 2,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.87,
+      "birdScared": 1.1,
+      "mooseBark": 0.69,
+      "mooseNuts": 0.08,
+      "mooseTramples": 0.17,
+      "wolfChases": 1.74,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.87,
+      "hedgehogEats": 3.02,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "P4 + новые по 3, дебафов 4-5-5-5",
+     "kind": "random",
+     "win": 74.7,
+     "noTrunk": 10.3,
+     "time": 15,
+     "blocked": 52.6,
+     "avgTurns": 22.3,
+     "ev": {
+      "nutsFall": 0.96,
+      "beaverScared": 0.48,
+      "snakeBites": 5.41,
+      "resinTrap": 0,
+      "birdHatched": 2.93,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.83,
+      "birdScared": 0.98,
+      "mooseBark": 0.62,
+      "mooseNuts": 0.1,
+      "mooseTramples": 0.2,
+      "wolfChases": 1.95,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 2.16,
+      "hedgehogEats": 2.46,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   },
+   "P5 + новые по 3, без повтора в одном ходу нет, лишний не приходит": {
+    "idle": {
+     "name": "P5 + новые по 3, без повтора в одном ходу нет, лишний не приходит",
+     "kind": "idle",
+     "win": 1.7,
+     "noTrunk": 94.5,
+     "time": 3.8,
+     "blocked": 57,
+     "avgTurns": 12.4,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 1.86,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.28,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 0.78,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.5,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "greedy": {
+     "name": "P5 + новые по 3, без повтора в одном ходу нет, лишний не приходит",
+     "kind": "greedy",
+     "win": 94.8,
+     "noTrunk": 3.7,
+     "time": 1.5,
+     "blocked": 46.3,
+     "avgTurns": 17.4,
+     "ev": {
+      "nutsFall": 1.54,
+      "beaverScared": 0.64,
+      "snakeBites": 2.92,
+      "resinTrap": 0,
+      "birdHatched": 2.12,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.46,
+      "birdScared": 0.97,
+      "mooseBark": 0.62,
+      "mooseNuts": 0.12,
+      "mooseTramples": 0.11,
+      "wolfChases": 0.74,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.17,
+      "hedgehogEats": 1.88,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "P5 + новые по 3, без повтора в одном ходу нет, лишний не приходит",
+     "kind": "random",
+     "win": 91.2,
+     "noTrunk": 5.3,
+     "time": 3.5,
+     "blocked": 47.8,
+     "avgTurns": 19.1,
+     "ev": {
+      "nutsFall": 1.19,
+      "beaverScared": 0.52,
+      "snakeBites": 2.97,
+      "resinTrap": 0,
+      "birdHatched": 2.72,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.38,
+      "birdScared": 0.92,
+      "mooseBark": 0.45,
+      "mooseNuts": 0.11,
+      "mooseTramples": 0.11,
+      "wolfChases": 0.78,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.3,
+      "hedgehogEats": 1.51,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   }
+  },
+  "rw7": {
+   "Q2 Q1 + дебафов 4-5-5-5": {
+    "idle": {
+     "name": "Q2 Q1 + дебафов 4-5-5-5",
+     "kind": "idle",
+     "win": 0.2,
+     "noTrunk": 99.2,
+     "time": 0.7,
+     "blocked": 56.9,
+     "avgTurns": 10.1,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 2.5,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.09,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 1.01,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.55,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "greedy": {
+     "name": "Q2 Q1 + дебафов 4-5-5-5",
+     "kind": "greedy",
+     "win": 76.8,
+     "noTrunk": 10.5,
+     "time": 12.7,
+     "blocked": 50.1,
+     "avgTurns": 21.1,
+     "ev": {
+      "nutsFall": 1.31,
+      "beaverScared": 0.58,
+      "snakeBites": 5.47,
+      "resinTrap": 0,
+      "birdHatched": 2.11,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.95,
+      "birdScared": 1.17,
+      "mooseBark": 0.77,
+      "mooseNuts": 0.1,
+      "mooseTramples": 0.15,
+      "wolfChases": 1.79,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.89,
+      "hedgehogEats": 3.27,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "Q2 Q1 + дебафов 4-5-5-5",
+     "kind": "random",
+     "win": 61,
+     "noTrunk": 17,
+     "time": 22,
+     "blocked": 51.9,
+     "avgTurns": 22.4,
+     "ev": {
+      "nutsFall": 0.95,
+      "beaverScared": 0.47,
+      "snakeBites": 5.62,
+      "resinTrap": 0,
+      "birdHatched": 2.8,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.87,
+      "birdScared": 0.94,
+      "mooseBark": 0.62,
+      "mooseNuts": 0.1,
+      "mooseTramples": 0.21,
+      "wolfChases": 1.8,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 2.19,
+      "hedgehogEats": 2.63,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   },
+   "Q1 новые по 3 сильнее (полёвка сидит, пока не съедят; трутовик за 1 ход)": {
+    "idle": {
+     "name": "Q1 новые по 3 сильнее (полёвка сидит, пока не съедят; трутовик за 1 ход)",
+     "kind": "idle",
+     "win": 0.8,
+     "noTrunk": 97.8,
+     "time": 1.3,
+     "blocked": 56.6,
+     "avgTurns": 11.3,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 2.07,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.21,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 0.84,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.48,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "greedy": {
+     "name": "Q1 новые по 3 сильнее (полёвка сидит, пока не съедят; трутовик за 1 ход)",
+     "kind": "greedy",
+     "win": 90.5,
+     "noTrunk": 5.8,
+     "time": 3.7,
+     "blocked": 46.9,
+     "avgTurns": 19.2,
+     "ev": {
+      "nutsFall": 1.46,
+      "beaverScared": 0.63,
+      "snakeBites": 3.83,
+      "resinTrap": 0,
+      "birdHatched": 2.07,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.63,
+      "birdScared": 1.02,
+      "mooseBark": 0.59,
+      "mooseNuts": 0.1,
+      "mooseTramples": 0.11,
+      "wolfChases": 1.01,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.33,
+      "hedgehogEats": 2.41,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "Q1 новые по 3 сильнее (полёвка сидит, пока не съедят; трутовик за 1 ход)",
+     "kind": "random",
+     "win": 80,
+     "noTrunk": 9.3,
+     "time": 10.7,
+     "blocked": 48.6,
+     "avgTurns": 20.7,
+     "ev": {
+      "nutsFall": 1.27,
+      "beaverScared": 0.53,
+      "snakeBites": 3.67,
+      "resinTrap": 0,
+      "birdHatched": 2.83,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.57,
+      "birdScared": 0.93,
+      "mooseBark": 0.56,
+      "mooseNuts": 0.12,
+      "mooseTramples": 0.14,
+      "wolfChases": 1.09,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.56,
+      "hedgehogEats": 1.97,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   },
+   "Q3 новые по 3, бобров до 2 одновременно": {
+    "idle": {
+     "name": "Q3 новые по 3, бобров до 2 одновременно",
+     "kind": "idle",
+     "win": 2.2,
+     "noTrunk": 95,
+     "time": 2.8,
+     "blocked": 56.9,
+     "avgTurns": 12,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 2.02,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.29,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 0.86,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.6,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "greedy": {
+     "name": "Q3 новые по 3, бобров до 2 одновременно",
+     "kind": "greedy",
+     "win": 90.7,
+     "noTrunk": 5.8,
+     "time": 3.5,
+     "blocked": 48.4,
+     "avgTurns": 18.5,
+     "ev": {
+      "nutsFall": 1.51,
+      "beaverScared": 0.75,
+      "snakeBites": 3.51,
+      "resinTrap": 0,
+      "birdHatched": 2.02,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.64,
+      "birdScared": 0.97,
+      "mooseBark": 0.55,
+      "mooseNuts": 0.12,
+      "mooseTramples": 0.12,
+      "wolfChases": 0.89,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.31,
+      "hedgehogEats": 2.13,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "Q3 новые по 3, бобров до 2 одновременно",
+     "kind": "random",
+     "win": 81,
+     "noTrunk": 11.7,
+     "time": 7.3,
+     "blocked": 49.4,
+     "avgTurns": 20,
+     "ev": {
+      "nutsFall": 1.19,
+      "beaverScared": 0.58,
+      "snakeBites": 3.33,
+      "resinTrap": 0,
+      "birdHatched": 2.68,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.56,
+      "birdScared": 0.84,
+      "mooseBark": 0.51,
+      "mooseNuts": 0.12,
+      "mooseTramples": 0.15,
+      "wolfChases": 1.01,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.5,
+      "hedgehogEats": 1.82,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   },
+   "Q4 Q1 + бобров до 2": {
+    "idle": {
+     "name": "Q4 Q1 + бобров до 2",
+     "kind": "idle",
+     "win": 0.8,
+     "noTrunk": 97.2,
+     "time": 2,
+     "blocked": 56.4,
+     "avgTurns": 11.6,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 2.03,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.16,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 0.78,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.43,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "greedy": {
+     "name": "Q4 Q1 + бобров до 2",
+     "kind": "greedy",
+     "win": 84.5,
+     "noTrunk": 9,
+     "time": 6.5,
+     "blocked": 48.2,
+     "avgTurns": 19.6,
+     "ev": {
+      "nutsFall": 1.64,
+      "beaverScared": 0.78,
+      "snakeBites": 3.76,
+      "resinTrap": 0,
+      "birdHatched": 2.01,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.71,
+      "birdScared": 0.89,
+      "mooseBark": 0.63,
+      "mooseNuts": 0.11,
+      "mooseTramples": 0.13,
+      "wolfChases": 0.95,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.41,
+      "hedgehogEats": 2.29,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "Q4 Q1 + бобров до 2",
+     "kind": "random",
+     "win": 72.7,
+     "noTrunk": 16,
+     "time": 11.3,
+     "blocked": 49.3,
+     "avgTurns": 20.7,
+     "ev": {
+      "nutsFall": 1.22,
+      "beaverScared": 0.56,
+      "snakeBites": 3.31,
+      "resinTrap": 0,
+      "birdHatched": 2.66,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.56,
+      "birdScared": 0.84,
+      "mooseBark": 0.52,
+      "mooseNuts": 0.13,
+      "mooseTramples": 0.17,
+      "wolfChases": 1.03,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.5,
+      "hedgehogEats": 1.8,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   },
+   "Q5 Q1 + бобров до 2 + дебафов 4-5-5-5": {
+    "idle": {
+     "name": "Q5 Q1 + бобров до 2 + дебафов 4-5-5-5",
+     "kind": "idle",
+     "win": 0.2,
+     "noTrunk": 98.8,
+     "time": 1,
+     "blocked": 56.5,
+     "avgTurns": 9.9,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 2.08,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.99,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 0.89,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.47,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "greedy": {
+     "name": "Q5 Q1 + бобров до 2 + дебафов 4-5-5-5",
+     "kind": "greedy",
+     "win": 69.2,
+     "noTrunk": 17.2,
+     "time": 13.7,
+     "blocked": 51.8,
+     "avgTurns": 21.6,
+     "ev": {
+      "nutsFall": 1.48,
+      "beaverScared": 0.75,
+      "snakeBites": 5.33,
+      "resinTrap": 0,
+      "birdHatched": 1.9,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.05,
+      "birdScared": 0.99,
+      "mooseBark": 0.75,
+      "mooseNuts": 0.12,
+      "mooseTramples": 0.23,
+      "wolfChases": 1.7,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.94,
+      "hedgehogEats": 3.34,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "Q5 Q1 + бобров до 2 + дебафов 4-5-5-5",
+     "kind": "random",
+     "win": 47,
+     "noTrunk": 28.3,
+     "time": 24.7,
+     "blocked": 53.7,
+     "avgTurns": 21.9,
+     "ev": {
+      "nutsFall": 0.89,
+      "beaverScared": 0.48,
+      "snakeBites": 5.09,
+      "resinTrap": 0,
+      "birdHatched": 2.5,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.87,
+      "birdScared": 0.76,
+      "mooseBark": 0.62,
+      "mooseNuts": 0.12,
+      "mooseTramples": 0.25,
+      "wolfChases": 1.66,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 2.09,
+      "hedgehogEats": 2.61,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   },
+   "Q6 новые по 3 + дебафов 4-5-5-5 + бобров до 2": {
+    "idle": {
+     "name": "Q6 новые по 3 + дебафов 4-5-5-5 + бобров до 2",
+     "kind": "idle",
+     "win": 0.5,
+     "noTrunk": 97.7,
+     "time": 1.8,
+     "blocked": 57.4,
+     "avgTurns": 10.8,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 2.42,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.18,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 1.08,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.7,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "greedy": {
+     "name": "Q6 новые по 3 + дебафов 4-5-5-5 + бобров до 2",
+     "kind": "greedy",
+     "win": 84,
+     "noTrunk": 8.8,
+     "time": 7.2,
+     "blocked": 52.1,
+     "avgTurns": 20.9,
+     "ev": {
+      "nutsFall": 1.37,
+      "beaverScared": 0.77,
+      "snakeBites": 5.53,
+      "resinTrap": 0,
+      "birdHatched": 1.9,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.93,
+      "birdScared": 1.05,
+      "mooseBark": 0.69,
+      "mooseNuts": 0.13,
+      "mooseTramples": 0.25,
+      "wolfChases": 1.78,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.94,
+      "hedgehogEats": 3.15,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "Q6 новые по 3 + дебафов 4-5-5-5 + бобров до 2",
+     "kind": "random",
+     "win": 63.5,
+     "noTrunk": 19.2,
+     "time": 17.3,
+     "blocked": 53.6,
+     "avgTurns": 21.9,
+     "ev": {
+      "nutsFall": 0.92,
+      "beaverScared": 0.52,
+      "snakeBites": 5,
+      "resinTrap": 0,
+      "birdHatched": 2.78,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.79,
+      "birdScared": 0.9,
+      "mooseBark": 0.58,
+      "mooseNuts": 0.12,
+      "mooseTramples": 0.25,
+      "wolfChases": 1.77,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 2.07,
+      "hedgehogEats": 2.37,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   }
+  },
+  "rw8": {
+   "R1 набор 77/61 + переделанные ворона и омела, дебафов 4-5-5-5": {
+    "idle": {
+     "name": "R1 набор 77/61 + переделанные ворона и омела, дебафов 4-5-5-5",
+     "kind": "idle",
+     "win": 0.1,
+     "noTrunk": 99.4,
+     "time": 0.5,
+     "blocked": 57,
+     "avgTurns": 10.1,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 2.43,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.1,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 1.02,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.54,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "greedy": {
+     "name": "R1 набор 77/61 + переделанные ворона и омела, дебафов 4-5-5-5",
+     "kind": "greedy",
+     "win": 74.5,
+     "noTrunk": 12.1,
+     "time": 13.4,
+     "blocked": 50.8,
+     "avgTurns": 21.2,
+     "ev": {
+      "nutsFall": 1.09,
+      "beaverScared": 0.46,
+      "snakeBites": 5.83,
+      "resinTrap": 0,
+      "birdHatched": 1.6,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.01,
+      "birdScared": 1.11,
+      "mooseBark": 0.79,
+      "mooseNuts": 0.08,
+      "mooseTramples": 0.17,
+      "wolfChases": 1.95,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 2,
+      "hedgehogEats": 3.3,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "R1 набор 77/61 + переделанные ворона и омела, дебафов 4-5-5-5",
+     "kind": "random",
+     "win": 54.5,
+     "noTrunk": 21.3,
+     "time": 24.3,
+     "blocked": 52.5,
+     "avgTurns": 22.7,
+     "ev": {
+      "nutsFall": 0.81,
+      "beaverScared": 0.38,
+      "snakeBites": 5.7,
+      "resinTrap": 0,
+      "birdHatched": 2.08,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.07,
+      "birdScared": 0.82,
+      "mooseBark": 0.6,
+      "mooseNuts": 0.11,
+      "mooseTramples": 0.2,
+      "wolfChases": 1.96,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 2.25,
+      "hedgehogEats": 2.68,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   },
+   "R2 то же, дебафов 4-4-5-5": {
+    "idle": {
+     "name": "R2 то же, дебафов 4-4-5-5",
+     "kind": "idle",
+     "win": 0.3,
+     "noTrunk": 99,
+     "time": 0.8,
+     "blocked": 56.8,
+     "avgTurns": 10.3,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 2.23,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.13,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 0.95,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.54,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "greedy": {
+     "name": "R2 то же, дебафов 4-4-5-5",
+     "kind": "greedy",
+     "win": 78,
+     "noTrunk": 10.5,
+     "time": 11.5,
+     "blocked": 49.5,
+     "avgTurns": 20.4,
+     "ev": {
+      "nutsFall": 1.13,
+      "beaverScared": 0.49,
+      "snakeBites": 5.05,
+      "resinTrap": 0,
+      "birdHatched": 1.64,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.86,
+      "birdScared": 1.04,
+      "mooseBark": 0.73,
+      "mooseNuts": 0.1,
+      "mooseTramples": 0.14,
+      "wolfChases": 1.51,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.72,
+      "hedgehogEats": 2.95,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "R2 то же, дебафов 4-4-5-5",
+     "kind": "random",
+     "win": 62.3,
+     "noTrunk": 15.3,
+     "time": 22.5,
+     "blocked": 51.3,
+     "avgTurns": 22.1,
+     "ev": {
+      "nutsFall": 0.85,
+      "beaverScared": 0.35,
+      "snakeBites": 4.94,
+      "resinTrap": 0,
+      "birdHatched": 2.15,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.93,
+      "birdScared": 0.78,
+      "mooseBark": 0.59,
+      "mooseNuts": 0.11,
+      "mooseTramples": 0.2,
+      "wolfChases": 1.75,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 2.07,
+      "hedgehogEats": 2.46,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   },
+   "R3 то же, дебафов 3-4-4-4": {
+    "idle": {
+     "name": "R3 то же, дебафов 3-4-4-4",
+     "kind": "idle",
+     "win": 0.8,
+     "noTrunk": 98,
+     "time": 1.3,
+     "blocked": 56.8,
+     "avgTurns": 11.4,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 2.1,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.23,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 0.87,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.53,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "greedy": {
+     "name": "R3 то же, дебафов 3-4-4-4",
+     "kind": "greedy",
+     "win": 88,
+     "noTrunk": 6.5,
+     "time": 5.5,
+     "blocked": 47.3,
+     "avgTurns": 19.4,
+     "ev": {
+      "nutsFall": 1.41,
+      "beaverScared": 0.56,
+      "snakeBites": 3.79,
+      "resinTrap": 0,
+      "birdHatched": 1.79,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.7,
+      "birdScared": 1,
+      "mooseBark": 0.66,
+      "mooseNuts": 0.13,
+      "mooseTramples": 0.12,
+      "wolfChases": 1.09,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.4,
+      "hedgehogEats": 2.55,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "R3 то же, дебафов 3-4-4-4",
+     "kind": "random",
+     "win": 76.9,
+     "noTrunk": 9.9,
+     "time": 13.3,
+     "blocked": 49.1,
+     "avgTurns": 21.2,
+     "ev": {
+      "nutsFall": 1.06,
+      "beaverScared": 0.41,
+      "snakeBites": 4.07,
+      "resinTrap": 0,
+      "birdHatched": 2.27,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.66,
+      "birdScared": 0.85,
+      "mooseBark": 0.55,
+      "mooseNuts": 0.14,
+      "mooseTramples": 0.18,
+      "wolfChases": 1.22,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.62,
+      "hedgehogEats": 1.91,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   },
+   "R4 то же, дебафов 3-4-5-5": {
+    "idle": {
+     "name": "R4 то же, дебафов 3-4-5-5",
+     "kind": "idle",
+     "win": 0.4,
+     "noTrunk": 98.3,
+     "time": 1.4,
+     "blocked": 56.9,
+     "avgTurns": 11.4,
+     "ev": {
+      "nutsFall": 0,
+      "beaverScared": 0,
+      "snakeBites": 2.13,
+      "resinTrap": 0,
+      "birdHatched": 0,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 1.24,
+      "birdScared": 0,
+      "mooseBark": 0,
+      "mooseNuts": 0,
+      "mooseTramples": 0,
+      "wolfChases": 0.88,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.56,
+      "hedgehogEats": 0,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "greedy": {
+     "name": "R4 то же, дебафов 3-4-5-5",
+     "kind": "greedy",
+     "win": 83.9,
+     "noTrunk": 6.4,
+     "time": 9.8,
+     "blocked": 48.1,
+     "avgTurns": 19.9,
+     "ev": {
+      "nutsFall": 1.43,
+      "beaverScared": 0.58,
+      "snakeBites": 4.29,
+      "resinTrap": 0,
+      "birdHatched": 1.79,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.79,
+      "birdScared": 0.98,
+      "mooseBark": 0.71,
+      "mooseNuts": 0.12,
+      "mooseTramples": 0.12,
+      "wolfChases": 1.23,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.56,
+      "hedgehogEats": 2.73,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    },
+    "random": {
+     "name": "R4 то же, дебафов 3-4-5-5",
+     "kind": "random",
+     "win": 72.8,
+     "noTrunk": 10.3,
+     "time": 17,
+     "blocked": 49.4,
+     "avgTurns": 21.4,
+     "ev": {
+      "nutsFall": 0.99,
+      "beaverScared": 0.4,
+      "snakeBites": 4.18,
+      "resinTrap": 0,
+      "birdHatched": 2.25,
+      "growBonus": 0,
+      "birdFlees": 0,
+      "hungryDone": 0.72,
+      "birdScared": 0.86,
+      "mooseBark": 0.53,
+      "mooseNuts": 0.13,
+      "mooseTramples": 0.19,
+      "wolfChases": 1.35,
+      "wolfScares": 0,
+      "hurricaneLeaf": 0,
+      "mooseLeaves": 1.75,
+      "hedgehogEats": 2.04,
+      "antsEat": 0,
+      "anthillStops": 0,
+      "hogSnake": 0,
+      "snakeAteBird": 0
+     }
+    }
+   }
+  }
+ }
+}

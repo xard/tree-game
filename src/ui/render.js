@@ -14,7 +14,7 @@ export const SEASON_ICON = { spring: 'blossom', summer: 'sun', autumn: 'autumnLe
 
 // Полоса под деревом — только вредители у нижней клетки ствола (и у корня): то, что ждёт игрока
 // (решение владельца 07.12.2026). Помощники рисуются на самой клетке. Бобр, пока есть куст, — у куста.
-export const WAIT_TYPES = new Set(['snake', 'beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack', 'bear', 'moose']); // лось — 08.12.2026
+export const WAIT_TYPES = new Set(['snake', 'beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack', 'bear', 'moose', 'vole']); // лось — 08.12.2026, полёвка — 09.12.2026
 export function waitingEnts(s) {
   const at = new Set(['root', 'bush']);
   if (s.trunk[0]) at.add(s.trunk[0].id);
@@ -185,6 +185,23 @@ function occupied(s, pos) {
   return true;
 }
 
+// Клетки, которые пострадают в ход существ: трутовик сгноит клетку ствола, сохнущая омела
+// уронит клетку ветки и всё дальше, ворона сломает или обворует свою клетку.
+export function threatCells(s) {
+  const out = [];
+  for (const e of B.ents(s)) {
+    if (e.type === 'fungus') {
+      const t = B.trunkCell(s, e.at);
+      if (t && !t.bark) out.push(e.at);
+    } else if (e.type === 'crow') out.push(e.at);
+    else if (e.type === 'mistletoe' && e.dryAt != null) {
+      const loc = B.locate(s, e.at);
+      if (loc && loc.kind === 'branch') for (const b of s.trunk[loc.i][loc.side].slice(loc.k)) out.push(b.id);
+    }
+  }
+  return out;
+}
+
 export function cellRect(s, cellId, C) {
   if (cellId === 'strip') return { x: 0, y: ROWS * C, w: COLS * C, h: stripH(C) };
   if (cellId === 'bush') return { x: (TRUNK_COL + 1) * C, y: 10 * C, w: C, h: C };
@@ -315,6 +332,26 @@ export function drawBoard(g, s, C, ui = {}) {
     g.setLineDash([]);
   }
 
+  // что пострадает, когда игрок закончит ход: оранжевая пунктирная рамка и «!»
+  if (!ui.noThreats) {
+    for (const cellId of threatCells(s)) {
+      const r = cellRect(s, cellId, C);
+      if (!r) continue;
+      g.strokeStyle = '#ff9a1f';
+      g.lineWidth = Math.max(2, C / 14);
+      g.setLineDash([C / 6, C / 10]);
+      g.strokeRect(r.x + 3, r.y + 3, r.w - 6, r.h - 6);
+      g.setLineDash([]);
+      const fs = Math.max(10, Math.floor(C / 3.2));
+      g.font = `bold ${fs}px monospace`;
+      g.textBaseline = 'top';
+      g.fillStyle = '#ff9a1f';
+      g.fillRect(r.x + r.w - fs * 0.8 - 3, r.y + 3, fs * 0.8, fs + 1);
+      g.fillStyle = '#2a1500';
+      g.fillText('!', r.x + r.w - fs * 0.8 - 3 + fs * 0.15, r.y + 4);
+    }
+  }
+
   // эффекты
   if (s.fx.fireRing && !ui.noFire) {
     drawFire(g, 0, 10 * C, C, ui.time, 0.9);
@@ -367,6 +404,7 @@ export function entPlacements(g, s, C, waitLabel) {
     const y = (9 - i) * C;
     const here = B.entsAt(s, t.id).filter((e) => !away.has(e.id));
     for (const e of here) if (e.type === 'squirrel') put(e, x + (C - small) / 2, y + (C - small) / 2, small);
+    for (const e of here) if (e.type === 'fungus') put(e, x, y + C - small, small); // трутовик — на коре слева внизу
     const types = [];
     for (const e of here) if (LIVING.has(e.type) && e.type !== 'squirrel' && !e.in && !types.includes(e.type)) types.push(e.type);
     for (const e of here) {
@@ -436,6 +474,7 @@ function branchPlacements(g, s, b, x, y, C, small, put) {
       else if (LIVING.has(e.type)) put(e, x + (C - small) / 2, y, small);
     }
   }
+  for (const e of here) if (e.type === 'mistletoe') put(e, x, y + C - small, small, { sprite: e.dryAt != null ? 'mistletoeDry' : 'mistletoe' }); // омела — слева внизу
   for (const e of here) {
     if (e.in || !LIVING.has(e.type)) continue;
     if (e.slot === 'leafTop') put(e, x + C - small, y, small);

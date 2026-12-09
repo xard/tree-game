@@ -54,7 +54,8 @@ test('журнал: дебаф говорит, куда сел и что буд�
   assert.equal(d[0].text, 'Дебаф: Зелёная гусеница');
   assert.deepEqual(d[0].where, ['правая ветка у клетки 2']);
   assert.match(d[1].text, /Съест лист/);
-  assert.match(d[1].text, /ствол не растёт/);
+  assert.match(d[1].text, /продолжить нельзя/);
+  assert.doesNotMatch(d[1].text, /ствол не растёт/); // 8-й круг: гусеница рост не держит
 });
 
 test('журнал: «ствол не вырос» называет вредителя, его дело и место', () => {
@@ -103,4 +104,27 @@ test('журнал: три бобра на одной клетке — «3 бо�
   s = endTurn(s);
   const g = lines(s, 11, 'grow').map((l) => l.text);
   assert.ok(g.includes('3 бобра — грызут ствол снизу'), g.join('\n'));
+});
+
+test('журнал 8-го круга: полёвка держит рост, итог хода считает ствол и пришедших', () => {
+  let s = blank({ turn: 10 });
+  ent(s, 'vole', 'root', { born: 9 });
+  nextDraw(s, 'fungus');
+  s = endTurn(s);
+  const g = lines(s, 11, 'grow');
+  assert.match(g[0].text, /у корня полёвка грызёт корни/);
+  assert.deepEqual(g[0].icons, ['vole']);
+  const t10 = buildLog(s, 'ru', 40).find((t) => t.turn === 10);
+  assert.match(t10.sum.text, /^Ствол 3 из 10, без изменений/);
+  assert.match(t10.sum.text, /пришли: трутовик/);
+});
+
+test('журнал 8-го круга: «уже на дереве» объясняет замену карты', () => {
+  let s = blank({ turn: 10 });
+  ent(s, 'vole', 'root');
+  nextDraw(s, 'fungus');
+  nextDraw(s, 'vole');
+  s = endTurn(s);
+  const d = lines(s, 10, 'debuff').map((l) => l.text);
+  assert.ok(d.some((t) => t.startsWith('Уже на дереве: полёвка — второй такой не приходит')), d.join('\n'));
 });

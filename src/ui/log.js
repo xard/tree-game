@@ -5,7 +5,11 @@ import { STRINGS, eventText, fmt, countPhrase } from '../i18n.js';
 import { seasonOf } from '../engine/cards.js';
 import { spriteCanvas, CARD_ICON } from './render.js';
 
-const PESTS = new Set(['beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack']);
+// вредители (их уход — хорошо); рост ствола держат только бобр и короед (8-й круг)
+const PESTS = new Set(['beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack', 'vole', 'crow', 'mistletoe', 'fungus']);
+const NO_GROW = new Set(['beaver', 'beetle']);
+// в итоге хода «ушли» — вредители и опасные звери
+const GONE = new Set([...PESTS, 'snake', 'bear', 'moose', 'cuckoo', 'chick']);
 
 // иконка строки по типу события (если не задана — по тому, «что» в событии)
 const ICON = {
@@ -24,18 +28,21 @@ const ICON = {
   hedgehogChases: 'hedgehog', snakeFed: 'snake', mooseTramples: 'moose', mooseBark: 'moose', mooseNuts: 'moose', mooseLeaves: 'moose',
   wolfChases: 'wolf', wolfHowls: 'wolf', hurricane: 'hurricane', hedgehogEats: 'hedgehog', hedgehogLeaves: 'hedgehog',
   anthillStirred: 'anthill', anthillGone: 'anthill', birdScared: 'bird',
+  fungusRots: 'fungus', fungusDies: 'fungus', mistletoeEatsLeaf: 'mistletoe', mistletoeCrawls: 'mistletoe',
+  mistletoeDrying: 'mistletoeDry', mistletoeDries: 'mistletoeDry', voleEatsNuts: 'vole', voleGnaws: 'vole',
+  crowSteals: 'crow', crowBreaks: 'crow', debuffSwap: 'cardBack',
 };
 const CAUSE_ICON = {
   thunder: 'lightning', wind: 'wind', downpour: 'rain', fire: 'fire', lightning: 'lightning', sun: 'sun', bear: 'bear',
   beaver: 'beaver', beetle: 'beetle', caterpillarGreen: 'caterpillarGreen', caterpillarBlack: 'caterpillarBlack',
-  wolf: 'wolf', scared: 'snake', ants: 'anthill', anthill: 'anthill',
+  wolf: 'wolf', scared: 'snake', ants: 'anthill', anthill: 'anthill', crow: 'crow', mistletoe: 'mistletoeDry', fungus: 'fungus',
 };
 
 const GOOD = new Set([
   'grow', 'barkShield', 'leafShield', 'branchShield', 'beaverScared', 'birdEats', 'woodpeckerEats', 'eagleRepels',
   'fireOut', 'debuffBack', 'bushGrown', 'birdHatched', 'nestBuilt', 'hiveAppears', 'beeAppears', 'pollinate', 'eggLaid',
   'metamorph', 'butterflyPollinates', 'bearLeaves', 'hungryDone', 'bearKilled', 'eagleGuards', 'nut', 'nutsFall', 'hollowMade',
-  'wolfChases', 'hedgehogEats', 'hedgehogChases', 'snakeFed', 'anthillStirred', 'mooseLeaves',
+  'wolfChases', 'hedgehogEats', 'hedgehogChases', 'snakeFed', 'anthillStirred', 'mooseLeaves', 'fungusDies',
 ]);
 const BAD = new Set([
   'trunkLost', 'branchCellLost', 'burn', 'fireStarts', 'fireBranches', 'lightningBranch', 'barkStripped', 'hungryBites',
@@ -43,6 +50,7 @@ const BAD = new Set([
   'redEggLaid', 'cuckooKicksEgg', 'cuckooTakesNest', 'chickReplacesEgg', 'chickTakesNest', 'chickGrows',
   'squirrelRepelled', 'birdLost', 'sunPrune', 'hiveExpired',
   'mooseBark', 'mooseNuts', 'mooseTramples', 'hurricane',
+  'fungusRots', 'mistletoeEatsLeaf', 'mistletoeDrying', 'mistletoeDries', 'voleGnaws', 'crowSteals', 'crowBreaks',
 ]);
 // причины ухода, которые показываются сводной строкой «кто ушёл»
 const MASS = new Set([
@@ -150,6 +158,8 @@ export function buildLog(game, lang, maxTurns = 12) {
       case 'growBlocked':
         if (e.why === 'fire') {
           push({ icons: ['fire'], text: S.blockedFire, tone: 'bad' });
+        } else if (e.why === 'vole') {
+          push({ icons: ['vole'], text: S.blockedVole, tone: 'bad', where: [S.pos.root] });
         } else {
           push({ icons: ['lock'], text: S.blockedBy, tone: 'bad' });
           const groups = new Map(); // одинаковые вредители на одном месте — «3 бобра — грызут ствол снизу»
@@ -170,7 +180,7 @@ export function buildLog(game, lang, maxTurns = 12) {
         push({ icons: [e.what], text: fmt(S.ev.debuff, { what: N(e.what) }), where, tone: tone(e), head: true });
         if (e.placed) {
           let t = e.hungry ? S.debuffDo.hungry : S.debuffDo[e.what] || '';
-          if (PESTS.has(e.what)) t += ` ${S.debuffDo.noGrow}`;
+          if (NO_GROW.has(e.what)) t += ` ${S.debuffDo.noGrow}`;
           push({ icons: [], text: t, sub: true, note: true });
         }
         continue;
@@ -186,6 +196,32 @@ export function buildLog(game, lang, maxTurns = 12) {
     const ic = iconOf(e);
     const sub = (sec.ph === 'debuff' || sec.ph === 'weather') && e.type !== 'weather' && e.type !== 'debuff';
     push({ icons: ic ? [ic] : [], text, where, tone: tone(e), sub, kind: e.type });
+  }
+  // итог хода: ствол до → после, клетки веток, кто из вредителей пришёл и ушёл
+  const sums = new Map(turns.map((t) => [t.turn, { grow: 0, lost: 0, br: 0, came: new Map(), gone: new Map() }]));
+  for (const e of game.log) {
+    const m = sums.get(e.turn);
+    if (!m) continue;
+    if (e.type === 'grow') m.grow++;
+    else if (e.type === 'trunkLost') m.lost++;
+    else if (e.type === 'branchPlaced') m.br++;
+    else if (e.type === 'branchCellLost') m.br--;
+    else if (e.type === 'debuff' && e.placed) m.came.set(e.what, (m.came.get(e.what) || 0) + 1);
+    else if (e.type === 'removed' && GONE.has(e.what)) m.gone.set(e.what, (m.gone.get(e.what) || 0) + 1);
+  }
+  let h = game.trunk.length;
+  const low = (pairs) => pairs.map(([w, n]) => countPhrase(lang, w, n).toLowerCase()).join(', ');
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const m = sums.get(turns[i].turn);
+    const b = h;
+    const a = b - m.grow + m.lost;
+    h = a;
+    const both = m.grow && m.lost ? ` (+${m.grow}, −${m.lost})` : '';
+    const parts = [fmt(a === b && !both ? S.sum.same : S.sum.trunk, { a, b }) + both];
+    if (m.br) parts.push(fmt(S.sum.branches, { d: m.br > 0 ? `+${m.br}` : `−${-m.br}` }));
+    if (m.came.size) parts.push(fmt(S.sum.came, { list: low([...m.came]) }));
+    if (m.gone.size) parts.push(fmt(S.sum.gone, { list: low([...m.gone]) }));
+    turns[i].sum = { text: parts.join(' · '), tone: b > a ? 'good' : b < a ? 'bad' : '' };
   }
   // «никого не задело» после грома и зимнего ветра
   for (const t of turns) {
@@ -223,6 +259,57 @@ function iconUrl(name) {
   return u;
 }
 
+// картинка карты и картинка на дереве — одно и то же для пропуска повторов
+const SAME_ICON = { cardBranch: 'branch', cardLeaf: 'leafTop', leafBottom: 'leafTop', mistletoeDry: 'mistletoe' };
+
+// значки прямо в тексте: перед названием существа или предмета — его картинка
+const wordRe = new Map();
+function iconWordsOf(lang) {
+  if (wordRe.has(lang)) return wordRe.get(lang);
+  const S = STRINGS[lang];
+  const map = new Map();
+  for (const [sprite, list] of Object.entries(S.iconWords || {})) {
+    for (const w of list.split(list.includes('|') ? '|' : ' ')) map.set(w.toLowerCase(), sprite);
+  }
+  const alts = [...map.keys()].sort((x, y) => y.length - x.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const r = { map, re: new RegExp(`(?<![\\p{L}])(${alts.join('|')})(?![\\p{L}])`, 'giu') };
+  wordRe.set(lang, r);
+  return r;
+}
+
+function iconImg(name, px, cls) {
+  const u = iconUrl(name);
+  if (!u) return null;
+  const img = document.createElement('img');
+  img.src = u;
+  img.alt = '';
+  if (cls) img.className = cls;
+  img.width = px;
+  img.height = px;
+  img.style.width = `${px}px`;
+  img.style.height = `${px}px`;
+  return img;
+}
+
+// текст со значками; skip — картинки, которые уже стоят в начале строки
+export function richText(parent, text, lang, skip = [], px = iconSize()) {
+  const { map, re } = iconWordsOf(lang);
+  const seen = new Set(skip.map((x) => SAME_ICON[x] || x));
+  let at = 0;
+  re.lastIndex = 0;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    const sprite = map.get(m[1].toLowerCase());
+    if (!sprite || seen.has(sprite)) continue;
+    seen.add(sprite);
+    if (m.index > at) parent.appendChild(document.createTextNode(text.slice(at, m.index)));
+    const img = iconImg(sprite, px, 'ii');
+    if (img) parent.appendChild(img);
+    parent.appendChild(document.createTextNode(m[1]));
+    at = m.index + m[1].length;
+  }
+  if (at < text.length) parent.appendChild(document.createTextNode(text.slice(at)));
+}
+
 function iconSize() {
   // целый масштаб в физических пикселях — иконка остаётся чёткой
   const dpr = window.devicePixelRatio || 1;
@@ -241,6 +328,15 @@ export function renderLogInto(box, game, lang) {
     head.className = 'lt';
     head.textContent = `${S.turn} ${t.turn} · ${S.seasons[seasonOf(Math.min(t.turn, 32))]}`;
     frag.appendChild(head);
+    if (t.sum) {
+      const row = document.createElement('div');
+      row.className = `ln sum${t.sum.tone ? ` ${t.sum.tone}` : ''}`;
+      const tx = document.createElement('span');
+      tx.className = 'tx';
+      richText(tx, t.sum.text, lang, [], px);
+      row.appendChild(tx);
+      frag.appendChild(row);
+    }
     for (const s of t.secs) {
       if (!s.lines.length) continue;
       if (PH_HEAD.has(s.ph)) {
@@ -255,21 +351,13 @@ export function renderLogInto(box, game, lang) {
         const ic = document.createElement('span');
         ic.className = 'ic';
         for (const name of l.icons) {
-          const u = iconUrl(name);
-          if (!u) continue;
-          const img = document.createElement('img');
-          img.src = u;
-          img.alt = '';
-          img.width = px;
-          img.height = px;
-          img.style.width = `${px}px`;
-          img.style.height = `${px}px`;
-          ic.appendChild(img);
+          const img = iconImg(name, px);
+          if (img) ic.appendChild(img);
         }
         row.appendChild(ic);
         const tx = document.createElement('span');
         tx.className = 'tx';
-        tx.textContent = l.text + (l.n > 1 ? ` — ${countPhrase(lang, 'times', l.n)}` : '');
+        richText(tx, l.text + (l.n > 1 ? ` — ${countPhrase(lang, 'times', l.n)}` : ''), lang, l.icons, px);
         if (l.where.length) {
           const w = document.createElement('span');
           w.className = 'wh';

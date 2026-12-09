@@ -35,6 +35,7 @@ function deckOf(type) {
     snake: 'debuff', cuckoo: 'debuff', beaver: 'debuff', beetle: 'debuff',
     caterpillarGreen: 'debuff', caterpillarBlack: 'debuff', bear: 'debuff', eagle: 'debuff',
     moose: 'debuff', wolf: 'debuff', hurricane: 'debuff',
+    vole: 'debuff', crow: 'debuff', mistletoe: 'debuff', fungus: 'debuff',
   };
   return map[type] || 'buff';
 }

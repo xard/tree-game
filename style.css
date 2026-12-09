@@ -108,7 +108,11 @@ body:not(.wide) #overlay:empty { display: none; }
 body:not(.wide) #overlay .fx { color: #8a4b0b; font-size: 11px; }
 body:not(.wide) #overlay.win { color: #22620f; font-weight: 600; }
 body:not(.wide) #overlay.lose { color: #9a2a12; font-weight: 600; }
-body:not(.wide) #status, body:not(.wide) #effects { display: none; }
+body:not(.wide) #effects { display: none; }
+/* на телефоне полный текст подсказки — сразу под картами (над полем — короткая строка) */
+body:not(.wide) #status { order: 1; min-height: 0; font-size: 12px; padding: 0 2px; }
+body:not(.wide) #status.full-hidden { display: none; }
+body:not(.wide) #log-box, body:not(.wide) #meta { order: 2; }
 body:not(.wide) #controls { display: flex; gap: 4px; align-items: stretch; }
 body:not(.wide) #hand-row { flex: 1; min-width: 0; min-height: calc(var(--card-h) * 2 + 4px); }
 body:not(.wide) #hand { gap: 4px; }
@@ -123,3 +127,5 @@ html.narrow { scrollbar-width: none; }
 html.narrow::-webkit-scrollbar { display: none; }
 body.busy #controls { opacity: 0.6; pointer-events: none; }
 .fly{position:fixed;z-index:50;pointer-events:none;image-rendering:pixelated;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+.ln .tx img.ii { display: inline-block; vertical-align: -3px; margin-right: 2px; image-rendering: pixelated; }
+.ln.sum { margin: 1px 0 2px; font-size: 12px; color: #d8e6cf; background: rgba(255,255,255,0.04); }

@@ -6,13 +6,13 @@ import { buildSteps, playSteps } from './anim.js';
 import { HAND_MAX, seasonOf } from '../engine/cards.js';
 import * as B from '../engine/board.js';
 import { STRINGS, detectLang, fmt, countPhrase } from '../i18n.js';
-import { renderLogInto } from './log.js';
+import { renderLogInto, richText } from './log.js';
 import {
   COLS, ROWS, drawBoard, drawTrack, drawSprite, targetRect, cellRect, cellAt, CARD_ICON, boardH, trackGeom, waitingGroups, bushBeavers,
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVE_KEY = 'tree-save-v3'; // v3 — седьмой круг (08.12.2026): старые записи ходов с новыми правилами не совпадут
+const SAVE_KEY = 'tree-save-v4'; // v4 — восьмой круг (09.12.2026): старые записи ходов с новыми правилами не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -331,34 +331,52 @@ function renderStatus() {
   if (game.boost.debuff) fx.push(E.pestBoost);
   if (game.moveBonus < 0) fx.push(E.frozen);
   if (game.moveBonus > 0) fx.push(E.extra);
+  // что держит рост ствола (рост — в начале следующего хода)
+  const holders = [...new Set(B.ents(game).filter((e) => ['beaver', 'beetle', 'vole'].includes(e.type)).map((e) => e.type))];
+  if (holders.length && game.phase !== 'over') fx.push(fmt(E.noGrow, { what: holders.map((t) => S.counts[t][0]).join(', ') }));
   if (game.phase !== 'over' && game.fc && game.fc.weather) fx.push(fmt(E.forecast, { what: S.names[game.cards[game.fc.weather].type] }));
   $('effects').textContent = fx.join(' · ');
   const d = game.decks;
   $('decks').textContent = `${S.decks}: ${S.deckNames.buff} ${d.buff.length} · ${S.deckNames.debuff} ${d.debuff.length} · ${S.deckNames.leaf} ${d.leaf.length} · ${S.deckNames.branch} ${d.branch.length}`;
 
   let text = message;
+  let short = '';
   if (game.phase === 'over') text = game.result === 'win' ? S.win : game.reason === 'noTrunk' ? S.loseNoTrunk : S.lose;
   else if (game.phase === 'choice') text = S.choosePrune;
-  else if (info) text = info.text;
+  else if (info) {
+    text = info.text;
+    short = info.short || '';
+  }
   else if (selected) {
     const type = game.cards[selected].type;
     const has = legalTargets(game, selected).length;
     const why = has ? null : S.noWhy[noTargetReason(game, selected)];
-    text = `${S.names[type]}: ${S.desc[type] || ''} ${has ? '' : `— ${S.noTarget}${why ? `: ${why}` : ''}`}`;
+    const where = has ? fmt(S.canPlace, { n: has }) : `${S.noTarget[0].toLowerCase()}${S.noTarget.slice(1)}${why ? `: ${why}` : ''}`;
+    text = `${S.names[type]}: ${S.desc[type] || ''} — ${where}`;
+    short = `${S.names[type]} — ${where}`;
   } else if (game.hand.length > HAND_MAX) text = S.handOver;
   const st = $('status');
-  st.textContent = text;
+  st.textContent = '';
+  if (text) richText(st, text, lang);
   st.className = game.phase === 'over' ? (game.result === 'win' ? 'win' : 'lose') : '';
   // на телефоне подсказка и эффекты — поверх верхнего ряда неба
   const ov = $('overlay');
-  ov.textContent = text || '';
-  if (fx.length) {
-    const f = document.createElement('div');
-    f.className = 'fx';
-    f.textContent = fx.join(' · ');
-    ov.appendChild(f);
-  }
   ov.className = st.className;
+  const fill = (t) => {
+    ov.textContent = '';
+    if (t) richText(ov, t, lang);
+    if (fx.length) {
+      const f = document.createElement('div');
+      f.className = 'fx';
+      f.textContent = fx.join(' · ');
+      ov.appendChild(f);
+    }
+  };
+  fill(text);
+  // не влезло в плашку над полем — там короткая строка, полный текст под картами
+  const cut = !!text && ov.scrollHeight > ov.clientHeight;
+  if (cut) fill(`${short || text.slice(0, 80)} ${S.moreBelow}`);
+  st.classList.toggle('full-hidden', !cut);
   $('banner').hidden = game.phase !== 'over';
   $('banner-text').textContent = game.result === 'win' ? S.win : game.reason === 'noTrunk' ? S.loseNoTrunk : S.lose;
   $('banner-new').textContent = S.newGame;
@@ -433,8 +451,8 @@ function describeStrip() {
   return `${S.waitLabel}: ${parts.join('; ')}`;
 }
 
-function describeCell(cellId) {
-  if (cellId === 'strip') return describeStrip();
+function describeCell(cellId, brief = false) {
+  if (cellId === 'strip') return brief ? S.waitLabel : describeStrip();
   const parts = [];
   const N = S.names;
   if (cellId === 'root' || cellId === 'bush') {
@@ -455,7 +473,30 @@ function describeCell(cellId) {
     }
     for (const e of B.entsAt(game, cellId)) parts.push(N[e.type] || e.type);
   }
-  return `${S.cellInfo}: ${parts.length ? parts.join(', ') : S.empty}`;
+  // что существа на этой клетке сделают, когда вы закончите ход
+  const notes = [];
+  const here = cellId === 'root' || cellId === 'bush' ? B.ents(game).filter((e) => e.at === 'root' || e.at === 'bush') : B.entsAt(game, cellId);
+  for (const e of here) {
+    const t = entNote(e);
+    if (t) notes.push(`${N[e.type] || e.type} — ${t}`);
+  }
+  if (brief) return `${S.cellInfo}: ${parts.length ? parts.join(', ') : S.empty}`;
+  return `${S.cellInfo}: ${parts.length ? parts.join(', ') : S.empty}${notes.length ? `. ${notes.join('. ')}` : ''}`;
+}
+
+function entNote(e) {
+  const W = S.entNow;
+  if (e.type === 'fungus') return W.fungus;
+  if (e.type === 'mistletoe') {
+    if (e.dryAt != null) return W.mistletoeDry;
+    const b = B.branchCell(game, e.at);
+    return b && (b.leafTop || b.leafBottom) ? W.mistletoeLeaf : W.mistletoeBare;
+  }
+  if (e.type === 'crow') return W.crow;
+  if (e.type === 'caterpillarGreen' || e.type === 'caterpillarBlack') return `${S.pestDoing[e.hungry ? 'hungry' : e.type]}; ${W.caterpillar}`;
+  if (e.type === 'beaver' || e.type === 'beetle') return S.pestDoing[e.hungry ? 'hungry' : e.type === 'beaver' && B.bush(game) ? 'beaverBush' : e.type];
+  if (e.type === 'vole' || e.type === 'snake' || e.type === 'moose' || e.type === 'bear') return S.waitDoes[e.type];
+  return '';
 }
 
 // ---------------------------------------------------------------- ввод
@@ -489,7 +530,7 @@ function onBoardTap(ev) {
   }
   const cell = cellAt(game, px, py, C);
   selected = null;
-  info = cell ? { cell, text: describeCell(cell) } : null;
+  info = cell ? { cell, text: describeCell(cell), short: describeCell(cell, true) } : null;
   renderStatus();
   renderHand();
   drawAll();

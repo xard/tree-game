@@ -567,10 +567,10 @@ test('тихое начало (Q-37, с 03.12.2026 — 2 хода): на 1–2 �
   assert.equal(s.fx.wildfire, true);
 });
 
-test('дебафы (решение 08.12.2026): весной 3 за ход, с лета 4', () => {
-  for (const [turn, n] of [[5, 3], [10, 4], [18, 4], [28, 4]]) {
+test('дебафы (8-й круг, 09.12.2026): весной и летом 4 за ход, осенью и зимой 5', () => {
+  for (const [turn, n] of [[5, 4], [10, 4], [18, 5], [28, 5]]) {
     const s0 = blank({ trunk: 5, turn });
-    for (let k = 0; k < 5; k++) nextDraw(s0, 'cuckoo');
+    for (let k = 0; k < 6; k++) nextDraw(s0, 'cuckoo');
     const s = endTurn(s0);
     assert.equal(events(s, 'debuff').length, n, `ход ${turn}`);
   }
@@ -839,7 +839,7 @@ test('весенний пожар не сжигает единственную �
   assert.equal(s.trunk.length, 1);
 });
 
-test('Q-37: ствол не растёт, пока на дереве вредитель', () => {
+test('Q-37 + 8-й круг: ствол не растёт, пока на дереве бобр или короед; гусеница рост не держит', () => {
   for (const pest of ['beaver', 'beetle', 'caterpillarGreen']) {
     let s = blank({ trunk: 3, turn: 3 });
     if (pest === 'caterpillarGreen') {
@@ -853,6 +853,10 @@ test('Q-37: ствол не растёт, пока на дереве вреди�
     }
     nextDraw(s, 'trunk');
     s = endTurn(s);
+    if (pest === 'caterpillarGreen') {
+      assert.equal(events(s, 'grow').length, 1, pest);
+      continue;
+    }
     assert.equal(events(s, 'grow').length, 0, pest);
     assert.equal(events(s, 'growBlocked')[0].why, 'pest');
   }
@@ -1157,5 +1161,123 @@ test('колоды 6-го круга: лось 3, волк 2, ураган 2, ё
   assert.equal(count('debuff', 'hurricane'), 2);
   assert.equal(count('buff', 'hedgehog'), 2);
   assert.equal(count('buff', 'anthill'), 2);
-  assert.deepEqual(s.cfg.debuffs, [3, 4, 4, 4]);
+  assert.equal(count('debuff', 'beaver'), 8);
+  for (const x of ['vole', 'crow', 'mistletoe', 'fungus']) assert.equal(count('debuff', x), 3, x);
+  assert.deepEqual(s.cfg.debuffs, [4, 4, 5, 5]);
+});
+
+// ---------------------------------------------------------------- 8-й круг (решения владельца 09.12.2026)
+
+test('гусеница не даёт удлинить ветку, на которой сидит; новую ветку рядом — можно', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  const [b] = addBranch(s, 1, 'L', 1);
+  b.leafTop = card(s, 'leaf');
+  ent(s, 'caterpillarGreen', b.id, { slot: 'leafTop' });
+  const id = hand(s, 'branch', 'branch');
+  const ts = legalTargets(s, id);
+  assert.ok(!ts.some((x) => x.cell === row(s, 1).id && x.side === 'L'), 'левую ветку не удлинить');
+  assert.ok(ts.some((x) => x.cell === row(s, 1).id && x.side === 'R'), 'правую начать можно');
+});
+
+test('одинаковых вредителей на дереве по одному: второй бобр не приходит, вместо него тянется другой', () => {
+  let s = blank({ trunk: 4, turn: 5 });
+  for (let r = 1; r <= 4; r++) row(s, r).bark = card(s, 'bark');
+  ent(s, 'beaver', row(s, 1).id, { born: 99 });
+  s.moveBonus = -1;
+  nextDraw(s, 'beetle');
+  nextDraw(s, 'beaver');
+  s.decks.debuff.reverse(); // порядок не важен: тянется случайно; проверяем итог
+  s = endTurn(s);
+  assert.equal(ofType(s, 'beaver').length, 1);
+  assert.equal(ofType(s, 'beetle').length, 1);
+});
+
+test('полёвка: держит рост ствола, ёж её съедает и не пускает, упавшие орехи — съест и уйдёт', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  nextDraw(s, 'vole');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'vole').length, 1);
+  s.decks.trunk.push(card(s, 'trunk', 'trunk'));
+  s = endTurn(s);
+  assert.equal(events(s, 'growBlocked').at(-1).why, 'vole');
+  s = play(s, 'hedgehog', { cell: 'root' });
+  assert.equal(ofType(s, 'vole').length, 0, 'ёж съел');
+  nextDraw(s, 'vole');
+  s = endTurn(s);
+  assert.equal(events(s, 'debuffBack').at(-1).why, 'hedgehog');
+  let t = blank({ trunk: 3, turn: 5 });
+  ent(t, 'vole', 'root');
+  ent(t, 'nutsFallen', 'root');
+  t = endTurn(t);
+  assert.equal(ofType(t, 'vole').length, 0);
+  assert.equal(ofType(t, 'nutsFallen').length, 0);
+});
+
+test('трутовик: садится на нижнюю клетку без коры и через ход сгнаивает её; кора и дятел спасают', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  row(s, 1).bark = card(s, 'bark');
+  nextDraw(s, 'fungus');
+  s = endTurn(s);
+  const f = ofType(s, 'fungus')[0];
+  assert.equal(f.at, row(s, 2).id, 'нижняя клетка без коры');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'fungus').length, 0);
+  assert.ok(s.log.some((e) => e.type === 'trunkLost' && e.cause === 'fungus'));
+  let k = blank({ trunk: 3, turn: 5 });
+  ent(k, 'fungus', row(k, 1).id);
+  k = play(k, 'bark', { cell: row(k, 1).id });
+  k = endTurn(k);
+  assert.equal(events(k, 'fungusDies').length, 1);
+  assert.equal(k.trunk.length, 3);
+  let w = blank({ trunk: 3, turn: 5 });
+  ent(w, 'fungus', row(w, 1).id);
+  w = play(w, 'woodpecker', { cell: row(w, 3).id });
+  assert.equal(ofType(w, 'fungus').length, 0, 'дятел съел');
+});
+
+test('ворона: крадёт яйцо из гнезда без птицы; красть нечего — отламывает край самой высокой ветки', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  const [b] = addBranch(s, 1, 'L', 1);
+  const nest = ent(s, 'nest', b.id, { laid: true });
+  ent(s, 'egg', b.id, { in: nest.id, born: 99 });
+  nextDraw(s, 'crow');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'crow').length, 1);
+  s = endTurn(s);
+  assert.equal(ofType(s, 'egg').length, 0);
+  assert.equal(events(s, 'crowSteals')[0].what, 'egg');
+  let t = blank({ trunk: 3, turn: 5 });
+  addBranch(t, 1, 'L', 2);
+  addBranch(t, 3, 'R', 2);
+  nextDraw(t, 'crow');
+  t = endTurn(t);
+  t = endTurn(t);
+  assert.equal(row(t, 3).R.length, 1, 'отломан край самой высокой ветки');
+  assert.equal(row(t, 1).L.length, 2);
+  assert.equal(ofType(t, 'crow').length, 0, 'улетела');
+});
+
+test('омела: съедает лист и ползёт дальше; на клетке без листа через ход клетка отваливается; птица её склёвывает', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  const [b0, b1] = addBranch(s, 1, 'L', 2);
+  b0.leafTop = card(s, 'leaf');
+  nextDraw(s, 'mistletoe');
+  s = endTurn(s);
+  const m = ofType(s, 'mistletoe')[0];
+  assert.equal(m.at, b0.id);
+  s = endTurn(s);
+  assert.equal(B.branchCell(s, b0.id).leafTop, null, 'лист съеден');
+  assert.equal(s.ents[m.id].at, b1.id, 'переползла');
+  s = endTurn(s);
+  assert.equal(events(s, 'mistletoeDrying').length, 1);
+  s = endTurn(s);
+  assert.equal(row(s, 1).L.length, 1, 'клетка отвалилась');
+  assert.equal(ofType(s, 'mistletoe').length, 0);
+  let t = blank({ trunk: 3, turn: 5 });
+  const [c0] = addBranch(t, 1, 'L', 2);
+  ent(t, 'mistletoe', c0.id);
+  const [d] = addBranch(t, 2, 'R', 1);
+  t = play(t, 'bird', { cell: d.id });
+  t = endTurn(t);
+  assert.equal(ofType(t, 'mistletoe').length, 0, 'птица склевала');
 });
