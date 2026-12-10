@@ -198,7 +198,7 @@ function snapCell(cell, dpr, exact) {
   return (Math.max(1, Math.floor((cell * dpr) / 16)) * 16) / dpr;
 }
 
-const ACT_W = 84;
+const ACT_H = 38; // ряд кнопок под картами на телефоне
 const CARD_H = 54;
 
 function layout() {
@@ -214,12 +214,12 @@ function layout() {
     cell = (vh - 130) / (ROWS + 0.5);
   } else {
     // Телефон: всё окно — игра. Поле во всю ширину, если по высоте хватает места под карты.
-    const cardW = Math.floor((vw - 8 - ACT_W - 4 - 3 * 4) / 4);
+    const cardW = Math.floor((vw - 8 - 3 * 4) / 4);
     root.setProperty('--card-w', `${cardW}px`);
     root.setProperty('--card-h', `${CARD_H}px`);
-    root.setProperty('--act-w', `${ACT_W}px`);
+    root.setProperty('--act-h', `${ACT_H}px`);
     const headerH = document.querySelector('header').offsetHeight;
-    const controlsH = 2 * CARD_H + 4;
+    const controlsH = 2 * CARD_H + 4 + 4 + ACT_H;
     const rest = headerH + 9 + 7 + controlsH + trackGeom(vw).h + 2;
     cell = Math.min(vw / COLS, (vh - rest) / (ROWS + 0.5));
   }
