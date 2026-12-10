@@ -31,6 +31,7 @@ const ICON = {
   fungusRots: 'fungus', fungusDies: 'fungus', mistletoeEatsLeaf: 'mistletoe', mistletoeCrawls: 'mistletoe',
   mistletoeDrying: 'mistletoeDry', mistletoeDries: 'mistletoeDry', voleEatsNuts: 'vole', voleGnaws: 'vole',
   crowSteals: 'crow', crowBreaks: 'crow', debuffSwap: 'cardBack',
+  eggFalls: 'egg', eggsWashed: 'egg',
 };
 const CAUSE_ICON = {
   thunder: 'lightning', wind: 'wind', downpour: 'rain', fire: 'fire', lightning: 'lightning', sun: 'sun', bear: 'bear',
@@ -43,6 +44,7 @@ const GOOD = new Set([
   'fireOut', 'debuffBack', 'bushGrown', 'birdHatched', 'nestBuilt', 'hiveAppears', 'beeAppears', 'pollinate', 'eggLaid',
   'metamorph', 'butterflyPollinates', 'bearLeaves', 'hungryDone', 'bearKilled', 'eagleGuards', 'nut', 'nutsFall', 'hollowMade',
   'wolfChases', 'hedgehogEats', 'hedgehogChases', 'snakeFed', 'anthillStirred', 'mooseLeaves', 'fungusDies',
+  'eggFalls', 'eggsGone', 'eggsStay', 'eggIdle',
 ]);
 const BAD = new Set([
   'trunkLost', 'branchCellLost', 'burn', 'fireStarts', 'fireBranches', 'lightningBranch', 'barkStripped', 'hungryBites',
@@ -51,6 +53,7 @@ const BAD = new Set([
   'squirrelRepelled', 'birdLost', 'sunPrune', 'hiveExpired',
   'mooseBark', 'mooseNuts', 'mooseTramples', 'hurricane',
   'fungusRots', 'mistletoeEatsLeaf', 'mistletoeDrying', 'mistletoeDries', 'voleGnaws', 'crowSteals', 'crowBreaks',
+  'eggsWashed',
 ]);
 // причины ухода, которые показываются сводной строкой «кто ушёл»
 const MASS = new Set([

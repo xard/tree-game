@@ -13,7 +13,7 @@ import {
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVE_KEY = 'tree-save-v4'; // v4 — восьмой круг (09.12.2026): старые записи ходов с новыми правилами не совпадут
+const SAVE_KEY = 'tree-save-v5'; // v4 — восьмой круг (09.12.2026): старые записи ходов с новыми правилами не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -449,7 +449,8 @@ const cap = (t) => t[0].toUpperCase() + t.slice(1);
 function describeStrip() {
   const parts = waitingGroups(game).map((g, i) => {
     const job = g.hungry ? 'hungry' : g.type;
-    const doing = (g.n > 1 ? S.pestDoingMany : S.pestDoing)[job] || S.waitDoes[g.type];
+    const idle = !g.hungry && waitingEnts(game).some((e) => e.type === g.type && e.idle);
+    const doing = idle ? S.entNow.idle : (g.n > 1 ? S.pestDoingMany : S.pestDoing)[job] || S.waitDoes[g.type];
     const name = countPhrase(lang, g.type, g.n);
     return (i ? name[0].toLowerCase() + name.slice(1) : name) + (doing ? ` — ${doing}` : '');
   });
@@ -463,6 +464,7 @@ function describeCell(cellId, brief = false) {
   if (cellId === 'root' || cellId === 'bush') {
     for (const e of B.ents(game)) if (e.at === 'root' || e.at === 'bush') parts.push(N[e.type] || e.type);
     for (const e of bushBeavers(game)) parts.push(N[e.type] || e.type);
+    if (game.groundEggs) parts.push(fmt(S.pop.groundEggs, { n: game.groundEggs }));
   } else {
     const t = B.trunkCell(game, cellId);
     const b = B.branchCell(game, cellId);
@@ -491,6 +493,7 @@ function describeCell(cellId, brief = false) {
 
 function entNote(e) {
   const W = S.entNow;
+  if (e.idle) return W.idle;
   if (e.type === 'fungus') return W.fungus;
   if (e.type === 'mistletoe') {
     if (e.dryAt != null) return W.mistletoeDry;
@@ -583,6 +586,7 @@ function popRows(cellId, strip) {
     const wait = new Set(waitingEnts(game).map((e) => e.id));
     for (const e of B.ents(game)) if ((e.at === 'root' || e.at === 'bush') && !wait.has(e.id) && e.type !== 'beaver') rows.push(entRow(e));
     for (const e of bushBeavers(game)) rows.push(entRow(e));
+    if (game.groundEggs) rows.push({ icon: 'egg', name: fmt(P.groundEggs, { n: game.groundEggs }), now: '', about: S.about.groundEgg });
     return { title: P.root, rows };
   }
   const t = B.trunkCell(game, cellId);

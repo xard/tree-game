@@ -1281,3 +1281,78 @@ test('омела: съедает лист и ползёт дальше; на к�
   t = endTurn(t);
   assert.equal(ofType(t, 'mistletoe').length, 0, 'птица склевала');
 });
+
+// Яйца на земле — решение владельца 10.12.2026.
+test('яйца: птица в гнезде каждый ход несёт яйцо, оно падает; пустое гнездо даёт яйцо в гнездо', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  addBranch(s, 2, 'L', 1);
+  addBranch(s, 3, 'R', 1);
+  const n1 = ent(s, 'nest', row(s, 2).L[0].id);
+  ent(s, 'bird', row(s, 2).L[0].id, { in: n1.id });
+  ent(s, 'nest', row(s, 3).R[0].id);
+  s = endTurn(s);
+  assert.equal(s.groundEggs, 1);
+  assert.equal(events(s, 'eggFalls').length, 1);
+  assert.equal(ofType(s, 'egg').length, 1, 'в пустом гнезде — яйцо, как раньше');
+  s = endTurn(s);
+  assert.equal(s.groundEggs, 2, 'яйца копятся');
+  assert.ok(ofType(s, 'bird').length >= 2, 'из яйца в пустом гнезде вылупилась птица');
+});
+
+test('яйца: полёвка и змея съедают одно и уходят, волк не ест', () => {
+  for (const type of ['vole', 'snake']) {
+    let s = blank({ trunk: 3, turn: 5 });
+    s.groundEggs = 2;
+    nextDraw(s, type);
+    s = endTurn(s);
+    assert.equal(ofType(s, type).length, 0, type);
+    assert.equal(s.groundEggs, 1, type);
+    assert.equal(events(s, 'eggsGone').at(-1).what, type);
+  }
+  let w = blank({ trunk: 3, turn: 5 });
+  w.groundEggs = 2;
+  nextDraw(w, 'wolf');
+  w = endTurn(w);
+  assert.equal(w.groundEggs, 2, 'волк яйца не ест');
+});
+
+test('яйца: бобр при двух съедает оба и уходит, при одном съедает и ход стоит', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  s.groundEggs = 3;
+  nextDraw(s, 'beaver');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'beaver').length, 0);
+  assert.equal(s.groundEggs, 1);
+  nextDraw(s, 'beaver');
+  s = endTurn(s);
+  assert.equal(s.groundEggs, 0);
+  assert.equal(ofType(s, 'beaver').length, 1, 'съел одно и остался');
+  assert.equal(events(s, 'eggsStay').at(-1).what, 'beaver');
+  const h = s.trunk.length;
+  s = endTurn(s);
+  assert.equal(events(s, 'eggIdle').length, 1, 'ход стоит');
+  assert.equal(s.trunk.length, h, 'ствол не тронут');
+  assert.equal(events(s, 'beaverGnaws').length, 0);
+  s = endTurn(s);
+  assert.ok(s.trunk.length < h || events(s, 'beaverGnaws').length + events(s, 'barkShield').length > 0, 'потом грызёт как обычно');
+});
+
+test('яйца: тот, кто уже на дереве, их не ест; ливень и ураган уносят', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  ent(s, 'vole', 'root');
+  s.groundEggs = 1;
+  s = endTurn(s);
+  assert.equal(s.groundEggs, 1);
+  assert.equal(ofType(s, 'vole').length, 1);
+  let r = blank({ trunk: 3, turn: 20 });
+  r.groundEggs = 2;
+  nextDraw(r, 'rain');
+  r = endTurn(r);
+  assert.equal(r.groundEggs, 0, 'осенний ливень смыл');
+  assert.equal(events(r, 'eggsWashed')[0].cause, 'downpour');
+  let u = blank({ trunk: 3, turn: 5 });
+  u.groundEggs = 2;
+  nextDraw(u, 'hurricane');
+  u = endTurn(u);
+  assert.equal(u.groundEggs, 0, 'ураган унёс');
+});

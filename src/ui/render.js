@@ -388,7 +388,10 @@ function badge(g, text, x, y, C) {
   g.fillStyle = 'rgba(0,0,0,0.65)';
   g.fillRect(x + C - w, y, w, fs + 2);
   g.fillStyle = '#fff';
+  const tb = g.textBaseline;
+  g.textBaseline = 'top';
   g.fillText(text, x + C - w + 2, y + 1);
+  g.textBaseline = tb;
 }
 
 // Где нарисовано каждое существо и предмет (одно место на id) — общий расчёт для поля и анимации.
@@ -429,6 +432,18 @@ export function entPlacements(g, s, C, waitLabel) {
     else if (e.type === 'bush') put(e, (TRUNK_COL + 1) * C, 10 * C, C, { sprite: e.eaten ? 'bushBitten' : 'bush', badge: e.eaten ? `${e.eaten}/2` : null });
     else if (e.type === 'flower' && e.at === 'bush') put(e, (TRUNK_COL + 2 + (e.slot || 0)) * C, 10 * C, C);
     else if (e.type === 'hive' && e.at === 'bush') put(e, (TRUNK_COL + 1) * C + C - small, 10 * C, small);
+  }
+  // упавшие яйца — кучкой справа внизу во 2-й клетке земли (решение владельца 10.12.2026)
+  // до трёх яиц рядом, остальные — под третьим; число — над кучкой
+  const ge = s.groundEggs || 0;
+  const step = Math.round(small * 0.6);
+  const ex = 1 * C + Math.round(C * 0.08);
+  const ey = 10 * C + C - small - Math.round(C * 0.04);
+  for (let i = 0; i < ge; i++) {
+    const k = Math.min(i, 2);
+    const it = { id: `groundEgg${i + 1}`, type: 'groundEgg', sprite: 'egg', x: ex + k * step, y: ey, size: small };
+    if (i === 0 && ge > 1) it.tag = { text: `×${ge}`, x: ex + Math.min(ge - 1, 2) * step + small - C, y: ey - Math.max(9, Math.floor(C / 4)) - 3 };
+    items.push(it);
   }
   // бобры у куста: сидят слева внизу у куста и едят его
   const bb = spriteSize(g, C * 0.75);
@@ -497,6 +512,7 @@ export function drawPlacements(g, items, hide, C) {
     drawSprite(g, it.sprite, it.x, it.y, it.size);
     if (it.twin) drawSprite(g, it.sprite, it.x + it.twin, it.y, it.size);
     if (it.badge) badge(g, it.badge, it.x, it.y, C);
+    if (it.tag) badge(g, it.tag.text, it.tag.x, it.tag.y, C);
   }
   // числа у одинаковых
   for (const { it, n } of seen.values()) {

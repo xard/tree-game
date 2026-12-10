@@ -37,6 +37,7 @@ export function createGame(seed, opts = {}) {
     // Прогноз погоды (решение владельца 08.12.2026): погода хода известна заранее;
     // раз за ход её можно сменить, отдав любую карту с руки.
     fc: { weather: null },
+    groundEggs: 0, // яйца на земле у корня (решение владельца 10.12.2026)
     log: [],
     noLog: !!opts.noLog,
     stats: { played: {}, drawn: {}, events: {} },
@@ -47,6 +48,9 @@ export function createGame(seed, opts = {}) {
       // дебафов за ход (весна, лето, осень, зима): 4-4-5-5 — 8-й круг, решение владельца 09.12.2026 (было 3-4-4-4)
       growthBlock: ['pest', 'fire'], debuffs: [4, 4, 5, 5],
       calmTurns: 2, hungry: true,
+      // Яйца на землю (решение владельца 10.12.2026): птица, сидящая в гнезде, каждый ход несёт яйцо, оно падает.
+      // Полёвка и змея съедают одно и уходят; бобр и медведь — два и уходят, при одном съедают его и ход стоят.
+      eggFall: true, eggOne: ['vole', 'snake'], eggTwo: ['beaver', 'bear'],
       startTrunk: 0, blockMinTrunk: 0, deckExtra: null, blockPests: null, fireTurns: 2, // весенний пожар гаснет сам после 2 ходов — решение владельца 07.12.2026
       ...(opts.cfg || {}),
     },
@@ -691,6 +695,12 @@ function tick(s, e) {
     case 'nest': {
       // Гнездо даёт одно яйцо за всю жизнь (Q-8а). В гнездо с кукушкой яйцо не кладётся.
       const inside = B.contents(s, e.id);
+      const occ = B.occupantOf(s, e.id);
+      if (s.cfg.eggFall && next && occ && occ.type === 'bird') {
+        s.groundEggs = (s.groundEggs || 0) + 1;
+        log(s, 'eggFalls', { cell: e.at, by: occ.id });
+        break;
+      }
       if (next && !e.laid && !inside.some((x) => ['egg', 'redEgg', 'cuckoo', 'chick'].includes(x.type))) {
         e.laid = true;
         addEnt(s, 'egg', e.at, { in: e.id });
@@ -824,6 +834,11 @@ function hatchEgg(s, egg) {
 }
 
 function act(s, e) {
+  if (e.idle) { // съел одно упавшее яйцо — ход стоит
+    e.idle--;
+    log(s, 'eggIdle', { what: e.type, cell: e.at, by: e.id });
+    return undefined;
+  }
   if (e.hungry) return hungryBite(s, e);
   switch (e.type) {
     case 'bird': return actBird(s, e);
@@ -1410,7 +1425,13 @@ function debuffPhase(s) {
   const type = s.cards[c].type;
   bump(s.stats.drawn, type);
   const entry = log(s, 'debuff', { what: type });
+  s.eggIdle = false;
   placeDebuff(s, c, type);
+  if (s.eggIdle) {
+    s.eggIdle = false;
+    const pe = B.ents(s).find((x) => x.card === c);
+    if (pe) pe.idle = 1;
+  }
   // куда сел дебаф (если сел) — для журнала
   if (entry) {
     const e = B.ents(s).find((x) => x.card === c);
@@ -1436,6 +1457,25 @@ function placeDebuff(s, c, type) {
   const ant = B.entsOfType(s, 'anthill')[0];
   if (ant && (type === 'beaver' || type === 'wolf')) return back('anthill');
   if (ant && (type === 'moose' || type === 'bear')) return stirAnthill(s, c, type, ant);
+  // упавшие яйца отвлекают пришедших (решение владельца 10.12.2026)
+  const eggs = s.cfg.eggFall ? s.groundEggs || 0 : 0;
+  if (eggs > 0 && s.cfg.eggOne.includes(type)) {
+    s.groundEggs -= 1;
+    log(s, 'eggsGone', { what: type, n: 1 });
+    cardTo(s, c, 'deck'); // съел и ушёл — на дерево не попадает
+    return undefined;
+  }
+  if (eggs > 0 && s.cfg.eggTwo.includes(type)) {
+    if (eggs >= 2) {
+      s.groundEggs -= 2;
+      log(s, 'eggsGone', { what: type, n: 2 });
+      cardTo(s, c, 'deck');
+      return undefined;
+    }
+    s.groundEggs -= 1;
+    log(s, 'eggsStay', { what: type, n: 1 });
+    s.eggIdle = true;
+  }
   // Q-37: голодный короед или гусеница не уходит, а садится на низ ствола и на следующий ход грызёт его
   const hungry = () => {
     if (!s.cfg.hungry || !bottom) return false;
@@ -1574,6 +1614,10 @@ function hurricane(s, c) {
     }
   }
   log(s, 'hurricane', { n });
+  if (s.groundEggs) {
+    log(s, 'eggsWashed', { n: s.groundEggs, cause: 'hurricane' });
+    s.groundEggs = 0;
+  }
 }
 
 function hungryBite(s, e) {
@@ -1683,6 +1727,10 @@ function weatherPhase(s) {
     case 'rain:autumn': // ливень (Q-30): остаются ствол, кора, ветки, листья, дупло
       for (const e of B.ents(s)) if (s.ents[e.id]) removeEnt(s, e.id, 'deck', 'downpour');
       for (const t of s.trunk) if (t.hollow) t.hollow.nuts = 0;
+      if (s.groundEggs) {
+        log(s, 'eggsWashed', { n: s.groundEggs, cause: 'downpour' });
+        s.groundEggs = 0;
+      }
       break;
     case 'rain:winter':
       s.moveBonus -= 1; // снег
