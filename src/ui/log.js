@@ -239,6 +239,13 @@ export function buildLog(game, lang, maxTurns = 12) {
     for (const s of t.secs) {
       const out = [];
       for (const l of s.lines) {
+        // строки с общим текстом «Птицы снесли N яиц» собираются по всей части хода
+        const far = S.ev[`${l.kind}:many`] ? out.find((x) => x.kind === l.kind && x.text === l.text) : null;
+        if (far) {
+          far.n++;
+          for (const w of l.where) if (!far.where.includes(w)) far.where.push(w);
+          continue;
+        }
         const p = out[out.length - 1];
         if (p && !l.deal && !l.cause && !l.pest && p.text === l.text && p.sub === l.sub && p.tone === l.tone && p.icons.join() === l.icons.join()) {
           p.n++;
@@ -360,7 +367,9 @@ export function renderLogInto(box, game, lang) {
         row.appendChild(ic);
         const tx = document.createElement('span');
         tx.className = 'tx';
-        richText(tx, l.text + (l.n > 1 ? ` — ${countPhrase(lang, 'times', l.n)}` : ''), lang, l.icons, px);
+        const many = l.n > 1 && STRINGS[lang].ev[`${l.kind}:many`];
+        const text = many ? fmt(many, { eggs: countPhrase(lang, 'egg', l.n), n: l.n }) : l.text + (l.n > 1 ? ` — ${countPhrase(lang, 'times', l.n)}` : '');
+        richText(tx, text, lang, l.icons, px);
         if (l.where.length) {
           const w = document.createElement('span');
           w.className = 'wh';
