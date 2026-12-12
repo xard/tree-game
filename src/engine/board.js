@@ -198,7 +198,7 @@ export function bushFlowers(s) {
 }
 
 export function hasActiveHive(s) {
-  return ents(s).some((e) => e.type === 'hive' && e.born < s.turn);
+  return ents(s).some((e) => e.type === 'hive' && (e.born < s.turn || e.active)); // улей от пчелы работает сразу (10-й круг)
 }
 
 export function eagleGuard(s) {

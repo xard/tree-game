@@ -357,6 +357,11 @@ export function drawBoard(g, s, C, ui = {}) {
     drawFire(g, 0, 10 * C, C, ui.time, 0.9);
     drawFire(g, (COLS - 1) * C, 10 * C, C, ui.time == null ? null : ui.time + 333, 0.9);
   }
+  // гололёд (10-й круг): сосульки по краям земли
+  if (s.fx.ice === s.turn) {
+    drawSprite(g, 'ice', 0, 10 * C, C);
+    drawSprite(g, 'ice', (COLS - 1) * C, 10 * C, C);
+  }
   if (s.fx.smoke) {
     const tt = ui.time || 0;
     for (let r = 0; r < 10; r += 2) {
@@ -406,12 +411,13 @@ export function entPlacements(g, s, C, waitLabel) {
     const x = TRUNK_COL * C;
     const y = (9 - i) * C;
     const here = B.entsAt(s, t.id).filter((e) => !away.has(e.id));
-    for (const e of here) if (e.type === 'squirrel') put(e, x + (C - small) / 2, y + (C - small) / 2, small);
+    // белка или кукушка в дупле — по центру клетки (10-й круг: кукушка занимает дупло)
+    const inHollow = (e) => e.type === 'squirrel' || e.slot === 'hollow';
     for (const e of here) if (e.type === 'fungus') put(e, x, y + C - small, small); // трутовик — на коре слева внизу
     const types = [];
-    for (const e of here) if (LIVING.has(e.type) && e.type !== 'squirrel' && !e.in && !types.includes(e.type)) types.push(e.type);
+    for (const e of here) if (LIVING.has(e.type) && !inHollow(e) && !e.in && !types.includes(e.type)) types.push(e.type);
     for (const e of here) {
-      if (!LIVING.has(e.type) || e.type === 'squirrel' || e.in) continue;
+      if (!LIVING.has(e.type) || inHollow(e) || e.in) continue;
       const idx = types.indexOf(e.type);
       if (idx === 0) put(e, x, y, C, { grp: `c${t.id}:${e.type}`, cnt: 'cell' });
       else {
@@ -420,6 +426,8 @@ export function entPlacements(g, s, C, waitLabel) {
         put(e, x + dx, y + dy, small, { grp: `c${t.id}:${e.type}` });
       }
     }
+    // кто в дупле — поверх остальных, чтобы его не закрыл короед или бобр
+    for (const e of here) if (inHollow(e)) put(e, x + (C - small) / 2, y + (C - small) / 2, small);
     for (const side of ['L', 'R']) t[side].forEach((b, k) => branchPlacements(g, s, b, (TRUNK_COL + (side === 'L' ? -(k + 1) : k + 1)) * C, y, C, small, put));
   });
   // корень
@@ -428,7 +436,11 @@ export function entPlacements(g, s, C, waitLabel) {
     if (e.type === 'grass') put(e, 1 * C, 10 * C, C);
     else if (e.type === 'anthill') put(e, 0, 10 * C, C); // муравейник — левый край земли
     else if (e.type === 'hedgehog') put(e, 2 * C, 10 * C, C); // ёж — между травой и стволом
-    else if (e.type === 'nutsFallen') put(e, 2 * C, 10 * C + C - small, small, { sprite: 'nut', twin: small / 2 });
+    else if (e.type === 'nutsFallen') {
+      // 10-й круг: орехи копятся кучей — число над кучей
+      const n = e.n ?? 2;
+      put(e, 2 * C, 10 * C + C - small, small, { sprite: 'nut', twin: n > 1 ? small / 2 : 0, tag: n > 1 ? { text: `×${n}`, x: 2 * C + small * 1.5 - C, y: 10 * C + C - small - Math.max(9, Math.floor(C / 4)) - 3 } : null });
+    }
     else if (e.type === 'bush') put(e, (TRUNK_COL + 1) * C, 10 * C, C, { sprite: e.eaten ? 'bushBitten' : 'bush', badge: e.eaten ? `${e.eaten}/2` : null });
     else if (e.type === 'flower' && e.at === 'bush') put(e, (TRUNK_COL + 2 + (e.slot || 0)) * C, 10 * C, C);
     else if (e.type === 'hive' && e.at === 'bush') put(e, (TRUNK_COL + 1) * C + C - small, 10 * C, small);
@@ -485,7 +497,7 @@ function branchPlacements(g, s, b, x, y, C, small, put) {
   if (obj) {
     put(obj, x + (C - os) / 2, y + (C - os) / 2, os);
     for (const e of B.contents(s, obj.id)) {
-      if (e.type === 'egg' || e.type === 'redEgg') put(e, x + C - small, y + C - small, small);
+      if (['egg', 'redEgg', 'crowEgg', 'eagleEgg'].includes(e.type)) put(e, x + C - small, y + C - small, small);
       else if (LIVING.has(e.type)) put(e, x + (C - small) / 2, y, small);
     }
   }

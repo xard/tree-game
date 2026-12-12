@@ -104,7 +104,7 @@ function diff(g, step, C, waitLabel) {
 
 // --- виды движения
 
-const FLYERS = new Set(['bird', 'woodpecker', 'bee', 'cuckoo', 'eagle', 'butterfly', 'chick', 'crow']);
+const FLYERS = new Set(['bird', 'woodpecker', 'bee', 'cuckoo', 'eagle', 'butterfly', 'chick', 'crow', 'crowChick', 'eagleChick']);
 const WALKERS = new Set(['beaver', 'bear', 'moose', 'hedgehog', 'vole']);
 const CRAWLERS = new Set(['beetle', 'caterpillarGreen', 'caterpillarBlack']);
 const LIVING_T = new Set([...FLYERS, ...WALKERS, ...CRAWLERS, 'snake', 'squirrel']);
@@ -113,17 +113,17 @@ const EATEN = new Set(['snake', 'bird', 'woodpecker', 'cuckoo', 'chick', 'caterp
 // превращается на месте
 const MORPH = new Set(['hatch', 'grow', 'grows', 'metamorph', 'bushPlanted']);
 // какие события делают «появление на месте», а не приход издалека
-const POP_EVENTS = new Set(['birdHatched', 'chickHatched', 'metamorph', 'chickGrows', 'beeAppears', 'hiveAppears']);
+const POP_EVENTS = new Set(['birdHatched', 'chickHatched', 'metamorph', 'chickGrows', 'beeAppears', 'hiveAppears', 'chickOut', 'birdLaysEgg']);
 // действия: кто их делает — в поле by
 const CHEW = { beaverGnaws: 'wood', beaverEatsBush: 'leaf', beetleEats: 'wood', hungryBites: 'wood', caterpillarEats: 'leaf', bearEatsHoney: 'honey', mooseBark: 'wood', mooseNuts: 'nut',
   voleGnaws: 'wood', voleEatsNuts: 'nut', mistletoeEatsLeaf: 'leaf', fungusRots: 'wood' }; // 8-й круг
-const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats', 'hedgehogEats', 'hedgehogChases', 'crowSteals', 'crowBreaks']);
+const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats', 'hedgehogEats', 'hedgehogChases', 'crowSteals', 'crowBreaks', 'cuckooEatsNut']);
 const CHIPS = { wood: ['#8a5a2b', '#c89b5a'], leaf: ['#4f9a3a', '#9ccc65'], honey: ['#f2c14e', '#e0a800'], nut: ['#7a4a1e', '#b07a3a'] };
 
 const HIT = new Set([
   'beaverGnaws', 'beetleEats', 'caterpillarEats', 'hungryBites', 'burn', 'snakeBites', 'bearSweeps', 'beaverEatsBush',
   'woodpeckerEats', 'birdEats', 'snakeEatsEgg', 'bearEatsHoney', 'mooseBark', 'mooseNuts', 'hedgehogEats', 'fireBranches', 'lightningBranch', 'trunkLost', 'branchCellLost',
-  'fungusRots', 'crowBreaks', 'crowSteals', 'mistletoeDries', 'mistletoeEatsLeaf', 'voleGnaws', 'voleEatsNuts',
+  'fungusRots', 'crowBreaks', 'crowSteals', 'mistletoeDries', 'mistletoeEatsLeaf', 'voleGnaws', 'voleEatsNuts', 'lightningTop', 'cuckooEatsNut',
 ]);
 
 // Как уходит с поля: по причине и по виду.
@@ -266,7 +266,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const fire = step.cur.fx.wildfire || step.cur.fx.fireRing || step.prev.fx.wildfire;
   if (!d.changes && !d.weather && !hits.length) {
     if (!caption) return null;
-    const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut', 'anthillStirred', 'hurricane', 'wolfHowls', 'voleGnaws', 'mistletoeDrying', 'debuffSwap', 'fungusDies'].includes(e.type));
+    const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut', 'anthillStirred', 'hurricane', 'wolfHowls', 'voleGnaws', 'mistletoeDrying', 'debuffSwap', 'fungusDies', 'iceStarts', 'thawNoGrow', 'nutsBlown', 'bearBlown'].includes(e.type));
     if (!show) return null;
     const scene = step.events.some((e) => e.type === 'wolfHowls' || e.type === 'hurricane');
     if (!fire && !scene) return { caption, ms: 1200, hold: 0, draw: null };

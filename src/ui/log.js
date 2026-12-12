@@ -9,7 +9,7 @@ import { spriteCanvas, CARD_ICON } from './render.js';
 const PESTS = new Set(['beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack', 'vole', 'crow', 'mistletoe', 'fungus']);
 const NO_GROW = new Set(['beaver', 'beetle']);
 // в итоге хода «ушли» — вредители и опасные звери
-const GONE = new Set([...PESTS, 'snake', 'bear', 'moose', 'cuckoo', 'chick']);
+const GONE = new Set([...PESTS, 'snake', 'bear', 'moose', 'cuckoo', 'chick', 'crowChick', 'eagleChick']);
 
 // иконка строки по типу события (если не задана — по тому, «что» в событии)
 const ICON = {
@@ -32,6 +32,10 @@ const ICON = {
   mistletoeDrying: 'mistletoeDry', mistletoeDries: 'mistletoeDry', voleEatsNuts: 'vole', voleGnaws: 'vole',
   crowSteals: 'crow', crowBreaks: 'crow', debuffSwap: 'cardBack',
   eggFalls: 'egg', eggsWashed: 'egg',
+  // 10-й круг
+  crowTakesNest: 'crow', eagleTakesNest: 'eagle', cuckooTakesHollow: 'cuckoo', cuckooEatsNut: 'cuckoo',
+  caterpillarLeaves: null, nutsBlown: 'hurricane', bearBlown: 'bear', iceStarts: 'ice', lightningTop: 'lightning',
+  thawNoGrow: 'sun',
 };
 const CAUSE_ICON = {
   thunder: 'lightning', wind: 'wind', downpour: 'rain', fire: 'fire', lightning: 'lightning', sun: 'sun', bear: 'bear',
@@ -44,7 +48,7 @@ const GOOD = new Set([
   'fireOut', 'debuffBack', 'bushGrown', 'birdHatched', 'nestBuilt', 'hiveAppears', 'beeAppears', 'pollinate', 'eggLaid',
   'metamorph', 'butterflyPollinates', 'bearLeaves', 'hungryDone', 'bearKilled', 'eagleGuards', 'nut', 'nutsFall', 'hollowMade',
   'wolfChases', 'hedgehogEats', 'hedgehogChases', 'snakeFed', 'anthillStirred', 'mooseLeaves', 'fungusDies',
-  'eggFalls', 'eggsGone', 'eggsStay', 'eggIdle',
+  'eggFalls', 'eggsGone', 'eggsStay', 'eggIdle', 'caterpillarLeaves', 'bearBlown', 'iceStarts',
 ]);
 const BAD = new Set([
   'trunkLost', 'branchCellLost', 'burn', 'fireStarts', 'fireBranches', 'lightningBranch', 'barkStripped', 'hungryBites',
@@ -53,7 +57,8 @@ const BAD = new Set([
   'squirrelRepelled', 'birdLost', 'sunPrune', 'hiveExpired',
   'mooseBark', 'mooseNuts', 'mooseTramples', 'hurricane',
   'fungusRots', 'mistletoeEatsLeaf', 'mistletoeDrying', 'mistletoeDries', 'voleGnaws', 'crowSteals', 'crowBreaks',
-  'eggsWashed',
+  'eggsWashed', 'crowTakesNest', 'eagleTakesNest', 'birdLaysEgg', 'chickOut', 'youngGrows', 'cuckooTakesHollow', 'cuckooEatsNut',
+  'nutsBlown', 'lightningTop', 'thawNoGrow',
 ]);
 // причины ухода, которые показываются сводной строкой «кто ушёл»
 const MASS = new Set([
@@ -76,7 +81,7 @@ export function placeText(S, pos) {
 function tone(e) {
   if (e.type === 'gameOver') return e.result === 'win' ? 'good' : 'bad';
   if (e.type === 'snakeBites') return PESTS.has(e.what) ? 'good' : 'bad';
-  if (e.type === 'eagleTakes') return e.what === 'bird' ? 'bad' : 'good';
+  if (e.type === 'eagleTakes') return ['bird', 'woodpecker'].includes(e.what) ? 'bad' : 'good';
   if (e.type === 'debuff') return e.placed ? 'bad' : '';
   if (e.type === 'birdScared') return e.away ? 'bad' : '';
   if (e.type === 'hurricane') return e.n ? 'bad' : '';

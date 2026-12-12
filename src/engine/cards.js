@@ -8,8 +8,8 @@ export const DECKS = {
     hedgehog: 2, anthill: 2, // ёж и муравейник — 6-й круг, решение владельца 08.12.2026
   },
   debuff: {
-    snake: 3, cuckoo: 2, beaver: 8, beetle: 3, // бобров 8 вместо 4 — баланс Q-37, 03.12.2026
-    caterpillarGreen: 2, caterpillarBlack: 2, bear: 3, eagle: 1,
+    snake: 3, cuckoo: 4, beaver: 8, beetle: 3, // бобров 8 вместо 4 — баланс Q-37, 03.12.2026
+    caterpillarGreen: 2, caterpillarBlack: 2, bear: 3, eagle: 3,
     moose: 3, wolf: 2, hurricane: 2, // лось, волк, ураган — решение владельца 08.12.2026
     vole: 3, crow: 3, mistletoe: 3, fungus: 3, // полёвка, ворона, омела, трутовик — 8-й круг, 09.12.2026
   },
@@ -20,7 +20,7 @@ export const DECKS = {
 // Живые существа (раздел 4 + Q-23: бобр и короед тоже живые).
 export const LIVING = new Set([
   'bird', 'eagle', 'woodpecker', 'bee', 'snake', 'cuckoo', 'chick',
-  'caterpillarGreen', 'caterpillarBlack', 'bear', 'squirrel', 'butterfly',
+  'caterpillarGreen', 'caterpillarBlack', 'bear', 'squirrel', 'crowChick', 'eagleChick',
   'beaver', 'beetle', 'moose', 'hedgehog', 'vole', 'crow', // полёвка и ворона — 8-й круг
 ]);
 
@@ -31,7 +31,7 @@ export const TURNS = 32;
 export const TRUNK_MAX = 10;
 export const BRANCH_LEN = 3;
 export const MAX_BRANCHES = 7;
-export const HAND_MAX = 4;
+export const HAND_MAX = 5; // 10-й круг, решение владельца 10.12.2026 (было 4)
 
 export function seasonOf(turn) {
   return SEASONS[Math.min(3, Math.floor((turn - 1) / 8))];

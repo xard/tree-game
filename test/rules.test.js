@@ -59,9 +59,9 @@ test('ход: рост ствола и раздача 1 ветка + 2 бафа 
   assert.equal(s.hand.filter((c) => s.cards[c].type === 'branch').length, 1);
 });
 
-test('ход: нельзя закончить с рукой больше 4 карт, сброс — в отбой', () => {
+test('ход: нельзя закончить с рукой больше 5 карт, сброс — в отбой', () => {
   let s = blank();
-  for (let i = 0; i < 5; i++) hand(s, 'nest');
+  for (let i = 0; i < 6; i++) hand(s, 'nest');
   assert.throws(() => endTurn(s), /hand over limit/);
   s = applyAction(s, { type: 'discard', card: s.hand[0] });
   assert.equal(s.discard.sink.length, 1);
@@ -178,18 +178,13 @@ test('птица сразу съедает гусеницу и вьёт гнез
   assert.equal(s.ents[bird.in].type, 'nest');
 });
 
-test('гнездо: яйцо на следующий ход, из яйца птица, яйцо одно за жизнь (Q-8а)', () => {
+test('гнездо (10-й круг): пустое гнездо само птицу не даёт', () => {
   let s = blank();
   const [b] = addBranch(s, 1, 'L', 1);
   ent(s, 'nest', b.id);
-  s = endTurn(s);
-  assert.equal(ofType(s, 'egg').length, 1);
-  s = endTurn(s);
+  for (let i = 0; i < 3; i++) s = endTurn(s);
   assert.equal(ofType(s, 'egg').length, 0);
-  assert.equal(ofType(s, 'bird').length, 1);
-  s = endTurn(s);
-  s = endTurn(s);
-  assert.equal(ofType(s, 'egg').length, 0, 'второго яйца нет');
+  assert.equal(ofType(s, 'bird').length, 0);
 });
 
 test('дятел: без короедов делает дупло в конце хода и уходит (Q-14)', () => {
@@ -222,18 +217,24 @@ test('цветок и улей — только на клетку ветки, н
   }
 });
 
-test('пчела: 2 опыления → улей на руку, пчела в колоду (Q-13)', () => {
+test('пчела (10-й круг): на следующий ход цветок становится ульем; две пчелы — улей сразу', () => {
   let s = blank();
-  const br = addBranch(s, 1, 'L', 3);
+  const br = addBranch(s, 1, 'L', 2);
   const fl = br.map((b) => ent(s, 'flower', b.id));
-  addBranch(s, 2, 'R', 1); // свободная клетка для улья
   s = play(s, 'bee', { cell: br[0].id, obj: fl[0].id });
   s = endTurn(s);
-  assert.equal(ofType(s, 'bee')[0].pollinated, 1);
+  assert.equal(ofType(s, 'bee').length, 1, 'в свой ход пчела только садится');
   s = endTurn(s);
   assert.equal(ofType(s, 'bee').length, 0);
-  assert.deepEqual(types(s), ['hive']);
-  assert.ok(legalTargets(s, s.hand[0]).length > 0);
+  assert.equal(s.ents[fl[0].id], undefined, 'цветка нет');
+  assert.equal(ofType(s, 'hive')[0].at, br[0].id, 'улей на месте цветка');
+  assert.equal(s.hand.length, 0, 'улья на руку нет');
+  s = play(s, 'bee', { cell: br[1].id, obj: fl[1].id });
+  assert.equal(ofType(s, 'hive').length, 1);
+  s = play(s, 'bee', { cell: br[1].id, obj: fl[1].id });
+  assert.equal(ofType(s, 'hive').length, 2, 'вторая пчела — улей сразу');
+  assert.equal(ofType(s, 'bee').length, 0);
+  assert.ok(B.hasActiveHive(s), 'улей работает сразу');
 });
 
 test('улей прогоняет бобра; работает 4 хода и исчезает', () => {
@@ -289,28 +290,30 @@ test('трава → куст на следующий ход; если куст 
   assert.equal(ofType(s, 'grass').length, 1);
 });
 
-test('белка: орех за ход при 2 листьях на ветке у дупла (Q-22), 2 ореха → куст', () => {
+test('белка (10-й круг): каждый ход роняет орех к корню; из ореха куст, орехи копятся', () => {
   let s = blank();
   row(s, 2).hollow = { nuts: 0 };
-  const [b] = addBranch(s, 2, 'L', 1);
-  b.leafTop = card(s, 'leaf');
-  b.leafBottom = card(s, 'leaf');
   s = play(s, 'squirrel', { cell: row(s, 2).id });
-  s = endTurn(s);
-  assert.equal(row(s, 2).hollow.nuts, 1);
   s = endTurn(s);
   assert.equal(row(s, 2).hollow.nuts, 0);
-  assert.equal(ofType(s, 'nutsFallen').length, 1);
+  assert.equal(ofType(s, 'nutsFallen')[0].n, 1);
   s = endTurn(s);
-  assert.equal(ofType(s, 'bush').length, 1);
+  assert.equal(ofType(s, 'bush').length, 1, 'из ореха вырос куст');
+  assert.equal(ofType(s, 'nutsFallen')[0].n, 1, 'новый орех упал');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'nutsFallen')[0].n, 2, 'куст есть — орехи копятся');
 });
 
-test('белка приносит орех каждый ход и без листьев (решение 07.12.2026)', () => {
+test('ураган (10-й круг) уносит все орехи', () => {
   let s = blank();
-  row(s, 2).hollow = { nuts: 0 };
-  s = play(s, 'squirrel', { cell: row(s, 2).id });
+  row(s, 2).hollow = { nuts: 1 };
+  ent(s, 'nutsFallen', 'root', { n: 3 });
+  ent(s, 'bush', 'root');
+  nextDraw(s, 'hurricane');
   s = endTurn(s);
-  assert.equal(row(s, 2).hollow.nuts, 1);
+  assert.equal(ofType(s, 'nutsFallen').length, 0);
+  assert.equal(row(s, 2).hollow.nuts, 0);
+  assert.equal(events(s, 'nutsBlown')[0].n, 4);
 });
 
 test('упавшие орехи прогоняют бобра и всё равно дают куст (Q-28)', () => {
@@ -413,18 +416,16 @@ test('змея убивает медведя, а бобров не трогае�
   assert.equal(events(t, 'snakeBites').length, 0);
 });
 
-test('кукушка: гнездо → красное яйцо → кукушонок → чужое яйцо → кукушка', () => {
+test('кукушка: пустое гнездо → красное яйцо → кукушонок → чужое яйцо → кукушка', () => {
   let s = blank();
   const [b0, , b2] = addBranch(s, 1, 'L', 3);
-  const nA = ent(s, 'nest', b0.id, { laid: true });
-  const nB = ent(s, 'nest', b2.id, { laid: true });
-  ent(s, 'egg', b0.id, { in: nA.id, born: 999 });
-  ent(s, 'egg', b2.id, { in: nB.id, born: 999 });
+  const nA = ent(s, 'nest', b0.id);
+  const nB = ent(s, 'nest', b2.id);
+  ent(s, 'crowEgg', b2.id, { in: nB.id, born: 999 });
   nextDraw(s, 'cuckoo');
   s = noDebuff(endTurn(s));
   const cu = ofType(s, 'cuckoo')[0];
-  assert.equal(cu.in, nA.id, 'ближайшее гнездо');
-  assert.equal(B.contents(s, nA.id).filter((x) => x.type === 'egg').length, 0, 'яйцо выкинуто');
+  assert.equal(cu.in, nA.id, 'пустое гнездо');
   s = noDebuff(endTurn(s));
   assert.equal(ofType(s, 'cuckoo').length, 0, 'улетела');
   assert.equal(ofType(s, 'redEgg')[0].in, nA.id);
@@ -432,11 +433,33 @@ test('кукушка: гнездо → красное яйцо → кукушо�
   assert.equal(ofType(s, 'chick')[0].in, nA.id);
   s = noDebuff(endTurn(s));
   assert.equal(ofType(s, 'chick')[0].in, nB.id, 'заменил чужое яйцо');
-  assert.equal(ofType(s, 'egg').length, 0);
+  assert.equal(ofType(s, 'crowEgg').length, 0);
   s = noDebuff(endTurn(s));
   assert.equal(ofType(s, 'cuckoo')[0].in, nB.id, 'вырос в кукушку');
   s = noDebuff(endTurn(s));
   assert.equal(ofType(s, 'redEgg').length, 1, 'новый цикл');
+});
+
+test('кукушка (10-й круг): нет гнезда — занимает дупло (белку прогоняет), нет дупла — ест орех', () => {
+  let s = blank();
+  row(s, 2).hollow = { nuts: 0 };
+  ent(s, 'squirrel', row(s, 2).id, { slot: 'hollow' });
+  nextDraw(s, 'cuckoo');
+  s = noDebuff(endTurn(s));
+  assert.equal(ofType(s, 'squirrel').length, 0, 'белку прогнала');
+  const cu = ofType(s, 'cuckoo')[0];
+  assert.deepEqual([cu.at, cu.slot], [row(s, 2).id, 'hollow']);
+  s = noDebuff(endTurn(s));
+  assert.equal(ofType(s, 'cuckoo').length, 1, 'сидит, пока не прогонят');
+  assert.equal(legalTargets(s, hand(s, 'squirrel')).length, 0, 'белку в занятое дупло не посадить');
+  let t = blank();
+  ent(t, 'nutsFallen', 'root', { n: 2 });
+  ent(t, 'bush', 'root');
+  nextDraw(t, 'cuckoo');
+  t = noDebuff(endTurn(t));
+  assert.equal(ofType(t, 'cuckoo').length, 0);
+  assert.equal(ofType(t, 'nutsFallen')[0].n, 1, 'съела орех');
+  assert.equal(events(t, 'cuckooEatsNut').length, 1);
 });
 
 test('кукушка не садится в гнездо с птицей (Q-25)', () => {
@@ -516,7 +539,7 @@ test('подсказка: почему карту некуда положить'
   s.fx.smoke = false;
   assert.equal(noTargetReason(s, sq), 'noHollow');
   row(s, 1).hollow = { nuts: 0 };
-  ent(s, 'squirrel', row(s, 1).id);
+  ent(s, 'squirrel', row(s, 1).id, { slot: 'hollow' });
   assert.equal(noTargetReason(s, sq), 'hollowsBusy');
   const bee = hand(s, 'bee');
   assert.equal(noTargetReason(s, bee), 'noFlower');
@@ -567,8 +590,8 @@ test('тихое начало (Q-37, с 03.12.2026 — 2 хода): на 1–2 �
   assert.equal(s.fx.wildfire, true);
 });
 
-test('дебафы (8-й круг, 09.12.2026): весной и летом 4 за ход, осенью и зимой 5', () => {
-  for (const [turn, n] of [[5, 4], [10, 4], [18, 5], [28, 5]]) {
+test('дебафы (10-й круг, 12.12.2026): по 5 за ход во все сезоны', () => {
+  for (const [turn, n] of [[5, 5], [10, 5], [18, 5], [28, 5]]) {
     const s0 = blank({ trunk: 5, turn });
     for (let k = 0; k < 6; k++) nextDraw(s0, 'cuckoo');
     const s = endTurn(s0);
@@ -576,13 +599,11 @@ test('дебафы (8-й круг, 09.12.2026): весной и летом 4 з�
   }
 });
 
-test('зелёная гусеница → бабочка → пчела → улей (Q-16)', () => {
+test('зелёная гусеница (10-й круг): съедает лист и на следующий ход уходит — бабочки нет', () => {
   let s = blank();
   const [b0, b1] = addBranch(s, 1, 'L', 2);
   b0.leafBottom = card(s, 'leaf');
   b1.leafTop = card(s, 'leaf');
-  const [fb] = addBranch(s, 2, 'R', 1);
-  const fl = ent(s, 'flower', fb.id);
   nextDraw(s, 'caterpillarGreen');
   s = noDebuff(endTurn(s));
   let c = ofType(s, 'caterpillarGreen')[0];
@@ -592,16 +613,9 @@ test('зелёная гусеница → бабочка → пчела → ул
   assert.equal(B.branchCell(s, b0.id).leafBottom, null, 'лист съеден');
   assert.equal(c.at, b1.id, 'пересела на ближайший лист');
   s = noDebuff(endTurn(s));
-  assert.equal(ofType(s, 'butterfly').length, 1);
-  s = noDebuff(endTurn(s));
-  assert.equal(ofType(s, 'butterfly').length, 0);
-  assert.ok(s.ents[fl.id].bflyTurn);
-  s = noDebuff(endTurn(s));
-  assert.equal(ofType(s, 'bee')[0].in, fl.id);
-  s = noDebuff(endTurn(s));
-  assert.equal(ofType(s, 'flower').length, 0);
-  assert.equal(ofType(s, 'bee').length, 0);
-  assert.equal(ofType(s, 'hive')[0].at, fb.id);
+  assert.equal(ofType(s, 'caterpillarGreen').length, 0, 'ушла');
+  assert.equal(events(s, 'caterpillarLeaves').length, 1);
+  assert.ok(B.branchCell(s, b1.id).leafTop, 'второй лист цел');
 });
 
 test('чёрная гусеница садится на цветок и съедает его', () => {
@@ -720,7 +734,7 @@ test('осенний ливень смывает всё, кроме ствола
   assert.equal(s.decks.sink.length, 1, 'гнездо вернулось в колоду (Q-30а)');
 });
 
-test('снег: живые пропускают ход; зимнее солнце: +1 ход', () => {
+test('снег: живые пропускают ход; зимнее солнце (10-й круг) — оттепель, ствол +1', () => {
   let s = blank({ turn: 26, trunk: 5 });
   const [b] = addBranch(s, 5, 'L', 1);
   ent(s, 'bird', b.id, { in: 'none' });
@@ -732,7 +746,19 @@ test('снег: живые пропускают ход; зимнее солнц�
   s = endTurn(s);
   assert.equal(ofType(s, 'snake')[0].at, row(s, 2).id, 'замёрзла');
   s = endTurn(s);
-  assert.equal(ofType(s, 'snake')[0].at, row(s, 4).id, 'два хода');
+  assert.equal(ofType(s, 'snake')[0].at, row(s, 3).id, 'дальше один ход');
+  let w = blank({ turn: 26, trunk: 5 });
+  nextDraw(w, 'trunk');
+  nextDraw(w, 'sun');
+  w = endTurn(w);
+  assert.equal(events(w, 'grow').filter((e) => e.why === 'thaw').length, 1, 'оттепель: ствол +1');
+  assert.equal(w.trunk.length, 6);
+  let bv = blank({ turn: 26, trunk: 5 });
+  ent(bv, 'beaver', row(bv, 1).id);
+  nextDraw(bv, 'trunk');
+  nextDraw(bv, 'sun');
+  bv = endTurn(bv);
+  assert.equal(events(bv, 'thawNoGrow').length, 1, 'бобр держит рост — оттепель не растит');
 });
 
 test('осенний ветер сдувает листья, гнёзда, цветы, ульи и дым', () => {
@@ -781,15 +807,19 @@ test('весенний гром: все живые, кроме змеи, ухо�
   assert.deepEqual(Object.values(s.ents).map((e) => e.type), ['snake']);
 });
 
-test('летняя молния: пропадает случайная ветка, лист защищает свою клетку (Q-4в, Q-11)', () => {
+test('молния летом и осенью (10-й круг) бьёт в верхушку: верхняя клетка теряется, кора принимает удар', () => {
   let s = blank({ turn: 12 });
-  const [b0] = addBranch(s, 2, 'L', 2);
-  b0.leafTop = card(s, 'leaf');
+  addBranch(s, 3, 'L', 1);
   nextDraw(s, 'lightning');
   s = endTurn(s);
-  assert.equal(row(s, 2).L.length, 1, 'внешняя клетка без листа пропала');
-  assert.equal(row(s, 2).L[0].leafTop, null, 'лист ушёл вместо внутренней клетки');
-  assert.equal(s.trunk.length, 3, 'ствол цел');
+  assert.equal(s.trunk.length, 2, 'верхняя клетка ушла вместе с веткой');
+  assert.equal(events(s, 'lightningTop').length, 1);
+  let t = blank({ turn: 20 });
+  row(t, 3).bark = card(t, 'bark');
+  nextDraw(t, 'lightning');
+  t = endTurn(t);
+  assert.equal(t.trunk.length, 3, 'кора приняла удар');
+  assert.equal(row(t, 3).bark, null);
 });
 
 test('зимняя молния снимает всю кору', () => {
@@ -901,16 +931,22 @@ test('осенний дым: живых не посадить, дебафы ух
   assert.equal(s.fx.smoke, false, 'ход 25 — зима');
 });
 
-test('зимний огонь вокруг дерева не пускает бобра; дождь тушит', () => {
+test('гололёд (10-й круг): зимний «пожар» на следующий ход не пускает бобра, медведя, лося, змею, волка', () => {
   let s = blank({ turn: 26 });
   nextDraw(s, 'wildfire');
   s = endTurn(s);
-  assert.equal(s.fx.fireRing, true);
+  assert.equal(s.fx.wildfire, false, 'зимой пожара нет');
+  assert.equal(events(s, 'iceStarts').length, 1);
   nextDraw(s, 'beaver');
-  nextDraw(s, 'rain');
   s = endTurn(s);
   assert.equal(ofType(s, 'beaver').length, 0);
-  assert.equal(s.fx.fireRing, false);
+  assert.equal(events(s, 'debuffBack').at(-1).why, 'ice');
+  nextDraw(s, 'vole');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'vole').length, 1, 'полёвку не держит, и гололёд — на один ход');
+  nextDraw(s, 'beaver');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'beaver').length, 1, 'через ход бобр пришёл');
 });
 
 test('летнее солнце: игрок убирает крайнюю клетку ветки (Q-31)', () => {
@@ -1153,7 +1189,7 @@ test('прогноз погоды: виден заранее, приходит �
   assert.equal(s.log.find((e) => e.type === 'weather').what, s.cards[w].type);
 });
 
-test('колоды 6-го круга: лось 3, волк 2, ураган 2, ёж 2, муравейник 2; дебафов 3-4-4-4', () => {
+test('колоды 6-го круга: лось 3, волк 2, ураган 2, ёж 2, муравейник 2; орлов 3, кукушек 4, дебафов 5-5-5-5', () => {
   const s = createGame('decks6');
   const count = (deck, type) => Object.values(s.cards).filter((c) => c.deck === deck && c.type === type).length;
   assert.equal(count('debuff', 'moose'), 3);
@@ -1163,7 +1199,9 @@ test('колоды 6-го круга: лось 3, волк 2, ураган 2, ё
   assert.equal(count('buff', 'anthill'), 2);
   assert.equal(count('debuff', 'beaver'), 8);
   for (const x of ['vole', 'crow', 'mistletoe', 'fungus']) assert.equal(count('debuff', x), 3, x);
-  assert.deepEqual(s.cfg.debuffs, [4, 4, 5, 5]);
+  assert.deepEqual(s.cfg.debuffs, [5, 5, 5, 5]);
+  assert.equal(count('debuff', 'eagle'), 3, 'орлов 3 (10-й круг)');
+  assert.equal(count('debuff', 'cuckoo'), 4, 'кукушек 4 (10-й круг)');
 });
 
 // ---------------------------------------------------------------- 8-й круг (решения владельца 09.12.2026)
@@ -1235,26 +1273,112 @@ test('трутовик: садится на нижнюю клетку без к�
   assert.equal(ofType(w, 'fungus').length, 0, 'дятел съел');
 });
 
-test('ворона: крадёт яйцо из гнезда без птицы; красть нечего — отламывает край самой высокой ветки', () => {
+test('ворона (10-й круг): пустое гнездо → яйцо → воронёнок → ворона; иначе орех; иначе край случайной ветки', () => {
   let s = blank({ trunk: 3, turn: 5 });
-  const [b] = addBranch(s, 1, 'L', 1);
-  const nest = ent(s, 'nest', b.id, { laid: true });
-  ent(s, 'egg', b.id, { in: nest.id, born: 99 });
+  const [b, b2] = addBranch(s, 1, 'L', 2);
+  const nest = ent(s, 'nest', b.id);
+  const nest2 = ent(s, 'nest', b2.id);
+  ent(s, 'bird', b2.id, { in: nest2.id });
   nextDraw(s, 'crow');
-  s = endTurn(s);
-  assert.equal(ofType(s, 'crow').length, 1);
-  s = endTurn(s);
-  assert.equal(ofType(s, 'egg').length, 0);
-  assert.equal(events(s, 'crowSteals')[0].what, 'egg');
+  s = noDebuff(endTurn(s));
+  assert.equal(ofType(s, 'crow')[0].in, nest.id, 'села в пустое гнездо');
+  s = noDebuff(endTurn(s));
+  assert.equal(ofType(s, 'crow').length, 0, 'отложила яйцо и улетела');
+  assert.equal(ofType(s, 'crowEgg')[0].in, nest.id);
+  s = noDebuff(endTurn(s));
+  assert.equal(ofType(s, 'crowChick')[0].in, nest.id, 'воронёнок');
+  const len = row(s, 1).L.length;
+  s = noDebuff(endTurn(s));
+  assert.equal(ofType(s, 'crowChick').length, 0, 'вырос');
+  assert.equal(events(s, 'youngGrows').length, 1);
+  assert.equal(ofType(s, 'crow').length, 0, 'другого пустого гнезда нет — сломал ветку и улетел');
+  assert.equal(row(s, 1).L.length, len - 1);
+  let n = blank({ trunk: 3, turn: 5 });
+  addBranch(n, 1, 'L', 2);
+  ent(n, 'nutsFallen', 'root', { n: 1 });
+  ent(n, 'bush', 'root');
+  nextDraw(n, 'crow');
+  n = endTurn(n);
+  assert.equal(ofType(n, 'nutsFallen').length, 0, 'украла орех');
+  assert.equal(row(n, 1).L.length, 2, 'ветки целы');
+  assert.equal(ofType(n, 'crow').length, 0, 'сразу улетела');
   let t = blank({ trunk: 3, turn: 5 });
   addBranch(t, 1, 'L', 2);
-  addBranch(t, 3, 'R', 2);
   nextDraw(t, 'crow');
   t = endTurn(t);
-  t = endTurn(t);
-  assert.equal(row(t, 3).R.length, 1, 'отломан край самой высокой ветки');
-  assert.equal(row(t, 1).L.length, 2);
+  assert.equal(row(t, 1).L.length, 1, 'сразу отломан край ветки');
   assert.equal(ofType(t, 'crow').length, 0, 'улетела');
+});
+
+test('орёл (10-й круг): змея → бобр → любая птица → пустое гнездо (яйцо, орлёнок) → сторожит верхушку', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  const [b] = addBranch(s, 2, 'L', 1);
+  ent(s, 'crow', b.id);
+  nextDraw(s, 'eagle');
+  s = noDebuff(endTurn(s));
+  assert.equal(events(s, 'eagleTakes')[0].what, 'crow', 'птица-вредитель тоже');
+  const nest = ent(s, 'nest', b.id);
+  nextDraw(s, 'eagle');
+  s = noDebuff(endTurn(s));
+  assert.equal(ofType(s, 'eagle')[0].in, nest.id, 'сел в гнездо');
+  s = noDebuff(endTurn(s));
+  assert.equal(ofType(s, 'eagleEgg').length, 1);
+  s = noDebuff(endTurn(s));
+  assert.equal(ofType(s, 'eagleChick').length, 1);
+  ent(s, 'snake', row(s, 1).id);
+  s = noDebuff(endTurn(s));
+  assert.equal(ofType(s, 'snake').length, 0, 'выросший орёл забрал змею');
+  let g = blank({ trunk: 3, turn: 5 });
+  nextDraw(g, 'eagle');
+  g = endTurn(g);
+  assert.ok(ofType(g, 'eagle')[0].guard, 'никого нет — сторожит верхушку');
+});
+
+test('волк (10-й круг): пугает птиц на клетках 1–5, в том числе ворону; орла не пугает', () => {
+  let s = blank({ trunk: 6, turn: 5 });
+  ent(s, 'crow', row(s, 5).id);
+  ent(s, 'eagle', row(s, 3).id, { guard: true });
+  const [b6] = addBranch(s, 6, 'L', 1);
+  ent(s, 'bird', b6.id, { in: 'none' });
+  nextDraw(s, 'wolf');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'crow').length, 0);
+  assert.equal(ofType(s, 'eagle').length, 1);
+  assert.equal(ofType(s, 'bird').length, 1, '6-я клетка вне воя');
+});
+
+test('медведь (10-й круг): ветер (не летом) и ураган прогоняют; муравейник того, кто на дереве, не гонит', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  ent(s, 'bear', row(s, 1).id);
+  s = play(s, 'anthill', { cell: 'root' });
+  assert.equal(ofType(s, 'bear').length, 1, 'муравейник не прогнал');
+  nextDraw(s, 'wind');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'bear').length, 0, 'весенний ветер прогнал');
+  let u = blank({ trunk: 3, turn: 12 });
+  ent(u, 'bear', row(u, 1).id);
+  nextDraw(u, 'wind');
+  u = endTurn(u);
+  assert.equal(ofType(u, 'bear').length, 1, 'летний ветер не гонит');
+  nextDraw(u, 'hurricane');
+  u = endTurn(u);
+  assert.equal(ofType(u, 'bear').length, 0, 'ураган прогнал');
+});
+
+test('ветки-заслон (10-й круг): по две клетки с обеих сторон принимают укус бобра', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  addBranch(s, 1, 'L', 2);
+  addBranch(s, 1, 'R', 2);
+  ent(s, 'beaver', row(s, 1).id);
+  s = endTurn(s);
+  assert.equal(s.trunk.length, 3, 'ствол цел');
+  assert.equal(events(s, 'branchShield').length, 1);
+});
+
+test('рука (10-й круг): можно держать 5 карт', () => {
+  let s = blank();
+  for (let i = 0; i < 5; i++) hand(s, 'nest');
+  assert.doesNotThrow(() => endTurn(s));
 });
 
 test('омела: съедает лист и ползёт дальше; на клетке без листа через ход клетка отваливается; птица её склёвывает', () => {
@@ -1283,7 +1407,7 @@ test('омела: съедает лист и ползёт дальше; на к�
 });
 
 // Яйца на земле — решение владельца 10.12.2026.
-test('яйца: птица в гнезде каждый ход несёт яйцо, оно падает; пустое гнездо даёт яйцо в гнездо', () => {
+test('яйца: птица в гнезде каждый ход несёт яйцо, оно падает; пустое гнездо яйца не даёт', () => {
   let s = blank({ trunk: 3, turn: 5 });
   addBranch(s, 2, 'L', 1);
   addBranch(s, 3, 'R', 1);
@@ -1293,10 +1417,9 @@ test('яйца: птица в гнезде каждый ход несёт яйц
   s = endTurn(s);
   assert.equal(s.groundEggs, 1);
   assert.equal(events(s, 'eggFalls').length, 1);
-  assert.equal(ofType(s, 'egg').length, 1, 'в пустом гнезде — яйцо, как раньше');
+  assert.equal(ofType(s, 'egg').length, 0, 'в пустом гнезде яйца нет');
   s = endTurn(s);
   assert.equal(s.groundEggs, 2, 'яйца копятся');
-  assert.ok(ofType(s, 'bird').length >= 2, 'из яйца в пустом гнезде вылупилась птица');
 });
 
 test('яйца: полёвка и змея съедают одно и уходят, волк не ест', () => {

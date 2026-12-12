@@ -33,7 +33,7 @@ export function randomBot(seed) {
         const ts = legalTargets(s, card);
         s = applyAction(s, { type: 'play', card, target: ts[Math.floor(r() * ts.length)] });
       }
-      while (s.hand.length > HAND_MAX) s = applyAction(s, { type: 'discard', card: s.hand[0] });
+      while (s.hand.length > (s.cfg.handMax || HAND_MAX)) s = applyAction(s, { type: 'discard', card: s.hand[0] });
       return s;
     },
   };
@@ -48,7 +48,7 @@ export const idleBot = {
   name: 'idle',
   choose: (s, o) => o[0],
   turn(s) {
-    while (s.hand.length > HAND_MAX) s = applyAction(s, { type: 'discard', card: s.hand[0] });
+    while (s.hand.length > (s.cfg.handMax || HAND_MAX)) s = applyAction(s, { type: 'discard', card: s.hand[0] });
     return s;
   },
 };
@@ -97,9 +97,22 @@ function scoreTarget(s, type, t) {
       return 100 - row + (t.slot === 'leafBottom' ? 1 : 0);
     case 'flower':
       return t.cell === 'bush' ? 120 : 100 - row;
+    case 'bird': { // сначала в пустое гнездо
+      const o = B.cellObject(s, t.cell);
+      return 100 - row + (o && o.type === 'nest' ? 30 : 0);
+    }
+    case 'bee': // вторая пчела на цветок — улей сразу
+      return 100 + (t.obj && B.contents(s, t.obj).some((x) => x.type === 'bee') ? 30 : 0);
     default:
       return 100 - row;
   }
+}
+
+// 10-й круг: пустое гнездо приманивает ворону, орла, кукушку — разумная игра кладёт гнездо только под птицу.
+function botTargets(s, c) {
+  const ts = legalTargets(s, c);
+  if (s.cards[c].type !== 'nest') return ts;
+  return ts.filter((t) => { const cr = B.cellCreature(s, t.cell); return cr && cr.type === 'bird'; });
 }
 
 export function greedyBot(seed) {
@@ -134,7 +147,7 @@ export function greedyBot(seed) {
       const hold = holdSet(s);
       for (let guard = 0; guard < 20; guard++) {
         const playable = s.hand
-          .map((c) => ({ c, type: s.cards[c].type, ts: legalTargets(s, c) }))
+          .map((c) => ({ c, type: s.cards[c].type, ts: botTargets(s, c) }))
           .filter((x) => x.ts.length && !hold.has(x.type));
         if (!playable.length) break;
         playable.sort((a, b) => PRIORITY.indexOf(a.type) - PRIORITY.indexOf(b.type));
@@ -151,7 +164,7 @@ export function greedyBot(seed) {
         s = applyAction(s, { type: 'play', card: c, target: best });
       }
       if (s.phase === 'over') return s;
-      while (s.hand.length > HAND_MAX) s = applyAction(s, { type: 'discard', card: worst(s, s.hand) });
+      while (s.hand.length > (s.cfg.handMax || HAND_MAX)) s = applyAction(s, { type: 'discard', card: worst(s, s.hand) });
       return s;
     },
   };

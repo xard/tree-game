@@ -13,7 +13,7 @@ import {
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVE_KEY = 'tree-save-v5'; // v4 — восьмой круг (09.12.2026): старые записи ходов с новыми правилами не совпадут
+const SAVE_KEY = 'tree-save-v6'; // v6 — десятый круг (12.12.2026): старые записи ходов с новыми правилами не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -333,6 +333,7 @@ function renderStatus() {
   if (game.boost.debuff) fx.push(E.pestBoost);
   if (game.moveBonus < 0) fx.push(E.frozen);
   if (game.moveBonus > 0) fx.push(E.extra);
+  if (game.fx.ice === game.turn) fx.push(E.ice);
   // что держит рост ствола (рост — в начале следующего хода)
   const holders = [...new Set(B.ents(game).filter((e) => ['beaver', 'beetle', 'vole'].includes(e.type)).map((e) => e.type))];
   if (holders.length && game.phase !== 'over') fx.push(fmt(E.noGrow, { what: holders.map((t) => S.counts[t][0]).join(', ') }));
@@ -501,6 +502,10 @@ function entNote(e) {
     return b && (b.leafTop || b.leafBottom) ? W.mistletoeLeaf : W.mistletoeBare;
   }
   if (e.type === 'crow') return W.crow;
+  if (e.type === 'eagle') return e.in ? W.eagleNest : e.guard ? W.eagleGuard : '';
+  if (e.type === 'cuckoo' && e.slot === 'hollow') return W.cuckooHollow;
+  if (e.type === 'crowChick' || e.type === 'eagleChick') return W[e.type];
+  if (e.type === 'crowEgg' || e.type === 'eagleEgg') return W.youngEgg;
   if (e.type === 'caterpillarGreen' || e.type === 'caterpillarBlack') return `${S.pestDoing[e.hungry ? 'hungry' : e.type]}; ${W.caterpillar}`;
   if (e.type === 'beaver' || e.type === 'beetle') return S.pestDoing[e.hungry ? 'hungry' : e.type === 'beaver' && B.bush(game) ? 'beaverBush' : e.type];
   if (e.type === 'vole' || e.type === 'snake' || e.type === 'moose' || e.type === 'bear') return S.waitDoes[e.type];

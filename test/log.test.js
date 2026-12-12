@@ -14,8 +14,11 @@ test('журнал: весенний гром перечисляет, кто у�
   let s = blank({ turn: 4 });
   const [b] = addBranch(s, 1, 'L', 2);
   ent(s, 'bird', b.id);
-  ent(s, 'bee', row(s, 2).id);
-  ent(s, 'bee', row(s, 3).id);
+  const [f1, f2] = addBranch(s, 2, 'R', 2);
+  const fl1 = ent(s, 'flower', f1.id);
+  const fl2 = ent(s, 'flower', f2.id);
+  ent(s, 'bee', f1.id, { in: fl1.id, born: s.turn });
+  ent(s, 'bee', f2.id, { in: fl2.id, born: s.turn });
   nextDraw(s, 'lightning');
   s = endTurn(s);
   const w = lines(s, 4, 'weather').map((l) => l.text);
