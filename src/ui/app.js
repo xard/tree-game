@@ -3,7 +3,7 @@
 
 import { createGame, applyAction, legalTargets, canEnd, noTargetReason, setTracer } from '../engine/engine.js';
 import { buildSteps, playSteps } from './anim.js';
-import { HAND_MAX, seasonOf, LIVING } from '../engine/cards.js';
+import { HAND_MAX, seasonOf, LIVING, weatherShown } from '../engine/cards.js';
 import * as B from '../engine/board.js';
 import { STRINGS, detectLang, fmt, countPhrase } from '../i18n.js';
 import { renderLogInto, richText, iconImg, placeText } from './log.js';
@@ -13,7 +13,7 @@ import {
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVE_KEY = 'tree-save-v6'; // v6 — десятый круг (12.12.2026): старые записи ходов с новыми правилами не совпадут
+const SAVE_KEY = 'tree-save-v7'; // v7 — одиннадцатый круг (14.12.2026): старые записи ходов с новыми правилами не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -337,7 +337,7 @@ function renderStatus() {
   // что держит рост ствола (рост — в начале следующего хода)
   const holders = [...new Set(B.ents(game).filter((e) => ['beaver', 'beetle', 'vole'].includes(e.type)).map((e) => e.type))];
   if (holders.length && game.phase !== 'over') fx.push(fmt(E.noGrow, { what: holders.map((t) => S.counts[t][0]).join(', ') }));
-  if (game.phase !== 'over' && game.fc && game.fc.weather) fx.push(fmt(E.forecast, { what: S.names[game.cards[game.fc.weather].type] }));
+  if (game.phase !== 'over' && game.fc && game.fc.weather) fx.push(fmt(E.forecast, { what: S.names[weatherShown(game.cards[game.fc.weather].type, seasonOf(Math.min(game.turn, 32)))] }));
   $('effects').textContent = fx.join(' · ');
   const d = game.decks;
   $('decks').textContent = `${S.decks}: ${S.deckNames.buff} ${d.buff.length} · ${S.deckNames.debuff} ${d.debuff.length} · ${S.deckNames.leaf} ${d.leaf.length} · ${S.deckNames.branch} ${d.branch.length}`;
@@ -709,7 +709,7 @@ function onTrackTap(ev) {
   const n = i + 1;
   const season = seasonOf(n);
   const w = game.track[i];
-  const fw = !w && game.phase !== 'over' && n === game.turn && game.fc && game.fc.weather ? game.cards[game.fc.weather].type : null;
+  const fw = !w && game.phase !== 'over' && n === game.turn && game.fc && game.fc.weather ? weatherShown(game.cards[game.fc.weather].type, season) : null;
   const text = fw
     ? fmt(S.trackForecast, { n, season: S.seasons[season], what: S.names[fw], effect: S.weatherDesc[`${fw}:${season}`] })
     : w

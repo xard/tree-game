@@ -91,7 +91,11 @@ function scoreTarget(s, type, t) {
       // ниже — лучше; продолжать ветку лучше, чем начинать новую
       const tc = B.trunkCell(s, t.cell);
       const ext = tc && tc[t.side] && tc[t.side].length ? 5 : 0;
-      return 100 - row * 3 + ext;
+      // пышная крона (11-й круг): новые ветки на ту сторону, где их меньше 3, — ствол будет расти на 2
+      let crown = 0;
+      const need = s.cfg.crownBranches;
+      if (type === 'branch' && tc && need && !tc[t.side].length && s.trunk.filter((x) => x[t.side].length).length < need) crown = 25;
+      return 100 - row * 3 + ext + crown;
     }
     case 'leaf':
       return 100 - row + (t.slot === 'leafBottom' ? 1 : 0);

@@ -27,7 +27,7 @@ const ICON = {
   lightningBranch: 'lightning', barkStripped: 'lightning', sunPrune: 'sun',
   hedgehogChases: 'hedgehog', snakeFed: 'snake', mooseTramples: 'moose', mooseBark: 'moose', mooseNuts: 'moose', mooseLeaves: 'moose',
   wolfChases: 'wolf', wolfHowls: 'wolf', hurricane: 'hurricane', hedgehogEats: 'hedgehog', hedgehogLeaves: 'hedgehog',
-  anthillStirred: 'anthill', anthillGone: 'anthill', birdScared: 'bird',
+  anthillGone: 'anthill', birdScared: 'bird',
   fungusRots: 'fungus', fungusDies: 'fungus', mistletoeEatsLeaf: 'mistletoe', mistletoeCrawls: 'mistletoe',
   mistletoeDrying: 'mistletoeDry', mistletoeDries: 'mistletoeDry', voleEatsNuts: 'vole', voleGnaws: 'vole',
   crowSteals: 'crow', crowBreaks: 'crow', debuffSwap: 'cardBack',
@@ -47,7 +47,7 @@ const GOOD = new Set([
   'grow', 'barkShield', 'leafShield', 'branchShield', 'beaverScared', 'birdEats', 'woodpeckerEats', 'eagleRepels',
   'fireOut', 'debuffBack', 'bushGrown', 'birdHatched', 'nestBuilt', 'hiveAppears', 'beeAppears', 'pollinate', 'eggLaid',
   'metamorph', 'butterflyPollinates', 'bearLeaves', 'hungryDone', 'bearKilled', 'eagleGuards', 'nut', 'nutsFall', 'hollowMade',
-  'wolfChases', 'hedgehogEats', 'hedgehogChases', 'snakeFed', 'anthillStirred', 'mooseLeaves', 'fungusDies',
+  'wolfChases', 'hedgehogEats', 'hedgehogChases', 'snakeFed', 'mooseLeaves', 'fungusDies',
   'eggFalls', 'eggsGone', 'eggsStay', 'eggIdle', 'caterpillarLeaves', 'bearBlown', 'iceStarts',
 ]);
 const BAD = new Set([

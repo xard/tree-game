@@ -266,7 +266,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const fire = step.cur.fx.wildfire || step.cur.fx.fireRing || step.prev.fx.wildfire;
   if (!d.changes && !d.weather && !hits.length) {
     if (!caption) return null;
-    const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut', 'anthillStirred', 'hurricane', 'wolfHowls', 'voleGnaws', 'mistletoeDrying', 'debuffSwap', 'fungusDies', 'iceStarts', 'thawNoGrow', 'nutsBlown', 'bearBlown'].includes(e.type));
+    const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut', 'hurricane', 'wolfHowls', 'voleGnaws', 'mistletoeDrying', 'debuffSwap', 'fungusDies', 'iceStarts', 'thawNoGrow', 'nutsBlown', 'bearBlown'].includes(e.type));
     if (!show) return null;
     const scene = step.events.some((e) => e.type === 'wolfHowls' || e.type === 'hurricane');
     if (!fire && !scene) return { caption, ms: 1200, hold: 0, draw: null };

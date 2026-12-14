@@ -1,0 +1,877 @@
+{
+ "date": "2026-12-14",
+ "note": "Одиннадцатый круг: выбор владельца 14.12.2026 — ливень не смывает из дупла, муравейник строго на одного, пышная крона (3 ветки слева и 3 справа) — ствол +2, дождь весной/летом +2, сезоны с весны. 1200 партий на способ игры, серия b0..b1199. results — настоящий движок v17; variants — опыты на копии (seasonShift: 1 — с лета, 2 — с осени, 3 — с зимы; A — ливень не трогает дупло + строгий муравейник; A' — мягкий муравейник).",
+ "results": {
+  "v17 игра (11-й круг)": {
+   "idle": {
+    "name": "v17 игра (11-й круг)",
+    "kind": "idle",
+    "win": 4.2,
+    "noTrunk": 93,
+    "time": 2.8,
+    "blocked": 59,
+    "avgTurns": 11.7,
+    "ev": {
+     "nutsFall": 0,
+     "beaverScared": 0,
+     "snakeBites": 2.16,
+     "resinTrap": 0,
+     "birdHatched": 0,
+     "growBonus": 0,
+     "birdFlees": 0,
+     "hungryDone": 1.88,
+     "birdScared": 0,
+     "mooseBark": 0,
+     "mooseNuts": 0,
+     "mooseTramples": 0,
+     "wolfChases": 1.02,
+     "wolfScares": 0,
+     "hurricaneLeaf": 0,
+     "mooseLeaves": 2.08,
+     "hedgehogEats": 0,
+     "antsEat": 0,
+     "anthillStops": 0,
+     "hogSnake": 0,
+     "snakeAteBird": 0,
+     "eggFalls": 0,
+     "eggsDistract": 0,
+     "eggsWashed": 0,
+     "eggsEaten": 0,
+     "eggIdle": 0,
+     "bearBlown": 0.79,
+     "wolfHowls": 2.66,
+     "anthillStirred": 0,
+     "nestBuilt": 0,
+     "crowTakesNest": 0,
+     "eagleTakesNest": 0,
+     "cuckooTakesHollow": 0,
+     "cuckooEatsNut": 0,
+     "crowSteals": 0,
+     "crowBreaks": 0,
+     "eagleTakes": 1.77,
+     "youngGrows": 0,
+     "hiveAppears": 0,
+     "iceStarts": 0.04,
+     "nutsBlown": 0,
+     "caterpillarLeaves": 0,
+     "branchShield": 0,
+     "nut": 0,
+     "debuffBack": 19.25,
+     "growBlocked": 6.88
+    }
+   },
+   "greedy": {
+    "name": "v17 игра (11-й круг)",
+    "kind": "greedy",
+    "win": 73.7,
+    "noTrunk": 16.4,
+    "time": 9.9,
+    "blocked": 51.1,
+    "avgTurns": 18.5,
+    "ev": {
+     "nutsFall": 0.95,
+     "beaverScared": 0.56,
+     "snakeBites": 4.27,
+     "resinTrap": 0,
+     "birdHatched": 0,
+     "growBonus": 0,
+     "birdFlees": 0,
+     "hungryDone": 1.05,
+     "birdScared": 0.48,
+     "mooseBark": 0.89,
+     "mooseNuts": 0.06,
+     "mooseTramples": 0.16,
+     "wolfChases": 1.46,
+     "wolfScares": 0,
+     "hurricaneLeaf": 0,
+     "mooseLeaves": 2.41,
+     "hedgehogEats": 3.51,
+     "antsEat": 0,
+     "anthillStops": 0,
+     "hogSnake": 0,
+     "snakeAteBird": 0,
+     "eggFalls": 3.11,
+     "eggsDistract": 0,
+     "eggsWashed": 0.48,
+     "eggsEaten": 0,
+     "eggIdle": 0.38,
+     "bearBlown": 1.64,
+     "wolfHowls": 3.77,
+     "anthillStirred": 0,
+     "nestBuilt": 2.25,
+     "crowTakesNest": 0.73,
+     "eagleTakesNest": 0.21,
+     "cuckooTakesHollow": 1.61,
+     "cuckooEatsNut": 0.02,
+     "crowSteals": 0.2,
+     "crowBreaks": 4.69,
+     "eagleTakes": 4.26,
+     "youngGrows": 0.12,
+     "hiveAppears": 1,
+     "iceStarts": 0.18,
+     "nutsBlown": 0.2,
+     "caterpillarLeaves": 0.18,
+     "branchShield": 0.01,
+     "nut": 0.95,
+     "debuffBack": 18.44,
+     "growBlocked": 9.43
+    }
+   },
+   "random": {
+    "name": "v17 игра (11-й круг)",
+    "kind": "random",
+    "win": 59.3,
+    "noTrunk": 21.8,
+    "time": 18.8,
+    "blocked": 52,
+    "avgTurns": 20,
+    "ev": {
+     "nutsFall": 0.91,
+     "beaverScared": 0.56,
+     "snakeBites": 4.38,
+     "resinTrap": 0,
+     "birdHatched": 0,
+     "growBonus": 0,
+     "birdFlees": 0,
+     "hungryDone": 1.14,
+     "birdScared": 0.31,
+     "mooseBark": 0.69,
+     "mooseNuts": 0.08,
+     "mooseTramples": 0.27,
+     "wolfChases": 1.55,
+     "wolfScares": 0,
+     "hurricaneLeaf": 0,
+     "mooseLeaves": 2.75,
+     "hedgehogEats": 3.13,
+     "antsEat": 0,
+     "anthillStops": 0,
+     "hogSnake": 0,
+     "snakeAteBird": 0,
+     "eggFalls": 3.43,
+     "eggsDistract": 0,
+     "eggsWashed": 0.49,
+     "eggsEaten": 0,
+     "eggIdle": 0.41,
+     "bearBlown": 1.7,
+     "wolfHowls": 4.29,
+     "anthillStirred": 0,
+     "nestBuilt": 2.82,
+     "crowTakesNest": 1.78,
+     "eagleTakesNest": 0.5,
+     "cuckooTakesHollow": 1.31,
+     "cuckooEatsNut": 0.02,
+     "crowSteals": 0.16,
+     "crowBreaks": 4.2,
+     "eagleTakes": 4.96,
+     "youngGrows": 0.33,
+     "hiveAppears": 1.21,
+     "iceStarts": 0.28,
+     "nutsBlown": 0.18,
+     "caterpillarLeaves": 0.3,
+     "branchShield": 0.05,
+     "nut": 0.91,
+     "debuffBack": 19.72,
+     "growBlocked": 10.41
+    }
+   }
+  }
+ },
+ "variants": {
+  "02 ливень не трогает дупло": {
+   "idle": {
+    "name": "02 ливень не трогает дупло",
+    "kind": "idle",
+    "win": 0.8,
+    "noTrunk": 98.3,
+    "time": 0.9,
+    "blocked": 55.9,
+    "avgTurns": 10.4
+   },
+   "greedy": {
+    "name": "02 ливень не трогает дупло",
+    "kind": "greedy",
+    "win": 75,
+    "noTrunk": 14.7,
+    "time": 10.3,
+    "blocked": 46.3,
+    "avgTurns": 20.9
+   },
+   "random": {
+    "name": "02 ливень не трогает дупло",
+    "kind": "random",
+    "win": 57.7,
+    "noTrunk": 21.4,
+    "time": 20.9,
+    "blocked": 48.7,
+    "avgTurns": 22.4
+   }
+  },
+  "01 сайт сейчас (v16)": {
+   "idle": {
+    "name": "01 сайт сейчас (v16)",
+    "kind": "idle",
+    "win": 0.8,
+    "noTrunk": 98.3,
+    "time": 0.9,
+    "blocked": 55.9,
+    "avgTurns": 10.4
+   },
+   "greedy": {
+    "name": "01 сайт сейчас (v16)",
+    "kind": "greedy",
+    "win": 73.3,
+    "noTrunk": 14.7,
+    "time": 12,
+    "blocked": 46.4,
+    "avgTurns": 21
+   },
+   "random": {
+    "name": "01 сайт сейчас (v16)",
+    "kind": "random",
+    "win": 58.3,
+    "noTrunk": 21.4,
+    "time": 20.3,
+    "blocked": 48.8,
+    "avgTurns": 22.4
+   }
+  },
+  "03 +муравейник на одного": {
+   "idle": {
+    "name": "03 +муравейник на одного",
+    "kind": "idle",
+    "win": 0.8,
+    "noTrunk": 98.3,
+    "time": 0.9,
+    "blocked": 55.9,
+    "avgTurns": 10.4
+   },
+   "greedy": {
+    "name": "03 +муравейник на одного",
+    "kind": "greedy",
+    "win": 57.4,
+    "noTrunk": 22.3,
+    "time": 20.3,
+    "blocked": 50.5,
+    "avgTurns": 22.2
+   },
+   "random": {
+    "name": "03 +муравейник на одного",
+    "kind": "random",
+    "win": 41.6,
+    "noTrunk": 31.4,
+    "time": 27,
+    "blocked": 52.3,
+    "avgTurns": 22.7
+   }
+  },
+  "04 A + крона: полные ветки у одной клетки": {
+   "greedy": {
+    "name": "04 A + крона: полные ветки у одной клетки",
+    "kind": "greedy",
+    "win": 64.6,
+    "noTrunk": 22.1,
+    "time": 13.3,
+    "blocked": 50.8,
+    "avgTurns": 20.7
+   },
+   "idle": {
+    "name": "04 A + крона: полные ветки у одной клетки",
+    "kind": "idle",
+    "win": 0.8,
+    "noTrunk": 98.3,
+    "time": 0.9,
+    "blocked": 55.9,
+    "avgTurns": 10.4
+   },
+   "random": {
+    "name": "04 A + крона: полные ветки у одной клетки",
+    "kind": "random",
+    "win": 42.5,
+    "noTrunk": 31.3,
+    "time": 26.2,
+    "blocked": 52.3,
+    "avgTurns": 22.6
+   }
+  },
+  "05 A + крона: по 3 ветки слева и справа": {
+   "idle": {
+    "name": "05 A + крона: по 3 ветки слева и справа",
+    "kind": "idle",
+    "win": 0.8,
+    "noTrunk": 98.3,
+    "time": 0.9,
+    "blocked": 55.9,
+    "avgTurns": 10.4
+   },
+   "greedy": {
+    "name": "05 A + крона: по 3 ветки слева и справа",
+    "kind": "greedy",
+    "win": 62.1,
+    "noTrunk": 23,
+    "time": 14.9,
+    "blocked": 51.1,
+    "avgTurns": 20.6
+   },
+   "random": {
+    "name": "05 A + крона: по 3 ветки слева и справа",
+    "kind": "random",
+    "win": 45.8,
+    "noTrunk": 31.3,
+    "time": 22.9,
+    "blocked": 52.3,
+    "avgTurns": 22.2
+   }
+  },
+  "06 A + дождь весной/летом +2": {
+   "idle": {
+    "name": "06 A + дождь весной/летом +2",
+    "kind": "idle",
+    "win": 4.2,
+    "noTrunk": 93,
+    "time": 2.8,
+    "blocked": 59,
+    "avgTurns": 11.7
+   },
+   "greedy": {
+    "name": "06 A + дождь весной/летом +2",
+    "kind": "greedy",
+    "win": 67.1,
+    "noTrunk": 16.1,
+    "time": 16.8,
+    "blocked": 51.2,
+    "avgTurns": 19.9
+   },
+   "random": {
+    "name": "06 A + дождь весной/летом +2",
+    "kind": "random",
+    "win": 56.3,
+    "noTrunk": 21.8,
+    "time": 21.9,
+    "blocked": 51.8,
+    "avgTurns": 20.4
+   }
+  },
+  "07 A + осенний ливень +2": {
+   "idle": {
+    "name": "07 A + осенний ливень +2",
+    "kind": "idle",
+    "win": 1.3,
+    "noTrunk": 97.8,
+    "time": 1,
+    "blocked": 55.9,
+    "avgTurns": 10.4
+   },
+   "greedy": {
+    "name": "07 A + осенний ливень +2",
+    "kind": "greedy",
+    "win": 62.8,
+    "noTrunk": 21.4,
+    "time": 15.8,
+    "blocked": 51.4,
+    "avgTurns": 21.2
+   },
+   "random": {
+    "name": "07 A + осенний ливень +2",
+    "kind": "random",
+    "win": 49.8,
+    "noTrunk": 29.5,
+    "time": 20.8,
+    "blocked": 53.2,
+    "avgTurns": 21.6
+   }
+  },
+  "08 A + дождь +2 и ливень +2": {
+   "idle": {
+    "name": "08 A + дождь +2 и ливень +2",
+    "kind": "idle",
+    "win": 4.8,
+    "noTrunk": 91.5,
+    "time": 3.7,
+    "blocked": 58.9,
+    "avgTurns": 11.9
+   },
+   "greedy": {
+    "name": "08 A + дождь +2 и ливень +2",
+    "kind": "greedy",
+    "win": 72.9,
+    "noTrunk": 15.4,
+    "time": 11.7,
+    "blocked": 51.9,
+    "avgTurns": 18.8
+   },
+   "random": {
+    "name": "08 A + дождь +2 и ливень +2",
+    "kind": "random",
+    "win": 64.8,
+    "noTrunk": 20.3,
+    "time": 14.9,
+    "blocked": 52.5,
+    "avgTurns": 19.3
+   }
+  },
+  "09 A + крона-клетка + дождь +2 + ливень +2": {
+   "idle": {
+    "name": "09 A + крона-клетка + дождь +2 + ливень +2",
+    "kind": "idle",
+    "win": 4.8,
+    "noTrunk": 91.5,
+    "time": 3.7,
+    "blocked": 58.9,
+    "avgTurns": 11.9
+   },
+   "greedy": {
+    "name": "09 A + крона-клетка + дождь +2 + ливень +2",
+    "kind": "greedy",
+    "win": 76.4,
+    "noTrunk": 15.3,
+    "time": 8.3,
+    "blocked": 51.9,
+    "avgTurns": 18
+   },
+   "random": {
+    "name": "09 A + крона-клетка + дождь +2 + ливень +2",
+    "kind": "random",
+    "win": 64.9,
+    "noTrunk": 20.3,
+    "time": 14.8,
+    "blocked": 52.5,
+    "avgTurns": 19.3
+   }
+  },
+  "10 A + крона-счёт + дождь +2 + ливень +2": {
+   "idle": {
+    "name": "10 A + крона-счёт + дождь +2 + ливень +2",
+    "kind": "idle",
+    "win": 4.8,
+    "noTrunk": 91.5,
+    "time": 3.7,
+    "blocked": 58.9,
+    "avgTurns": 11.9
+   },
+   "greedy": {
+    "name": "10 A + крона-счёт + дождь +2 + ливень +2",
+    "kind": "greedy",
+    "win": 77.9,
+    "noTrunk": 15.4,
+    "time": 6.7,
+    "blocked": 51.4,
+    "avgTurns": 17.8
+   },
+   "random": {
+    "name": "10 A + крона-счёт + дождь +2 + ливень +2",
+    "kind": "random",
+    "win": 67,
+    "noTrunk": 20.3,
+    "time": 12.7,
+    "blocked": 52.6,
+    "avgTurns": 19.1
+   }
+  },
+  "11 v16: лето-осень-зима-весна": {
+   "idle": {
+    "name": "11 v16: лето-осень-зима-весна",
+    "kind": "idle",
+    "win": 0.9,
+    "noTrunk": 97.3,
+    "time": 1.8,
+    "blocked": 51.2,
+    "avgTurns": 8
+   },
+   "greedy": {
+    "name": "11 v16: лето-осень-зима-весна",
+    "kind": "greedy",
+    "win": 61.1,
+    "noTrunk": 28.8,
+    "time": 10.1,
+    "blocked": 43,
+    "avgTurns": 17.5
+   },
+   "random": {
+    "name": "11 v16: лето-осень-зима-весна",
+    "kind": "random",
+    "win": 48.6,
+    "noTrunk": 32.4,
+    "time": 19,
+    "blocked": 45.8,
+    "avgTurns": 18.6
+   }
+  },
+  "12 v16: осень-зима-весна-лето": {
+   "idle": {
+    "name": "12 v16: осень-зима-весна-лето",
+    "kind": "idle",
+    "win": 3.6,
+    "noTrunk": 93.4,
+    "time": 3,
+    "blocked": 48.6,
+    "avgTurns": 12.2
+   },
+   "greedy": {
+    "name": "12 v16: осень-зима-весна-лето",
+    "kind": "greedy",
+    "win": 65.9,
+    "noTrunk": 20.2,
+    "time": 13.9,
+    "blocked": 40.4,
+    "avgTurns": 17.6
+   },
+   "random": {
+    "name": "12 v16: осень-зима-весна-лето",
+    "kind": "random",
+    "win": 48.8,
+    "noTrunk": 29.9,
+    "time": 21.3,
+    "blocked": 44.8,
+    "avgTurns": 18.6
+   }
+  },
+  "13 v16: зима-весна-лето-осень": {
+   "idle": {
+    "name": "13 v16: зима-весна-лето-осень",
+    "kind": "idle",
+    "win": 2.2,
+    "noTrunk": 96.8,
+    "time": 1,
+    "blocked": 56.8,
+    "avgTurns": 14.9
+   },
+   "greedy": {
+    "name": "13 v16: зима-весна-лето-осень",
+    "kind": "greedy",
+    "win": 77.7,
+    "noTrunk": 5.7,
+    "time": 16.7,
+    "blocked": 45.4,
+    "avgTurns": 20.5
+   },
+   "random": {
+    "name": "13 v16: зима-весна-лето-осень",
+    "kind": "random",
+    "win": 63.2,
+    "noTrunk": 11.4,
+    "time": 25.4,
+    "blocked": 48.3,
+    "avgTurns": 22.8
+   }
+  },
+  "14 A: лето-осень-зима-весна": {
+   "idle": {
+    "name": "14 A: лето-осень-зима-весна",
+    "kind": "idle",
+    "win": 0.9,
+    "noTrunk": 97.3,
+    "time": 1.8,
+    "blocked": 51.2,
+    "avgTurns": 8
+   },
+   "greedy": {
+    "name": "14 A: лето-осень-зима-весна",
+    "kind": "greedy",
+    "win": 49,
+    "noTrunk": 34.7,
+    "time": 16.3,
+    "blocked": 47.1,
+    "avgTurns": 17.9
+   },
+   "random": {
+    "name": "14 A: лето-осень-зима-весна",
+    "kind": "random",
+    "win": 37,
+    "noTrunk": 40.4,
+    "time": 22.6,
+    "blocked": 49,
+    "avgTurns": 18.5
+   }
+  },
+  "15 A: осень-зима-весна-лето": {
+   "idle": {
+    "name": "15 A: осень-зима-весна-лето",
+    "kind": "idle",
+    "win": 3.6,
+    "noTrunk": 93.4,
+    "time": 3,
+    "blocked": 48.6,
+    "avgTurns": 12.2
+   },
+   "greedy": {
+    "name": "15 A: осень-зима-весна-лето",
+    "kind": "greedy",
+    "win": 52.6,
+    "noTrunk": 23.7,
+    "time": 23.8,
+    "blocked": 45.4,
+    "avgTurns": 18.9
+   },
+   "random": {
+    "name": "15 A: осень-зима-весна-лето",
+    "kind": "random",
+    "win": 36.1,
+    "noTrunk": 36.3,
+    "time": 27.7,
+    "blocked": 48.3,
+    "avgTurns": 19.1
+   }
+  },
+  "16 A: зима-весна-лето-осень": {
+   "idle": {
+    "name": "16 A: зима-весна-лето-осень",
+    "kind": "idle",
+    "win": 2.2,
+    "noTrunk": 96.8,
+    "time": 1,
+    "blocked": 56.8,
+    "avgTurns": 14.9
+   },
+   "greedy": {
+    "name": "16 A: зима-весна-лето-осень",
+    "kind": "greedy",
+    "win": 62.2,
+    "noTrunk": 8.8,
+    "time": 29,
+    "blocked": 49.9,
+    "avgTurns": 22.5
+   },
+   "random": {
+    "name": "16 A: зима-весна-лето-осень",
+    "kind": "random",
+    "win": 47.5,
+    "noTrunk": 18.6,
+    "time": 33.9,
+    "blocked": 51.6,
+    "avgTurns": 23.5
+   }
+  },
+  "18 A' (муравейник на одного, лось/медведь ворошат)": {
+   "idle": {
+    "name": "18 A' (муравейник на одного, лось/медведь ворошат)",
+    "kind": "idle",
+    "win": 0.8,
+    "noTrunk": 98.3,
+    "time": 0.9,
+    "blocked": 55.9,
+    "avgTurns": 10.4
+   },
+   "greedy": {
+    "name": "18 A' (муравейник на одного, лось/медведь ворошат)",
+    "kind": "greedy",
+    "win": 59.3,
+    "noTrunk": 22,
+    "time": 18.8,
+    "blocked": 50.2,
+    "avgTurns": 22
+   },
+   "random": {
+    "name": "18 A' (муравейник на одного, лось/медведь ворошат)",
+    "kind": "random",
+    "win": 43.3,
+    "noTrunk": 30.8,
+    "time": 25.9,
+    "blocked": 51.9,
+    "avgTurns": 22.5
+   }
+  },
+  "17 ливень не трогает дупло: зима первой": {
+   "idle": {
+    "name": "17 ливень не трогает дупло: зима первой",
+    "kind": "idle",
+    "win": 2.2,
+    "noTrunk": 96.8,
+    "time": 1,
+    "blocked": 56.8,
+    "avgTurns": 14.9
+   },
+   "greedy": {
+    "name": "17 ливень не трогает дупло: зима первой",
+    "kind": "greedy",
+    "win": 77.5,
+    "noTrunk": 5.7,
+    "time": 16.8,
+    "blocked": 45.3,
+    "avgTurns": 20.5
+   },
+   "random": {
+    "name": "17 ливень не трогает дупло: зима первой",
+    "kind": "random",
+    "win": 62.7,
+    "noTrunk": 11.4,
+    "time": 25.8,
+    "blocked": 48.4,
+    "avgTurns": 22.8
+   }
+  },
+  "19 A': зима первой": {
+   "idle": {
+    "name": "19 A': зима первой",
+    "kind": "idle",
+    "win": 2.2,
+    "noTrunk": 96.8,
+    "time": 1,
+    "blocked": 56.8,
+    "avgTurns": 14.9
+   },
+   "random": {
+    "name": "19 A': зима первой",
+    "kind": "random",
+    "win": 49.9,
+    "noTrunk": 17.5,
+    "time": 32.6,
+    "blocked": 51.4,
+    "avgTurns": 23.4
+   },
+   "greedy": {
+    "name": "19 A': зима первой",
+    "kind": "greedy",
+    "win": 63.6,
+    "noTrunk": 9.1,
+    "time": 27.3,
+    "blocked": 49.4,
+    "avgTurns": 22.3
+   }
+  },
+  "20 A' + крона-клетка + оба дождя +2": {
+   "greedy": {
+    "name": "20 A' + крона-клетка + оба дождя +2",
+    "kind": "greedy",
+    "win": 77.3,
+    "noTrunk": 14.9,
+    "time": 7.8,
+    "blocked": 51.5,
+    "avgTurns": 17.8
+   },
+   "idle": {
+    "name": "20 A' + крона-клетка + оба дождя +2",
+    "kind": "idle",
+    "win": 4.8,
+    "noTrunk": 91.5,
+    "time": 3.7,
+    "blocked": 58.9,
+    "avgTurns": 11.9
+   },
+   "random": {
+    "name": "20 A' + крона-клетка + оба дождя +2",
+    "kind": "random",
+    "win": 65.6,
+    "noTrunk": 20.3,
+    "time": 14.1,
+    "blocked": 52.3,
+    "avgTurns": 19.2
+   }
+  },
+  "21 A' + крона-счёт + оба дождя +2": {
+   "idle": {
+    "name": "21 A' + крона-счёт + оба дождя +2",
+    "kind": "idle",
+    "win": 4.8,
+    "noTrunk": 91.5,
+    "time": 3.7,
+    "blocked": 58.9,
+    "avgTurns": 11.9
+   },
+   "greedy": {
+    "name": "21 A' + крона-счёт + оба дождя +2",
+    "kind": "greedy",
+    "win": 77.4,
+    "noTrunk": 15.5,
+    "time": 7.1,
+    "blocked": 51.3,
+    "avgTurns": 17.7
+   },
+   "random": {
+    "name": "21 A' + крона-счёт + оба дождя +2",
+    "kind": "random",
+    "win": 67.4,
+    "noTrunk": 20.3,
+    "time": 12.3,
+    "blocked": 52.4,
+    "avgTurns": 19
+   }
+  },
+  "22 A' + крона-клетка + оба дождя +2: зима первой": {
+   "idle": {
+    "name": "22 A' + крона-клетка + оба дождя +2: зима первой",
+    "kind": "idle",
+    "win": 4.9,
+    "noTrunk": 92.6,
+    "time": 2.5,
+    "blocked": 57.6,
+    "avgTurns": 15.5
+   },
+   "greedy": {
+    "name": "22 A' + крона-клетка + оба дождя +2: зима первой",
+    "kind": "greedy",
+    "win": 78.8,
+    "noTrunk": 8.2,
+    "time": 13.1,
+    "blocked": 49.7,
+    "avgTurns": 19.2
+   },
+   "random": {
+    "name": "22 A' + крона-клетка + оба дождя +2: зима первой",
+    "kind": "random",
+    "win": 68.8,
+    "noTrunk": 15.3,
+    "time": 15.8,
+    "blocked": 51.6,
+    "avgTurns": 21.1
+   }
+  },
+  "23 A' + крона-счёт + оба дождя +2: зима первой": {
+   "idle": {
+    "name": "23 A' + крона-счёт + оба дождя +2: зима первой",
+    "kind": "idle",
+    "win": 4.9,
+    "noTrunk": 92.6,
+    "time": 2.5,
+    "blocked": 57.6,
+    "avgTurns": 15.5
+   },
+   "greedy": {
+    "name": "23 A' + крона-счёт + оба дождя +2: зима первой",
+    "kind": "greedy",
+    "win": 79.4,
+    "noTrunk": 7.8,
+    "time": 12.8,
+    "blocked": 49.7,
+    "avgTurns": 19.5
+   },
+   "random": {
+    "name": "23 A' + крона-счёт + оба дождя +2: зима первой",
+    "kind": "random",
+    "win": 70.1,
+    "noTrunk": 15.5,
+    "time": 14.4,
+    "blocked": 51.6,
+    "avgTurns": 20.9
+   }
+  },
+  "24 A + крона-счёт + оба дождя +2: зима первой": {
+   "idle": {
+    "name": "24 A + крона-счёт + оба дождя +2: зима первой",
+    "kind": "idle",
+    "win": 4.9,
+    "noTrunk": 92.6,
+    "time": 2.5,
+    "blocked": 57.6,
+    "avgTurns": 15.5
+   },
+   "greedy": {
+    "name": "24 A + крона-счёт + оба дождя +2: зима первой",
+    "kind": "greedy",
+    "win": 77.6,
+    "noTrunk": 8.6,
+    "time": 13.8,
+    "blocked": 50.4,
+    "avgTurns": 19.8
+   },
+   "random": {
+    "name": "24 A + крона-счёт + оба дождя +2: зима первой",
+    "kind": "random",
+    "win": 68.3,
+    "noTrunk": 16.4,
+    "time": 15.3,
+    "blocked": 52,
+    "avgTurns": 21.1
+   }
+  }
+ }
+}

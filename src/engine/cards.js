@@ -27,6 +27,10 @@ export const LIVING = new Set([
 export const CATERPILLARS = new Set(['caterpillarGreen', 'caterpillarBlack']);
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+// 11-й круг (решение владельца 14.12.2026): зимой карта пожара — просто «Гололёд» (своё имя и картинка).
+export function weatherShown(type, season) {
+  return type === 'wildfire' && season === 'winter' ? 'ice' : type;
+}
 export const TURNS = 32;
 export const TRUNK_MAX = 10;
 export const BRANCH_LEN = 3;

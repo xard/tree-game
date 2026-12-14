@@ -6,7 +6,7 @@
 
 import { rand, randInt, hashSeed } from './rng.js';
 import {
-  DECKS, LIVING, CATERPILLARS, TURNS, TRUNK_MAX, BRANCH_LEN, MAX_BRANCHES, HAND_MAX, SEASONS, seasonOf,
+  DECKS, LIVING, CATERPILLARS, TURNS, TRUNK_MAX, BRANCH_LEN, MAX_BRANCHES, HAND_MAX, SEASONS, seasonOf, weatherShown,
 } from './cards.js';
 import * as B from './board.js';
 
@@ -54,6 +54,9 @@ export function createGame(seed, opts = {}) {
       // 10-й круг (решения владельца 10.12.2026): обе ветки клетки длиной от 2 принимают удар; белка роняет орех каждый ход;
       // зимний гололёд на один ход не пускает этих зверей снизу.
       shieldLen: 2, nutEach: true, iceBlock: ['beaver', 'bear', 'moose', 'snake', 'wolf'],
+      // 11-й круг (решения владельца 14.12.2026): ствол растёт на 2, если у 3 клеток ствола есть ветка слева и у 3 — справа;
+      // дождь весной и летом растит ствол на 2 клетки (было 1).
+      crownBranches: 3, rainGrow: 2,
       startTrunk: 0, blockMinTrunk: 0, deckExtra: null, blockPests: null, fireTurns: 2, // весенний пожар гаснет сам после 2 ходов — решение владельца 07.12.2026
       ...(opts.cfg || {}),
     },
@@ -292,7 +295,10 @@ function startTurn(s) {
   // 1. Рост
   const blocked = growthBlocked(s);
   if (blocked) log(s, 'growBlocked', { why: blocked, pests: blocked === 'pest' ? pestList(s) : undefined });
-  else growTrunk(s);
+  else {
+    growTrunk(s);
+    if (bigCrown(s)) growTrunk(s, 'crown');
+  }
   cp(s);
   if (s.trunk.length >= TRUNK_MAX) return finish(s, 'win', 'grown');
   // 2. Раздача: 1 ветка + 2 бафа (Q-1)
@@ -305,6 +311,14 @@ function startTurn(s) {
   s.fc = { weather: drawWeather(s) }; // сменить погоду нельзя — решение владельца 08.12.2026 (7-й круг)
   s.phase = 'player';
   cp(s);
+}
+
+// Пышная крона (11-й круг, решение владельца 14.12.2026): у 3 клеток ствола есть ветка слева и у 3 — справа
+// (где угодно по стволу) — ствол растёт на 2 клетки за ход.
+function bigCrown(s) {
+  const n = s.cfg.crownBranches;
+  if (!n) return false;
+  return s.trunk.filter((t) => t.L.length).length >= n && s.trunk.filter((t) => t.R.length).length >= n;
 }
 
 function growTrunk(s, why = null) {
@@ -578,7 +592,11 @@ function playCard(s, cardId, target) {
       const obj = B.cellObject(s, target.cell);
       const bird = addEnt(s, 'bird', target.cell, { card: cardId, in: obj ? obj.id : null });
       // Есть гусеница или короед — птица сразу ест и вьёт гнездо (раздел 6; короеды — решение 08.12.2026).
-      if (birdPrey(s).length) birdHunt(s, bird);
+      // 11-й круг: сначала кадр «птица села», потом бросок к добыче — чтобы было видно, кто кого съел.
+      if (birdPrey(s).length) {
+        cp(s);
+        birdHunt(s, bird);
+      }
       break;
     }
     case 'nest': {
@@ -616,7 +634,10 @@ function playCard(s, cardId, target) {
     case 'woodpecker': {
       const wp = addEnt(s, 'woodpecker', target.cell, { card: cardId, madeHollow: false });
       // Решение владельца 03.12.2026: есть короед — дятел сразу его съедает (как птица гусеницу).
-      if (B.entsOfType(s, 'beetle', 'fungus').length) actWoodpecker(s, wp); // и трутовик (8-й круг)
+      if (B.entsOfType(s, 'beetle', 'fungus').length) {
+        cp(s); // сначала дятел сел, потом ест (11-й круг)
+        actWoodpecker(s, wp); // и трутовик (8-й круг)
+      }
       break;
     }
     case 'squirrel':
@@ -626,6 +647,7 @@ function playCard(s, cardId, target) {
       // Ёж при появлении (7-й круг, 08.12.2026): змею на ветках нижней клетки ствола съедает,
       // змею в ряду «У ствола» (у корня, у куста, на самой нижней клетке) прогоняет.
       const hog = addEnt(s, 'hedgehog', 'root', { card: cardId });
+      cp(s); // сначала ёж пришёл, потом ест (11-й круг)
       for (const v of B.entsOfType(s, 'vole')) {
         removeEnt(s, v.id, 'deck', 'hedgehog');
         log(s, 'hedgehogEats', { what: 'vole', cell: 'root', by: hog.id });
@@ -644,10 +666,15 @@ function playCard(s, cardId, target) {
       break;
     }
     case 'anthill': {
-      // Муравейник (7-й круг, 09.12.2026): живёт 2 хода; прогоняет бобра, волка, лося и медведя.
-      addEnt(s, 'anthill', 'root', { card: cardId });
-      for (const x of B.ents(s).sort((a, b) => a.seq - b.seq)) {
-        if (ANTHILL_CHASES.has(x.type) && x.type !== 'bear' && s.ents[x.id]) removeEnt(s, x.id, 'deck', 'anthill'); // медведя на дереве не гонит (10.12.2026)
+      // Муравейник (7-й круг, 09.12.2026) живёт 2 хода. 11-й круг (решение владельца 14.12.2026): прогоняет одно существо
+      // и пропадает. При выкладке гонит того из бобров, волков и лосей на дереве, кто пришёл раньше всех (медведя не трогает).
+      const ant = addEnt(s, 'anthill', 'root', { card: cardId });
+      const x = B.ents(s).sort((a, b) => a.seq - b.seq).find((y) => ANTHILL_CHASES.has(y.type) && y.type !== 'bear');
+      if (x) {
+        cp(s); // сначала муравейник появился, потом прогнал
+        removeEnt(s, x.id, 'deck', 'anthill');
+        removeEnt(s, ant.id, 'deck', 'used');
+        log(s, 'anthillGone', { why: 'used' });
       }
       break;
     }
@@ -1504,8 +1531,12 @@ function placeDebuff(s, c, type) {
   if (B.eagleGuard(s) && ['snake', 'beaver'].includes(type)) return back('eagle');
   const bottom = s.trunk[0];
   const ant = B.entsOfType(s, 'anthill')[0];
-  if (ant && (type === 'beaver' || type === 'wolf')) return back('anthill');
-  if (ant && (type === 'moose' || type === 'bear')) return stirAnthill(s, c, type, ant);
+  if (ant && ANTHILL_CHASES.has(type)) {
+    // пришедшего бобра, волка, лося или медведя муравейник не пускает и пропадает (11-й круг, 14.12.2026)
+    removeEnt(s, ant.id, 'deck', 'used');
+    log(s, 'anthillGone', { why: 'used' });
+    return back('anthill');
+  }
   // упавшие яйца отвлекают пришедших (решение владельца 10.12.2026)
   const eggs = s.cfg.eggFall ? s.groundEggs || 0 : 0;
   if (eggs > 0 && s.cfg.eggOne.includes(type)) {
@@ -1610,20 +1641,8 @@ function placeDebuff(s, c, type) {
   }
 }
 
-// Лось или медведь ворошит муравейник (решение владельца 09.12.2026): муравьи ползут вверх по стволу
-// и прогоняют с дерева всех насекомых-вредителей (короедов и гусениц), прогоняют и самого зверя,
-// а муравейник в этот же ход пропадает.
+// Кого прогоняет муравейник (одного — 11-й круг).
 const ANTHILL_CHASES = new Set(['beaver', 'wolf', 'moose', 'bear']);
-const ANT_PREY = new Set(['beetle', 'caterpillarGreen', 'caterpillarBlack']);
-function stirAnthill(s, c, type, ant) {
-  cardTo(s, c, 'deck');
-  log(s, 'anthillStirred', { what: type });
-  for (const x of B.ents(s).sort((a, b) => a.seq - b.seq)) {
-    if (ANT_PREY.has(x.type) && s.ents[x.id]) removeEnt(s, x.id, 'deck', 'ants');
-  }
-  removeEnt(s, ant.id, 'deck', 'stirred');
-  log(s, 'anthillGone', { why: 'stirred' });
-}
 
 // Волк (решение владельца 08.12.2026): при появлении прогоняет бобра (того, кто пришёл раньше всех),
 // потом воет — все птицы на клетках ствола 1–4 и их ветках улетают прочь; и волк уходит.
@@ -1783,9 +1802,9 @@ function weatherPhase(s) {
   if (!c) return;
   const type = s.cards[c].type;
   const season = seasonOf(s.turn);
-  s.track.push(type);
+  s.track.push(weatherShown(type, season));
   bump(s.stats.drawn, `${type}:${season}`);
-  log(s, 'weather', { what: type, season });
+  log(s, 'weather', { what: weatherShown(type, season), season });
   if (type === 'rain' && (s.fx.wildfire || s.fx.fireRing)) {
     s.fx.wildfire = false; // дождь тушит любой пожар в любом сезоне
     s.fx.fireRing = false;
@@ -1798,7 +1817,8 @@ function weatherPhase(s) {
       log(s, 'mooseLeaves', { why: 'rain' });
     }
     // дождь весной и летом растит ствол на клетку, если рост сейчас не запрещён (решение 08.12.2026)
-    if ((season === 'spring' || season === 'summer') && !growthBlocked(s)) growTrunk(s, 'rain');
+    // 11-й круг (решение владельца 14.12.2026): на 2 клетки
+    if ((season === 'spring' || season === 'summer') && !growthBlocked(s)) for (let k = s.cfg.rainGrow; k > 0; k--) growTrunk(s, 'rain');
   }
   const living = () => B.livingEnts(s);
   switch (`${type}:${season}`) {
@@ -1810,7 +1830,8 @@ function weatherPhase(s) {
       give(s, draw(s, 'branch'), 'rain');
       break;
     case 'rain:autumn': // ливень (Q-30): остаются ствол, кора, ветки, листья, дупло
-      for (const e of B.ents(s)) if (s.ents[e.id]) removeEnt(s, e.id, 'deck', 'downpour');
+      // 11-й круг (решение владельца 14.12.2026): из дупла ливень никого не смывает
+      for (const e of B.ents(s)) if (s.ents[e.id] && e.slot !== 'hollow') removeEnt(s, e.id, 'deck', 'downpour');
       for (const t of s.trunk) if (t.hollow) t.hollow.nuts = 0;
       if (s.groundEggs) {
         log(s, 'eggsWashed', { n: s.groundEggs, cause: 'downpour' });

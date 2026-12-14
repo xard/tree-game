@@ -3,7 +3,7 @@
 
 import { SIZE, PALETTE, SPRITES } from './sprites.js';
 import * as B from '../engine/board.js';
-import { LIVING, seasonOf } from '../engine/cards.js';
+import { LIVING, seasonOf, weatherShown } from '../engine/cards.js';
 
 export const COLS = 7;
 export const ROWS = 11;
@@ -577,7 +577,7 @@ export function drawTrack(g, s, W, sel = null) {
     g.fillRect(x, y + 1, cw - 1, cw - 1);
     const w = s.track[i];
     // прогноз погоды на этот ход (решение владельца 08.12.2026) — в клетке текущего хода
-    const fc = i + 1 === s.turn && s.phase !== 'over' && s.fc && s.fc.weather ? s.cards[s.fc.weather].type : null;
+    const fc = i + 1 === s.turn && s.phase !== 'over' && s.fc && s.fc.weather ? weatherShown(s.cards[s.fc.weather].type, season) : null;
     if (w) drawSprite(g, w, x + (cw - icon) / 2, y + 1 + (cw - icon) / 2, icon);
     else if (fc) drawSprite(g, fc, x + (cw - icon) / 2, y + 1 + (cw - icon) / 2, icon);
     else if (i + 1 > s.turn) drawSprite(g, SEASON_ICON[season], x + (cw - icon) / 2, y + 1 + (cw - icon) / 2, icon, 0.28);
