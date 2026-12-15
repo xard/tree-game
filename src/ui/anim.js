@@ -104,12 +104,12 @@ function diff(g, step, C, waitLabel) {
 
 // --- виды движения
 
-const FLYERS = new Set(['bird', 'woodpecker', 'bee', 'cuckoo', 'eagle', 'butterfly', 'chick', 'crow', 'crowChick', 'eagleChick']);
+const FLYERS = new Set(['bird', 'woodpecker', 'bee', 'cuckoo', 'eagle', 'butterfly', 'chick', 'crow', 'crowChick', 'eagleChick', 'owl']);
 const WALKERS = new Set(['beaver', 'bear', 'moose', 'hedgehog', 'vole']);
 const CRAWLERS = new Set(['beetle', 'caterpillarGreen', 'caterpillarBlack']);
 const LIVING_T = new Set([...FLYERS, ...WALKERS, ...CRAWLERS, 'snake', 'squirrel']);
 // съеден тем, кто указан в причине
-const EATEN = new Set(['snake', 'bird', 'woodpecker', 'cuckoo', 'chick', 'caterpillar', 'hedgehog', 'moose', 'vole', 'crow']);
+const EATEN = new Set(['snake', 'bird', 'woodpecker', 'cuckoo', 'chick', 'caterpillar', 'hedgehog', 'moose', 'vole', 'crow', 'owl']);
 // превращается на месте
 const MORPH = new Set(['hatch', 'grow', 'grows', 'metamorph', 'bushPlanted']);
 // какие события делают «появление на месте», а не приход издалека
@@ -117,13 +117,13 @@ const POP_EVENTS = new Set(['birdHatched', 'chickHatched', 'metamorph', 'chickGr
 // действия: кто их делает — в поле by
 const CHEW = { beaverGnaws: 'wood', beaverEatsBush: 'leaf', beetleEats: 'wood', hungryBites: 'wood', caterpillarEats: 'leaf', bearEatsHoney: 'honey', mooseBark: 'wood', mooseNuts: 'nut',
   voleGnaws: 'wood', voleEatsNuts: 'nut', mistletoeEatsLeaf: 'leaf', fungusRots: 'wood' }; // 8-й круг
-const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats', 'hedgehogEats', 'hedgehogChases', 'crowSteals', 'crowBreaks', 'cuckooEatsNut']);
+const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats', 'hedgehogEats', 'hedgehogChases', 'crowSteals', 'crowBreaks', 'cuckooEatsNut', 'owlEats']);
 const CHIPS = { wood: ['#8a5a2b', '#c89b5a'], leaf: ['#4f9a3a', '#9ccc65'], honey: ['#f2c14e', '#e0a800'], nut: ['#7a4a1e', '#b07a3a'] };
 
 const HIT = new Set([
   'beaverGnaws', 'beetleEats', 'caterpillarEats', 'hungryBites', 'burn', 'snakeBites', 'bearSweeps', 'beaverEatsBush',
   'woodpeckerEats', 'birdEats', 'snakeEatsEgg', 'bearEatsHoney', 'mooseBark', 'mooseNuts', 'hedgehogEats', 'fireBranches', 'lightningBranch', 'trunkLost', 'branchCellLost',
-  'fungusRots', 'crowBreaks', 'crowSteals', 'mistletoeDries', 'mistletoeEatsLeaf', 'voleGnaws', 'voleEatsNuts', 'lightningTop', 'cuckooEatsNut',
+  'fungusRots', 'crowBreaks', 'crowSteals', 'mistletoeDries', 'mistletoeEatsLeaf', 'voleGnaws', 'voleEatsNuts', 'lightningTop', 'cuckooEatsNut', 'owlEats',
 ]);
 
 // Как уходит с поля: по причине и по виду.
@@ -264,12 +264,13 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const caption = step.events.map((e) => eventText(lang, e)).filter(Boolean).slice(0, 2).join(' · ');
   const hits = step.events.filter((e) => HIT.has(e.type)).map((e) => ({ e, r: hitRect(e, d, C) })).filter((h) => h.r);
   const fire = step.cur.fx.wildfire || step.cur.fx.fireRing || step.prev.fx.wildfire;
-  if (!d.changes && !d.weather && !hits.length) {
+  const visiting = step.events.some((e) => e.type === 'debuffBack' && e.what && e.what !== 'hurricane');
+  if (!d.changes && !d.weather && !hits.length && !visiting) {
     if (!caption) return null;
     const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut', 'hurricane', 'wolfHowls', 'voleGnaws', 'mistletoeDrying', 'debuffSwap', 'fungusDies', 'iceStarts', 'thawNoGrow', 'nutsBlown', 'bearBlown'].includes(e.type));
     if (!show) return null;
     const scene = step.events.some((e) => e.type === 'wolfHowls' || e.type === 'hurricane');
-    if (!fire && !scene) return { caption, ms: 1200, hold: 0, draw: null };
+    if (!fire && !scene) return { caption, ms: TURN_PH.has(step.cur.ph) ? 900 : 1200, hold: 0, draw: null };
   }
   const W = COLS * C;
   const H = boardH(C);
@@ -290,7 +291,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   // цель броска — первая съеденная этим существом жертва (её место «до»)
   for (const ac of actors.values()) {
     if (ac.kind !== 'lunge') continue;
-    const victim = d.removed.find((x) => x.ev && EATEN.has(x.ev.cause) && x.ev.cause === ac.a.type && Math.abs(x.it.y - ac.a.y) < C * 3);
+    const victim = d.removed.find((x) => x.ev && EATEN.has(x.ev.cause) && x.ev.cause === ac.a.type && (ac.a.type === 'owl' || Math.abs(x.it.y - ac.a.y) < C * 3));
     ac.victim = victim ? victim.it : null;
   }
   const eagle = step.events.find((e) => e.type === 'eagleTakes');
@@ -300,9 +301,28 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const wolfEv = step.events.find((e) => e.type === 'wolfHowls');
   // ураган: вихрь проходит по полю слева направо и уносит листья
   const storm = step.events.find((e) => e.type === 'hurricane');
+  // ворона-гостья (13-й круг): прилетает к краю ветки (или к ореху), клюёт и улетает — сама на поле не остаётся
+  const crowEv = step.events.find((e) => e.type === 'crowBreaks' || e.type === 'crowSteals');
+  // гости (13-й круг): звери, которые на поле не садятся — приходят, едят или поворачивают назад, уходят
+  const visitors = [];
+  const cellR = (col) => ({ x: col * C, y: 10 * C, w: C, h: C });
+  if (crowEv) visitors.push({ type: 'crow', r: hitRect(crowEv, d, C) || cellR(TRUNK_COL), mode: 'eat' });
+  for (const ev of step.events) {
+    if (ev.type === 'debuffBack' && ev.what && ev.what !== 'hurricane') {
+      const still = ev.what === 'mistletoe' || ev.what === 'fungus';
+      visitors.push({ type: ev.what, r: FLYERS.has(ev.what) ? { x: TRUNK_COL * C, y: 8 * C, w: C, h: C } : cellR(TRUNK_COL), mode: still ? 'fizzle' : 'back' });
+    } else if (ev.type === 'eggsGone') visitors.push({ type: ev.what, r: cellR(1), mode: 'eat' });
+    else if (ev.type === 'cuckooEatsNut') visitors.push({ type: 'cuckoo', r: hitRect(ev, d, C) || cellR(2), mode: 'eat' });
+    else if (ev.type === 'wormsEaten') {
+      const from = ev.by ? d.pp.get(ev.by) : null;
+      visitors.push({ type: ev.what, r: cellR(COLS - 1), mode: 'eat', from: from || null, hideId: from ? from.id : null });
+    }
+  }
+  const visitHide = new Set(visitors.map((v) => v.hideId).filter(Boolean));
+  const visitEat = visitors.some((v) => v.mode === 'eat');
 
   const moved = d.moved.filter((m) => !actors.has(m.a.id));
-  const hidePrev = new Set([...d.removed.map((x) => x.it.id), ...d.moved.map((x) => x.a.id), ...actors.keys()]);
+  const hidePrev = new Set([...d.removed.map((x) => x.it.id), ...d.moved.map((x) => x.a.id), ...actors.keys(), ...visitHide]);
   const hideCur = new Set([...d.added.map((x) => x.it.id), ...d.moved.map((x) => x.b.id), ...actors.keys()]);
   const prevImg = offscreen(W, H, dpr);
   drawBoard(prevImg.g, step.prev, C, { ...uiFor(step.prev), hide: hidePrev, noFire: true });
@@ -372,10 +392,11 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     }
     for (const v of d.lostBranch) {
       const r = branchRect(C, v);
+      const eb = crowEv ? ease(clamp((te - 0.5) / 0.45)) : e; // при вороне клетка падает после клевка
       g.save();
-      g.globalAlpha = Math.max(0, 1 - e);
-      g.translate(r.x + C / 2, r.y + C / 2 + e * e * C * 2.2);
-      g.rotate((v.side === 'L' ? -1 : 1) * e * 0.9);
+      g.globalAlpha = Math.max(0, 1 - eb);
+      g.translate(r.x + C / 2, r.y + C / 2 + eb * eb * C * 2.2);
+      g.rotate((v.side === 'L' ? -1 : 1) * eb * 0.9);
       g.drawImage(prevImg.c, r.x * dpr, r.y * dpr, C * dpr, C * dpr, -C / 2, -C / 2, C, C);
       g.restore();
     }
@@ -413,7 +434,15 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     }
     // ушедшие
     for (const { it, ev } of d.removed) {
+      if (visitHide.has(it.id)) continue; // его рисует сцена гостя
       const kind = leaveKind(it, ev);
+      if (visitEat && (kind === 'eaten' || kind === 'fade')) {
+        // съеденное гостем пропадает, когда гость до него добрался
+        const k = clamp((te - 0.4) / 0.25);
+        const sz = it.size * (1 - k * 0.9);
+        drawSprite(g, it.sprite, it.x + (it.size - sz) / 2, it.y + (it.size - sz) / 2, sz, Math.max(0, 1 - k));
+        continue;
+      }
       if (ev && (ev.cause === 'wolf' || ev.cause === 'wolfChase')) {
         // убегают от волка: бобр — когда волк подбежал, птицы — когда он завыл
         const k = ev.cause === 'wolf' ? clamp((te - 0.45) / 0.5) : clamp((te - 0.2) / 0.5);
@@ -422,6 +451,16 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         continue;
       }
       const a = Math.max(0, 1 - e);
+      if (it.type === 'worm' && kind === 'fade') {
+        // черви сделали своё дело и уползли в землю (13-й круг)
+        g.save();
+        g.beginPath();
+        g.rect(it.x - it.size, it.y - it.size, it.size * 3, it.size * 1.85);
+        g.clip();
+        drawSprite(g, it.sprite, it.x, it.y + ease(e) * it.size * 0.8, it.size);
+        g.restore();
+        continue;
+      }
       if (kind === 'trampled') {
         // растоптан: сплющивается к земле
         const hh = it.size * (1 - e * 0.85);
@@ -559,12 +598,14 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
       }
     }
     // удары: рамка, тряска, значок
+    // если пришёл гость — удар виден, когда он долетел или дошёл
+    const th = visitors.length ? clamp((te - 0.35) / 0.4) : te;
     for (const { e: ev, r } of hits) {
-      const pulse = Math.sin(Math.min(1, te * 1.6) * Math.PI);
+      const pulse = Math.sin(Math.min(1, th * 1.6) * Math.PI);
       if (pulse <= 0) continue;
       g.strokeStyle = `rgba(214,48,30,${0.9 * pulse})`;
       g.lineWidth = Math.max(2, C / 14);
-      const j = Math.sin(te * 40) * C * 0.05 * pulse;
+      const j = Math.sin(th * 40) * C * 0.05 * pulse;
       g.strokeRect(r.x + 2 + j, r.y + 2, r.w - 4, r.h - 4);
       const ic = iconOf(ev);
       if (ic) {
@@ -578,13 +619,17 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     }
     if (wolfEv) drawWolf(g, te, W, C);
     if (storm) drawStorm(g, te, W, C);
+    for (const v of visitors) drawVisitor(g, te, v, W, C);
     if (d.weather) drawWeather(g, d.weather, t, W, C, step.events, d);
   };
   // время шага: погода медленнее и с задержкой, чтобы успеть прочитать (решение 07.12.2026)
-  const ms = isWeather ? 2500 : wolfEv || storm ? 2200 : d.changes || actors.size || eagle ? 900 : hits.length ? 900 : 1200;
+  const ms = isWeather ? 2500 : wolfEv || storm || visitors.length ? 2200 : d.changes || actors.size || eagle ? 900 : hits.length ? 900 : 1200;
   const hold = isWeather ? 1500 : 250;
-  return { caption, ms, hold, draw };
+  // 13-й круг: смена хода, рост и раздача на 25% быстрее
+  const k = TURN_PH.has(step.cur.ph) ? 0.75 : 1;
+  return { caption, ms: ms * k, hold: hold * k, draw };
 }
+const TURN_PH = new Set(['end', 'grow', 'deal']);
 
 // Волк: бежит по земле к стволу, садится и воет (дуги звука), убегает в другую сторону.
 function drawWolf(g, t, W, C) {
@@ -626,6 +671,98 @@ function drawWolf(g, t, W, C) {
       g.arc(hx, hy, C * (0.3 + ph * 2.2), -Math.PI * 0.45, -Math.PI * 0.05);
       g.stroke();
     }
+    g.restore();
+  }
+}
+
+// Гость: прилетает (сверху) или приходит (по земле от края) к цели.
+// mode 'eat' — клюёт или ест и уходит (летун — в другую сторону, зверь — откуда пришёл);
+// 'back' — останавливается не дойдя, мнётся и поворачивает назад; 'fizzle' — проступает у ствола и тает.
+function drawVisitor(g, t, v, W, C) {
+  const { type, r, mode, from } = v;
+  // гость со скамейки (полёвка) вырастает из маленькой иконки до обычного роста по пути к цели
+  const sz = from ? Math.max(from.size, C * 0.85) : C;
+  if (mode === 'fizzle') {
+    const a = Math.sin(clamp(t) * Math.PI);
+    drawSprite(g, type, r.x + (C - sz) / 2, r.y + (C - sz) / 2 + (1 - a) * C * 0.15, sz, a * 0.9);
+    return;
+  }
+  const fly = FLYERS.has(type);
+  const gy = 10 * C + C - sz;
+  const cx = r.x + r.w / 2;
+  const left = from ? from.x + from.size / 2 <= cx : cx < W / 2;
+  const s0 = left ? -1 : 1; // с какой стороны пришёл
+  let px;
+  let py;
+  if (mode === 'back') {
+    px = cx - sz / 2 + s0 * C * 1.8;
+    py = fly ? r.y - C * 0.6 : gy;
+  } else if (fly) {
+    px = r.x + s0 * C * 0.35;
+    py = r.y - C * 0.45;
+  } else {
+    px = cx - sz / 2 + s0 * C * 0.45;
+    py = gy;
+  }
+  const sx = from ? from.x - (sz - from.size) / 2 : left ? -sz : W;
+  const sy = from ? from.y - (sz - from.size) : fly ? -sz : gy;
+  // летун, который поел, улетает в другую сторону; остальные — туда, откуда пришли
+  const out = fly && mode === 'eat' ? -s0 : s0;
+  const ex = out < 0 ? -sz * 2 : W + sz;
+  const ey = fly ? -sz * 1.5 : gy;
+  const step = (k) => (fly ? -Math.abs(Math.sin(k * Math.PI * 6)) * C * 0.08 : type === 'snake' ? Math.sin(k * Math.PI * 6) * C * 0.06 : -Math.abs(Math.sin(k * Math.PI * 6)) * C * 0.08);
+  let x;
+  let y;
+  let face = -s0; // смотрит на цель
+  if (t < 0.35) {
+    const k = ease(t / 0.35);
+    x = lerp(sx, px, k);
+    y = (fly && !from ? lerp(sy, py, Math.sqrt(k)) : lerp(sy, py, k)) + step(k) * (1 - k);
+    if (from && Math.abs(px - sx) > 1) face = px > sx ? 1 : -1;
+  } else if (t < 0.6) {
+    const k = (t - 0.35) / 0.25;
+    x = px;
+    y = py;
+    if (mode === 'eat') {
+      // клюёт или ест: два наклона к цели
+      x += face * Math.abs(Math.sin(k * Math.PI * 2)) * C * 0.18;
+      y += Math.abs(Math.sin(k * Math.PI * 2)) * C * (fly ? 0.22 : 0.06);
+    } else if (k > 0.5) face = out; // постоял и развернулся
+  } else {
+    const k = ease((t - 0.6) / 0.4);
+    face = out;
+    x = lerp(px, ex, k);
+    y = lerp(py, ey, k) + step(k);
+  }
+  const ds = from && t < 0.35 ? lerp(from.size, sz, ease(t / 0.35)) : sz;
+  const dx = x + (sz - ds) / 2;
+  const dy = y + (sz - ds);
+  g.save();
+  if (face < 0) {
+    g.translate(dx + ds, 0);
+    g.scale(-1, 1);
+    drawSprite(g, type, 0, dy, ds);
+  } else drawSprite(g, type, dx, dy, ds);
+  g.restore();
+  if (mode === 'back' && t > 0.38 && t < 0.62) {
+    // знак «нельзя» над головой
+    const a = Math.sin(((t - 0.38) / 0.24) * Math.PI);
+    const rr = C * 0.16;
+    const hx = x + sz / 2;
+    const hy = y - rr * 1.4;
+    g.save();
+    g.globalAlpha = a;
+    g.fillStyle = '#fff6e6';
+    g.beginPath();
+    g.arc(hx, hy, rr, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#d6301e';
+    g.lineWidth = Math.max(2, C / 18);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(hx - rr * 0.7, hy + rr * 0.7);
+    g.lineTo(hx + rr * 0.7, hy - rr * 0.7);
+    g.stroke();
     g.restore();
   }
 }
@@ -688,7 +825,7 @@ function drawWeather(g, ev, t, W, C, events, d) {
       g.fillRect(0, 0, W, H);
     }
     // молния бьёт в ветку
-    const hit = events.find((e) => e.type === 'lightningBranch');
+    const hit = events.find((e) => e.type === 'lightningBranch' || e.type === 'lightningTop');
     if (hit && t > 0.28 && t < 0.6) {
       const r = hitRect(hit, d, C);
       if (r) bolt(g, W / 2, r.x + r.w / 2, r.y + r.h / 2, C, 1);

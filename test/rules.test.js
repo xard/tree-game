@@ -1575,3 +1575,77 @@ test('ход игрока по шагам (11-й круг): птица снач�
   assert.ok(frames.some((f) => has(f, 'bird') && has(f, 'caterpillarGreen')), 'есть кадр: птица уже сидит, гусеница ещё жива');
   assert.equal(ofType(s, 'caterpillarGreen').length, 0);
 });
+
+// ---------------------------------------------------------------- 13-й круг (16.12.2026)
+
+test('13-й круг: колода бафов — пчёл 6, коры 6, дятлов 3, сов 2, червей 2', () => {
+  const s = createGame('r13-deck');
+  const n = (t) => Object.values(s.cards).filter((c) => c.deck === 'buff' && c.type === t).length;
+  assert.deepEqual([n('bee'), n('bark'), n('woodpecker'), n('owl'), n('worm')], [6, 6, 3, 2, 2]);
+  assert.equal(s.cfg.autumnBark, 2);
+});
+
+test('13-й круг: сова — только в свободное дупло, одна', () => {
+  let s = blank({ trunk: 3 });
+  const id = hand(s, 'owl');
+  assert.equal(legalTargets(s, id).length, 0);
+  assert.equal(noTargetReason(s, id), 'noHollow');
+  s.trunk[1].hollow = { nuts: 0 };
+  assert.deepEqual(legalTargets(s, id).map((x) => x.cell), [s.trunk[1].id]);
+  ent(s, 'squirrel', s.trunk[1].id);
+  assert.equal(legalTargets(s, id).length, 0, 'дупло занято белкой');
+  assert.equal(noTargetReason(s, id), 'hollowsBusy');
+});
+
+test('13-й круг: сова сразу ловит ближайшего к корню вредителя, не пускает ворону и полёвку, улетает через 3 хода', () => {
+  let s = blank({ trunk: 4 });
+  s.trunk[2].hollow = { nuts: 0 };
+  ent(s, 'beetle', s.trunk[0].id);
+  const [lb] = addBranch(s, 4, 'L', 1);
+  lb.leafTop = card(s, 'leaf'); lb.leafBottom = card(s, 'leaf'); // гусенице есть что есть
+  ent(s, 'caterpillarGreen', lb.id);
+  s = play(s, 'owl', { cell: s.trunk[2].id });
+  const owl = ofType(s, 'owl')[0];
+  assert.equal(owl.slot, 'hollow');
+  assert.equal(ofType(s, 'beetle').length, 0, 'короед у корня съеден первым');
+  assert.equal(ofType(s, 'caterpillarGreen').length, 1);
+  nextDraw(s, 'crow');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'caterpillarGreen').length, 0, 'на следующий ход — гусеница');
+  assert.equal(events(s, 'owlEats').at(-1).what, 'caterpillarGreen');
+  assert.equal(events(s, 'debuffBack').at(-1).why, 'owl');
+  nextDraw(s, 'vole');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'vole').length, 0);
+  assert.equal(events(s, 'debuffBack').at(-1).why, 'owl');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'owl').length, 1, 'на 2-й ход после посадки ещё на дереве');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'owl').length, 0, 'улетела на 3-й ход после посадки');
+  assert.equal(events(s, 'owlLeaves').length, 1);
+});
+
+test('13-й круг: черви у корня — на следующий ход ствол растёт на клетку больше, черви уходят', () => {
+  let s = blank({ trunk: 3 });
+  s = play(s, 'worm', { cell: 'root' });
+  assert.equal(ofType(s, 'worm').length, 1);
+  assert.equal(legalTargets(s, hand(s, 'worm')).length, 0, 'один клубок');
+  nextDraw(s, 'trunk');
+  nextDraw(s, 'trunk');
+  s = endTurn(s);
+  assert.equal(s.trunk.length, 5, 'обычный рост + черви');
+  assert.equal(ofType(s, 'worm').length, 0);
+  assert.equal(events(s, 'wormDone').length, 1);
+});
+
+test('13-й круг: полёвка и кукушка съедают червей и уходят', () => {
+  for (const type of ['vole', 'cuckoo']) {
+    let s = blank({ trunk: 3 });
+    ent(s, 'worm', 'root', { born: 999 });
+    nextDraw(s, type);
+    s = endTurn(s);
+    assert.equal(ofType(s, 'worm').length, 0, type);
+    assert.equal(ofType(s, type).length, 0, type + ' ушла');
+    assert.equal(events(s, 'wormsEaten').at(-1).what, type);
+  }
+});

@@ -4,8 +4,9 @@ export const DECKS = {
   trunk: { trunk: 10 },
   branch: { branch: 21 },
   buff: {
-    bird: 3, woodpecker: 2, nest: 4, flower: 4, bee: 2, bush: 2, bark: 3, grass: 3, squirrel: 2,
+    bird: 3, woodpecker: 3, nest: 4, flower: 4, bee: 6, bush: 2, bark: 6, grass: 3, squirrel: 2, // 13-й круг: дятлов 3, пчёл 6, коры 6 (16.12.2026)
     hedgehog: 2, anthill: 2, // ёж и муравейник — 6-й круг, решение владельца 08.12.2026
+    owl: 2, worm: 2, // сова и черви — 13-й круг, решение владельца 16.12.2026
   },
   debuff: {
     snake: 3, cuckoo: 4, beaver: 8, beetle: 3, // бобров 8 вместо 4 — баланс Q-37, 03.12.2026
@@ -21,7 +22,7 @@ export const DECKS = {
 export const LIVING = new Set([
   'bird', 'eagle', 'woodpecker', 'bee', 'snake', 'cuckoo', 'chick',
   'caterpillarGreen', 'caterpillarBlack', 'bear', 'squirrel', 'crowChick', 'eagleChick',
-  'beaver', 'beetle', 'moose', 'hedgehog', 'vole', 'crow', // полёвка и ворона — 8-й круг
+  'beaver', 'beetle', 'moose', 'hedgehog', 'vole', 'crow', 'owl', // полёвка и ворона — 8-й круг
 ]);
 
 export const CATERPILLARS = new Set(['caterpillarGreen', 'caterpillarBlack']);
@@ -41,7 +42,7 @@ const SPR_SUM = ['spring', 'summer'];
 const NO_WINTER = ['spring', 'summer', 'autumn'];
 export const SEASONAL = {
   flower: SPR_SUM, bee: SPR_SUM, nest: SPR_SUM, caterpillarGreen: SPR_SUM, caterpillarBlack: SPR_SUM, cuckoo: SPR_SUM,
-  grass: NO_WINTER, hedgehog: NO_WINTER, anthill: NO_WINTER, snake: NO_WINTER, bear: NO_WINTER, beetle: NO_WINTER,
+  grass: NO_WINTER, hedgehog: NO_WINTER, worm: NO_WINTER, anthill: NO_WINTER, snake: NO_WINTER, bear: NO_WINTER, beetle: NO_WINTER,
 };
 export const HOG_TURNS = 2; // 12-й круг: ёж уходит через 2 хода (было 4)
 export const HAND_MAX = 5; // 10-й круг, решение владельца 10.12.2026 (было 4)

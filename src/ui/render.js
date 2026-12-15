@@ -159,7 +159,7 @@ export function targetRect(s, type, t, C) {
     return { x: col * C, y: (10 - loc.row) * C, w: C, h: C };
   }
   if (t.cell === 'root') {
-    const col = type === 'grass' ? 1 : type === 'hedgehog' ? 2 : type === 'anthill' ? 0 : TRUNK_COL + 1;
+    const col = type === 'grass' ? 1 : type === 'hedgehog' ? 2 : type === 'anthill' ? 0 : type === 'worm' ? COLS - 1 : TRUNK_COL + 1;
     return { x: col * C, y: 10 * C, w: C, h: C };
   }
   if (t.cell === 'bush') {
@@ -457,6 +457,7 @@ export function entPlacements(g, s, C, waitLabel) {
     if (e.type === 'grass') put(e, 1 * C, 10 * C, C);
     else if (e.type === 'anthill') put(e, 0, 10 * C, C); // муравейник — левый край земли
     else if (e.type === 'hedgehog') put(e, 2 * C, 10 * C, C); // ёж — между травой и стволом
+    else if (e.type === 'worm') put(e, (COLS - 1) * C, 10 * C, C); // 13-й круг: клубок червей — правый край земли
     else if (e.type === 'nutsFallen') {
       // 10-й круг: орехи копятся кучей — число над кучей
       const n = e.n ?? 2;

@@ -13,7 +13,7 @@ import {
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVE_KEY = 'tree-save-v8'; // v8 — двенадцатый круг (15.12.2026): старые записи ходов с новыми правилами не совпадут
+const SAVE_KEY = 'tree-save-v9'; // v9 — тринадцатый круг (16.12.2026): сова, черви, новая колода — старые записи ходов не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -416,7 +416,8 @@ function renderHand() {
     if (id === selected) btn.classList.add('sel');
     const playable = playerPhase && legalTargets(game, id).length > 0;
     if (!playable) btn.classList.add('dim');
-    btn.appendChild(iconCanvas(type, document.body.classList.contains('wide') ? 32 : 28));
+    // длинное название («Дождевые черви») на телефоне в две строки — иконка чуть меньше, чтобы текст не вылезал
+    btn.appendChild(iconCanvas(type, document.body.classList.contains('wide') ? 32 : S.names[type].length > 11 ? 22 : 28));
     const label = document.createElement('span');
     label.textContent = S.names[type];
     btn.appendChild(label);

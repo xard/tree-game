@@ -35,6 +35,7 @@ export const PALETTE = {
   K: '#363a42',
   W: '#ffffff', // снег (12-й круг)
   i: '#c9dff0', // тень снега
+  m: '#d9787a', // тень червя (13-й круг)
 };
 
 export const SPRITES = {
@@ -1169,6 +1170,42 @@ export const SPRITES = {
     '................',
     '................',
     '................',
+  ],
+  owl: [
+    '................',
+    '...o........o...',
+    '...oDo....oDo...',
+    '...oDDooooDDo...',
+    '..oDDDDDDDDDDo..',
+    '..oDwwoDDowwDo..',
+    '..oDwkyoowkyDo..',
+    '..oDwwoYYowwDo..',
+    '..oDDDoYYoDDDo..',
+    '..oDtDtDDtDtDo..',
+    '..oDDtDtDtDDDo..',
+    '..oDtDtDDtDtDo..',
+    '...oDDtDtDDDo...',
+    '....oDDDDDDo....',
+    '.....oYooYo.....',
+    '................',
+  ],
+  worm: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '......RR........',
+    '.....RppR...RR..',
+    '.RR..RppR..RmmR.',
+    'RppR.RmppR.RmmR.',
+    'RppR..RppRRmmmR.',
+    'RppR..RppRRmmRR.',
+    'RppR.RpppRmmRR..',
+    'RmppRRmpppRRRR..',
+    '.RRRRRRmmpppppR.',
+    '.RmmmmmRRmmmmmR.',
+    'DRRRRRRRRRRRRR..',
+    'ddRRRRRRddddddd.',
   ],
   lock: [
     '................',

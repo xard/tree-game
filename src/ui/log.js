@@ -36,6 +36,8 @@ const ICON = {
   crowTakesNest: 'crow', eagleTakesNest: 'eagle', cuckooTakesHollow: 'cuckoo', cuckooEatsNut: 'cuckoo',
   caterpillarLeaves: null, nutsBlown: 'hurricane', bearBlown: 'bear', iceStarts: 'ice', lightningTop: 'lightning',
   thawNoGrow: 'sun',
+  // 13-й круг
+  owlEats: 'owl', owlLeaves: 'owl', wormDone: 'worm', wormsEaten: 'worm', wormsGone: 'worm',
 };
 const CAUSE_ICON = {
   thunder: 'lightning', wind: 'wind', downpour: 'rain', fire: 'fire', lightning: 'lightning', sun: 'sun', bear: 'bear',
@@ -48,7 +50,7 @@ const GOOD = new Set([
   'fireOut', 'debuffBack', 'bushGrown', 'birdHatched', 'nestBuilt', 'hiveAppears', 'beeAppears', 'pollinate', 'eggLaid',
   'metamorph', 'butterflyPollinates', 'bearLeaves', 'hungryDone', 'bearKilled', 'eagleGuards', 'nut', 'nutsFall', 'hollowMade',
   'wolfChases', 'hedgehogEats', 'hedgehogChases', 'snakeFed', 'mooseLeaves', 'fungusDies',
-  'eggFalls', 'eggsGone', 'eggsStay', 'eggIdle', 'caterpillarLeaves', 'bearBlown', 'iceStarts',
+  'eggFalls', 'eggsGone', 'eggsStay', 'eggIdle', 'caterpillarLeaves', 'bearBlown', 'iceStarts', 'owlEats',
 ]);
 const BAD = new Set([
   'trunkLost', 'branchCellLost', 'burn', 'barkBurnt', 'fireStarts', 'fireBranches', 'lightningBranch', 'barkStripped', 'hungryBites',
@@ -58,7 +60,7 @@ const BAD = new Set([
   'mooseBark', 'mooseNuts', 'mooseTramples', 'hurricane',
   'fungusRots', 'mistletoeEatsLeaf', 'mistletoeDrying', 'mistletoeDries', 'voleGnaws', 'crowSteals', 'crowBreaks',
   'eggsWashed', 'crowTakesNest', 'eagleTakesNest', 'birdLaysEgg', 'chickOut', 'youngGrows', 'cuckooTakesHollow', 'cuckooEatsNut',
-  'nutsBlown', 'lightningTop', 'thawNoGrow',
+  'nutsBlown', 'lightningTop', 'thawNoGrow', 'wormsEaten', 'wormsGone',
 ]);
 // причины ухода, которые показываются сводной строкой «кто ушёл»
 const MASS = new Set([

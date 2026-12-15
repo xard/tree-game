@@ -41,7 +41,7 @@ export function randomBot(seed) {
 
 // Бот с простыми эвристиками: защищает низ ствола, строит полные ветки снизу,
 // кладёт листья, держит кусты и ульи против бобра.
-const PRIORITY = ['bark', 'branch', 'grass', 'bush', 'hedgehog', 'anthill', 'leaf', 'flower', 'bee', 'hive', 'nest', 'bird', 'woodpecker', 'squirrel'];
+const PRIORITY = ['bark', 'worm', 'owl', 'branch', 'grass', 'bush', 'hedgehog', 'anthill', 'leaf', 'flower', 'bee', 'hive', 'nest', 'bird', 'woodpecker', 'squirrel'];
 
 // «Без карт»: ничего не кладёт, только сбрасывает лишнее.
 export const idleBot = {
