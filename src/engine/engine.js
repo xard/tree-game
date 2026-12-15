@@ -6,7 +6,7 @@
 
 import { rand, randInt, hashSeed } from './rng.js';
 import {
-  DECKS, LIVING, CATERPILLARS, TURNS, TRUNK_MAX, BRANCH_LEN, MAX_BRANCHES, HAND_MAX, SEASONS, seasonOf, weatherShown,
+  DECKS, LIVING, CATERPILLARS, TURNS, TRUNK_MAX, BRANCH_LEN, MAX_BRANCHES, HAND_MAX, SEASONS, seasonOf, weatherShown, SEASONAL, HOG_TURNS,
 } from './cards.js';
 import * as B from './board.js';
 
@@ -135,7 +135,9 @@ function draw(s, deck, weights) {
     idx = 0;
     while (r >= w[idx]) r -= w[idx++];
   } else {
-    idx = randInt(s, d.length);
+    // 12-й круг: карты не к сезону не приходят, пока в колоде есть другие
+    const ok = d.map((id, k) => k).filter((k) => { const m = SEASONAL[s.cards[d[k]].type]; return !m || m.includes(seasonOf(s.turn)); });
+    idx = ok.length && ok.length < d.length ? ok[randInt(s, ok.length)] : randInt(s, d.length);
   }
   return d.splice(idx, 1)[0];
 }
@@ -725,7 +727,18 @@ function burn(s) {
   }
   s.fx.fireBurns = (s.fx.fireBurns || 0) + 1;
   log(s, 'burn', { cell: s.trunk[0].id });
-  hitTrunk(s, 0, 'fire');
+  // 12-й круг, решение владельца 15.12.2026: в первый ход огонь уничтожает всё в клетке
+  // (кору, существ, орехи в дупле, ветки этой клетки), со второго — саму клетку ствола
+  if (s.fx.fireBurns === 1) {
+    const t = s.trunk[0];
+    if (t.bark) { cardTo(s, t.bark, 'discard'); t.bark = null; log(s, 'barkBurnt', { cell: t.id }); }
+    for (const e of B.entsAt(s, t.id)) removeEnt(s, e.id, 'discard', 'fire');
+    if (t.hollow) t.hollow.nuts = 0;
+    removeBranchFrom(s, 0, 'L', 0, 'discard', 'fire');
+    removeBranchFrom(s, 0, 'R', 0, 'discard', 'fire');
+    return;
+  }
+  loseTrunkCell(s, 0, 'fire');
 }
 
 function tick(s, e) {
@@ -1267,7 +1280,7 @@ function actHedgehog(s, e) {
     removeEnt(s, p.id, 'deck', 'hedgehog');
     log(s, 'hedgehogEats', { what: p.type, cell, by: e.id });
   }
-  if (s.turn - e.born >= 4) {
+  if (s.turn - e.born >= HOG_TURNS) {
     removeEnt(s, e.id, 'deck', 'leaves');
     log(s, 'hedgehogLeaves');
   }

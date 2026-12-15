@@ -13,7 +13,7 @@ import {
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVE_KEY = 'tree-save-v7'; // v7 — одиннадцатый круг (14.12.2026): старые записи ходов с новыми правилами не совпадут
+const SAVE_KEY = 'tree-save-v8'; // v8 — двенадцатый круг (15.12.2026): старые записи ходов с новыми правилами не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -28,6 +28,10 @@ let message = '';
 let C = 48;
 // анимация хода: 1 — обычная, 2 — быстрая, 0 — выключена
 let animSpeed = Number(localStorage.getItem('tree-anim') ?? 1);
+// 12-й круг (просьба владельца 15.12.2026): все анимации на 75% медленнее — длительности ×1,75
+const SLOW = 1.75;
+// Система просит меньше движения — фон (снег, дождь, листья) стоит на месте.
+const stillMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 let cancelAnim = null;
 
 // ---------------------------------------------------------------- партия
@@ -133,7 +137,7 @@ function flyCard({ type, from, to }, then, skip) {
     { transform: 'translate(0,0) scale(1)' },
     { transform: `translate(${dx / 2}px,${dy / 2 - 40}px) scale(1.25)`, offset: 0.5 },
     { transform: `translate(${dx}px,${dy}px) scale(1)` },
-  ], { duration: 480 / animSpeed, easing: 'ease-in-out', fill: 'forwards' });
+  ], { duration: (480 * SLOW) / animSpeed, easing: 'ease-in-out', fill: 'forwards' });
   let over = false;
   const finish = (skipped) => {
     if (over) return;
@@ -148,7 +152,7 @@ function flyCard({ type, from, to }, then, skip) {
   cancelAnim = () => finish(true);
   anim.onfinish = () => finish(false);
   // страховка: если браузер не сообщил о конце полёта (вкладка в фоне и т. п.), ход не зависает
-  setTimeout(() => finish(false), 480 / animSpeed + 200);
+  setTimeout(() => finish(false), (480 * SLOW) / animSpeed + 200);
   renderHand(); // карта уже в полёте — из руки её убираем
 }
 
@@ -161,7 +165,7 @@ function animate(frames, before) {
   document.body.classList.add('busy');
   renderLog();
   cancelAnim = playSteps(steps, {
-    g, C, dpr, lang, speed: animSpeed,
+    g, C, dpr, lang, speed: animSpeed / SLOW,
     uiFor: (st) => ({ seasonName: cap(S.seasons[seasonOf(Math.min(st.turn, 32))]), waitLabel: S.waitShort }),
     onCaption: (text) => {
       $('overlay').textContent = text;
@@ -275,7 +279,7 @@ function drawAll() {
     lost: recentLosses(),
     seasonName: cap(S.seasons[seasonOf(Math.min(game.turn, 32))]),
     waitLabel: S.waitShort,
-    time: performance.now(), // огонь и дым двигаются
+    time: animSpeed && !stillMotion.matches ? performance.now() : 0, // огонь, дым, снег и дождь двигаются
   };
   drawBoard(bg, game, C, ui);
   const tg = $('track').getContext('2d');
@@ -778,7 +782,13 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 
 // Живое поле: пока горит пожар, огненное кольцо или дым — огонь мерцает (решение владельца 07.12.2026).
+// 12-й круг: и всегда — падает снег, идёт дождь, летят листья (погода и сезон на фоне).
+// Анимации выключены (⏸) или система просит меньше движения — фон стоит на месте.
 setInterval(() => {
   if (cancelAnim || document.hidden || !game || game.phase === 'over') return;
-  if (game.fx.wildfire || game.fx.fireRing || game.fx.smoke) drawAll();
-}, 90);
+  if (!animSpeed || stillMotion.matches) {
+    if (game.fx.wildfire || game.fx.fireRing || game.fx.smoke) drawAll();
+    return;
+  }
+  drawAll();
+}, 66);

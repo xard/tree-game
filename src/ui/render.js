@@ -4,6 +4,7 @@
 import { SIZE, PALETTE, SPRITES } from './sprites.js';
 import * as B from '../engine/board.js';
 import { LIVING, seasonOf, weatherShown } from '../engine/cards.js';
+import { drawAmbience } from './ambience.js';
 
 export const COLS = 7;
 export const ROWS = 11;
@@ -77,6 +78,16 @@ const OUTLINE = '#fff3c4';
 
 // Надкушенный куст: из спрайта куста вырезан укус сверху справа.
 function derived(name) {
+  // осенние листья: зелёный → жёлтый и рыжий (12-й круг)
+  if (name.endsWith('Autumn') && SPRITES[name.slice(0, -6)]) {
+    const map = { h: 'y', l: 'y', g: 'Y', G: 'n' };
+    return SPRITES[name.slice(0, -6)].map((row) => [...row].map((ch) => map[ch] || ch).join(''));
+  }
+  // зимой листья в инее
+  if (name.endsWith('Winter') && SPRITES[name.slice(0, -6)]) {
+    const map = { h: 'i', l: 'W', g: 'g', G: 'G' };
+    return SPRITES[name.slice(0, -6)].map((row) => [...row].map((ch) => map[ch] || ch).join(''));
+  }
   if (name !== 'bushBitten' || !SPRITES.bush) return null;
   const bite = (x, y) => (x - 14.5) ** 2 + (y - 7) ** 2 < 10 || (x - 10.5) ** 2 + (y - 5) ** 2 < 4.5;
   return SPRITES.bush.map((row, y) => [...row].map((ch, x) => (bite(x, y) ? '.' : ch)).join(''));
@@ -247,6 +258,11 @@ export function drawBoard(g, s, C, ui = {}) {
   for (const [cx, cy] of [[0, 2], [6, 1], [1, 5], [5, 4], [0, 8], [6, 7], [2, 1], [4, 8]]) {
     drawSprite(g, sIcon, cx * C + (C - half) / 2, cy * C + (C - half) / 2, half, 0.22);
   }
+  // 12-й круг: сезон и погода этого хода на фоне (за деревом)
+  if (!ui.noAmbience) {
+    const fcType = s.phase !== 'over' && s.fc && s.fc.weather ? weatherShown(s.cards[s.fc.weather].type, season) : null;
+    drawAmbience(g, { season, weather: fcType, t: ui.time, W, Hs: 10 * C, C });
+  }
   // название сезона в левом верхнем углу (верхний ряд никогда не занят: 10-я клетка — сразу победа)
   if (ui.seasonName) {
     drawSprite(g, sIcon, 4, 4, half);
@@ -261,8 +277,9 @@ export function drawBoard(g, s, C, ui = {}) {
   g.fillRect(0, 10 * C, W, C);
   g.fillStyle = '#4a3220';
   g.fillRect(0, ROWS * C, W, stripH(C));
-  g.fillStyle = '#4f9a3a';
-  g.fillRect(0, 10 * C, W, Math.max(2, C / 16));
+  // полоска травы: зимой — снег, осенью — пожухлая
+  g.fillStyle = season === 'winter' ? '#f4f8fb' : season === 'autumn' ? '#a8943a' : '#4f9a3a';
+  g.fillRect(0, 10 * C, W, Math.max(2, season === 'winter' ? C / 5 : C / 16));
   if (ui.bgOnly) return; // только небо и земля — подложка для анимации
 
   // разметка рядов: тонкие номера ствола
@@ -289,12 +306,16 @@ export function drawBoard(g, s, C, ui = {}) {
       t[side].forEach((b, k) => {
         const bx = (TRUNK_COL + (side === 'L' ? -(k + 1) : k + 1)) * C;
         drawSprite(g, 'branch', bx, y, C);
-        if (b.leafTop) drawSprite(g, 'leafTop', bx, y, C);
-        if (b.leafBottom) drawSprite(g, 'leafBottom', bx, y, C);
+        // 12-й круг: осенью листья жёлтые, зимой на ветках и листьях лежит снег
+        const au = season === 'autumn' ? 'Autumn' : season === 'winter' ? 'Winter' : '';
+        if (b.leafTop) drawSprite(g, 'leafTop' + au, bx, y, C);
+        if (b.leafBottom) drawSprite(g, 'leafBottom' + au, bx, y, C);
+        if (season === 'winter') drawSprite(g, b.leafTop ? 'snowLeaf' : 'snowCap', bx, y, C);
       });
     }
     drawSprite(g, 'trunk', x, y, C);
     if (t.bark) drawSprite(g, 'trunkBark', x, y, C);
+    if (season === 'winter' && i === s.trunk.length - 1) drawSprite(g, 'snowTop', x, y - C, C);
     if (t.hollow) {
       drawSprite(g, 'hollow', x, y, C);
       for (let n = 0; n < t.hollow.nuts; n++) drawSprite(g, 'nut', x + n * (small / 2), y + C - small, small);

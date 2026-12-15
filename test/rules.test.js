@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createGame, applyAction, legalTargets, noTargetReason, setTracer } from '../src/engine/engine.js';
 import * as B from '../src/engine/board.js';
 import { greedyBot } from '../sim/bot.js';
+import { seasonOf } from '../src/engine/cards.js';
 import {
   blank, card, addBranch, ent, hand, play, nextDraw, endTurn, ofType, events, row,
 } from './helpers.js';
@@ -858,10 +859,48 @@ test('весенний пожар: дождь тушит раньше', () => {
   s = endTurn(s);
   nextDraw(s, 'rain');
   s = endTurn(s);
-  assert.equal(s.trunk.length, 2); // один раз сжёг
+  assert.equal(s.trunk.length, 3); // 12-й круг: в первый ход горит только то, что в клетке
   assert.equal(s.fx.wildfire, false);
   s = endTurn(s);
-  assert.equal(s.trunk.length, 2);
+  assert.equal(s.trunk.length, 3);
+});
+
+test('12-й круг: огонь в первый ход сжигает всё в нижней клетке и её ветки, во второй — саму клетку', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  nextDraw(s, 'wildfire');
+  s = endTurn(s); // пожар пришёл, но ещё не жёг
+  assert.equal(s.fx.wildfire, true);
+  const c1 = row(s, 1);
+  c1.bark = card(s, 'bark');
+  const wolf = ent(s, 'wolf', c1.id, { born: s.turn });
+  addBranch(s, 1, 'L', 1);
+  row(s, 3).bark = card(s, 'bark');
+  const lost0 = events(s, 'trunkLost').length;
+  nextDraw(s, 'sun');
+  s = endTurn(s);
+  assert.equal(events(s, 'barkBurnt').length, 1, 'кора сгорела');
+  assert.equal(row(s, 1).bark, null);
+  assert.equal(s.ents[wolf.id], undefined, 'волк сгорел');
+  assert.equal(row(s, 1).L.length + row(s, 1).R.length, 0, 'ветки клетки сгорели');
+  assert.ok(row(s, 3).bark, 'выше огонь не достаёт');
+  assert.equal(s.trunk.length, 3, 'клетка пока цела');
+  assert.equal(events(s, 'trunkLost').length, lost0);
+  nextDraw(s, 'sun');
+  s = endTurn(s);
+  assert.equal(s.trunk.length, 2, 'потом сгорела сама клетка');
+});
+
+test('12-й круг: зимой цветок не приходит, пока в колоде есть другие карты', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  while (seasonOf(s.turn) !== 'winter') s.turn++;
+  const deck = s.decks.buff;
+  deck.length = 0;
+  for (let k = 0; k < 6; k++) nextDraw(s, 'flower');
+  nextDraw(s, 'bark');
+  s.hand = [];
+  s = endTurn(s);
+  const types = s.hand.map((id) => s.cards[id].type);
+  assert.ok(types.includes('bark'), 'пришла кора, хотя сверху колоды лежат цветы');
 });
 
 test('весенний пожар не сжигает единственную клетку в ход прихода', () => {
@@ -1076,7 +1115,7 @@ test('ураган сдувает все листья', () => {
   assert.equal(events(s, 'hurricane')[0].n, 3);
 });
 
-test('ёж: у корня, ест короеда или гусеницу на клетках 1–2, уходит через 4 хода', () => {
+test('ёж: у корня, ест короеда или гусеницу на клетках 1–2, уходит через 2 хода (12-й круг)', () => {
   let s = blank({ trunk: 4, turn: 5 });
   row(s, 1).bark = card(s, 'bark');
   row(s, 2).bark = card(s, 'bark');
@@ -1094,8 +1133,11 @@ test('ёж: у корня, ест короеда или гусеницу на к
   assert.equal(events(s, 'hedgehogEats').length, 1);
   assert.equal(ofType(s, 'beetle').length, 0);
   assert.equal(ofType(s, 'caterpillarGreen').length, 1, 'гусеницу на 4-й клетке ежу не достать');
-  for (let k = 0; k < 4; k++) s = endTurn(s);
-  assert.equal(ofType(s, 'hedgehog').length, 0);
+  s = endTurn(s);
+  assert.equal(ofType(s, 'hedgehog').length, 1, 'ещё сидит');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'hedgehog').length, 0, 'через 2 хода ушёл');
+  assert.equal(events(s, 'hedgehogLeaves').length, 1);
 });
 
 test('муравейник (11-й круг): прогоняет одного — того, кто пришёл раньше всех, — и пропадает', () => {

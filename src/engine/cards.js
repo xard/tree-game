@@ -35,6 +35,15 @@ export const TURNS = 32;
 export const TRUNK_MAX = 10;
 export const BRANCH_LEN = 3;
 export const MAX_BRANCHES = 7;
+// 12-й круг, решение владельца 15.12.2026: карты не к сезону не приходят в руку,
+// пока в колоде есть подходящие. Карт, которых нет в таблице, это не касается.
+const SPR_SUM = ['spring', 'summer'];
+const NO_WINTER = ['spring', 'summer', 'autumn'];
+export const SEASONAL = {
+  flower: SPR_SUM, bee: SPR_SUM, nest: SPR_SUM, caterpillarGreen: SPR_SUM, caterpillarBlack: SPR_SUM, cuckoo: SPR_SUM,
+  grass: NO_WINTER, hedgehog: NO_WINTER, anthill: NO_WINTER, snake: NO_WINTER, bear: NO_WINTER, beetle: NO_WINTER,
+};
+export const HOG_TURNS = 2; // 12-й круг: ёж уходит через 2 хода (было 4)
 export const HAND_MAX = 5; // 10-й круг, решение владельца 10.12.2026 (было 4)
 
 export function seasonOf(turn) {

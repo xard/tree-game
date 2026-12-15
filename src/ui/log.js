@@ -15,7 +15,7 @@ const GONE = new Set([...PESTS, 'snake', 'bear', 'moose', 'cuckoo', 'chick', 'cr
 const ICON = {
   grow: 'cardTrunk', trunkLost: 'cardTrunk', gameOver: 'cardTrunk', branchCellLost: 'branch', branchShield: 'branch',
   leafShield: 'leafTop', barkShield: 'cardBark', reshuffle: 'cardBack', autumnOver: 'smoke', frozen: 'rain',
-  extraMoves: 'sun', burn: 'fire', fireStarts: 'fire', fireBranches: 'fire', fireOut: 'rain', eggLaid: 'egg',
+  extraMoves: 'sun', burn: 'fire', barkBurnt: 'fire', fireStarts: 'fire', fireBranches: 'fire', fireOut: 'rain', eggLaid: 'egg',
   chickHatched: 'chick', bushGrown: 'bush', hiveExpired: 'hive', beeAppears: 'bee', birdHatched: 'bird',
   birdLost: 'bird', nestBuilt: 'nest', birdEats: 'bird', woodpeckerEats: 'woodpecker', pollinate: 'bee',
   hiveAppears: 'hive', snakeEatsEgg: 'snake', snakeBites: 'snake', eagleRepels: 'eagle', snakeRests: 'snake',
@@ -51,7 +51,7 @@ const GOOD = new Set([
   'eggFalls', 'eggsGone', 'eggsStay', 'eggIdle', 'caterpillarLeaves', 'bearBlown', 'iceStarts',
 ]);
 const BAD = new Set([
-  'trunkLost', 'branchCellLost', 'burn', 'fireStarts', 'fireBranches', 'lightningBranch', 'barkStripped', 'hungryBites',
+  'trunkLost', 'branchCellLost', 'burn', 'barkBurnt', 'fireStarts', 'fireBranches', 'lightningBranch', 'barkStripped', 'hungryBites',
   'beaverGnaws', 'beaverEatsBush', 'beetleEats', 'caterpillarEats', 'snakeEatsEgg', 'bearSweeps', 'bearEatsHoney',
   'redEggLaid', 'cuckooKicksEgg', 'cuckooTakesNest', 'chickReplacesEgg', 'chickTakesNest', 'chickGrows',
   'squirrelRepelled', 'birdLost', 'sunPrune', 'hiveExpired',

@@ -1,5 +1,5 @@
 // Офлайн-кеш. При изменении файлов игры поднимайте VERSION.
-const VERSION = 'tree-v17';
+const VERSION = 'tree-v18';
 const FILES = [
   './',
   'index.html',
@@ -17,6 +17,7 @@ const FILES = [
   'src/ui/anim.js',
   'src/ui/render.js',
   'src/ui/sprites.js',
+  'src/ui/ambience.js',
 ];
 
 self.addEventListener('install', (e) => {
