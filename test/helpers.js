@@ -74,7 +74,12 @@ export function play(s, type, target) {
 // Следующая карта колоды — заданного типа.
 export function nextDraw(s, type) {
   const id = card(s, type, 'sink');
-  s.decks[deckOf(type)].push(id);
+  // 14-й круг: вредители этого хода уже вытянуты в прогноз — подложенный вредитель идёт прямо в прогноз
+  // (в тихие ходы прогноза нет — карта ложится в колоду); колода тянется с конца — подложенный последним приходит первым
+  if (deckOf(type) === 'debuff' && s.cfg.pestForecast && s.phase === 'player' && s.turn > s.cfg.calmTurns) {
+    s.fc = s.fc || { weather: null };
+    (s.fc.debuffs ||= []).unshift(id);
+  } else s.decks[deckOf(type)].push(id);
   return id;
 }
 

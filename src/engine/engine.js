@@ -46,7 +46,7 @@ export function createGame(seed, opts = {}) {
     // дебафов 1 за ход весной и 2 — с лета. Симулятор может подставить другие настройки для опытов.
     cfg: {
       // дебафов за ход (весна, лето, осень, зима): 5-5-5-5 — 10-й круг, решение владельца 12.12.2026 (было 4-4-5-5)
-      growthBlock: ['pest', 'fire'], debuffs: [5, 5, 5, 5],
+      growthBlock: ['pest', 'fire'], debuffs: [6, 6, 6, 6], // 6-6-6-6 — 14-й круг, решение владельца 16.12.2026 (было 5-5-5-5)
       calmTurns: 2, hungry: true,
       // Яйца на землю (решение владельца 10.12.2026): птица, сидящая в гнезде, каждый ход несёт яйцо, оно падает.
       // Полёвка и змея съедают одно и уходят; бобр и медведь — два и уходят, при одном съедают его и ход стоят.
@@ -57,6 +57,7 @@ export function createGame(seed, opts = {}) {
       // 11-й круг (решения владельца 14.12.2026): ствол растёт на 2, если у 3 клеток ствола есть ветка слева и у 3 — справа;
       // дождь весной и летом растит ствол на 2 клетки (было 1).
       crownBranches: 3, rainGrow: 2,
+      pestForecast: true, // 14-й круг (решение владельца 16.12.2026): вредители этого хода вытягиваются в начале хода и видны игроку
       // 13-й круг (решение владельца 16.12.2026): осенью кора приходит вдвое чаще
       autumnBark: 2,
       startTrunk: 0, blockMinTrunk: 0, deckExtra: null, blockPests: null, fireTurns: 2, // весенний пожар гаснет сам после 2 ходов — решение владельца 07.12.2026
@@ -325,6 +326,8 @@ function startTurn(s) {
   s.fc = { weather: drawWeather(s) }; // сменить погоду нельзя — решение владельца 08.12.2026 (7-й круг)
   // 14-й круг (решение владельца 16.12.2026): дым в прогнозе действует с начала хода — вредители этого хода уже не садятся
   if (s.fc.weather && s.cards[s.fc.weather].type === 'wildfire' && seasonOf(s.turn) === 'autumn') s.fx.smoke = true;
+  // 14-й круг (решение владельца 16.12.2026): прогноз вредителей — их карты вытягиваются сейчас и видны игроку
+  if (s.cfg.pestForecast) s.fc.debuffs = drawPestForecast(s);
   s.phase = 'player';
   cp(s);
 }
@@ -1580,14 +1583,39 @@ function nutsFall(s, t, n = 2) {
 
 // ---------------------------------------------------------------- фаза дебафа
 
+// 14-й круг: вредители этого хода вытягиваются в начале хода (без повторов между собой и с теми, кто уже на дереве)
+function drawPestForecast(s) {
+  if (s.turn <= s.cfg.calmTurns) return [];
+  const n = s.cfg.debuffs[SEASONS.indexOf(seasonOf(s.turn))];
+  const out = [];
+  const held = [];
+  const taken = (c) => B.entsOfType(s, s.cards[c].type).length > 0 || out.some((o) => s.cards[o].type === s.cards[c].type);
+  for (let k = 0; k < n; k++) {
+    let c = draw(s, 'debuff', k === 0 ? s.boost.debuff : null);
+    for (let t = 0; c && taken(c) && t < 6; t++) { held.push(c); c = draw(s, 'debuff'); }
+    if (c && !taken(c)) out.push(c);
+    else if (c) held.push(c);
+  }
+  s.boost.debuff = null;
+  for (const h of held) s.decks.debuff.push(h);
+  return out;
+}
+
 function debuffPhase(s) {
   s.ph = 'debuff';
-  let c = draw(s, 'debuff', s.boost.debuff);
-  s.boost.debuff = null;
+  const fcMode = s.cfg.pestForecast && s.fc && s.fc.debuffs;
+  let c = fcMode ? s.fc.debuffs.shift() : draw(s, 'debuff', s.boost.debuff);
+  if (!fcMode) s.boost.debuff = null;
   if (!c) return;
   // 8-й круг (09.12.2026): одинаковых вредителей на дереве — не больше одного; лишний возвращается в колоду,
   // вместо него тянется другой.
   const onTree = (cc) => B.entsOfType(s, s.cards[cc].type).length > 0;
+  if (fcMode && onTree(c)) {
+    // с прогнозом замены не бывает: такой уже на дереве — карта уходит в колоду
+    s.decks.debuff.push(c);
+    log(s, 'debuffSwap', { what: [s.cards[c].type] });
+    return;
+  }
   if (onTree(c)) {
     const held = [];
     for (let k = 0; c && onTree(c) && k < 6; k++) {

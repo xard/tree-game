@@ -50,6 +50,8 @@ export const STRINGS = {
       extra: 'солнце: существа сходят дважды',
       ice: 'гололёд: бобр, медведь, лось, змея и волк не подойдут',
       forecast: 'прогноз: {what}',
+      pestsComing: 'В конце хода придут:',
+      pestNoSit: 'не сядет',
       noGrow: 'ствол не растёт: {what}',
     },
     seed: 'Партия',
@@ -429,7 +431,7 @@ export const STRINGS = {
 <li>Сразу видна погода этого хода (прогноз — на шкале погоды и в строке над полем). Сменить её нельзя.</li>
 <li>Вы кладёте карты (нажмите карту, потом место на дереве). На руке — не больше 5 карт.</li>
 <li>Существа действуют в порядке появления.</li>
-<li>Тянутся дебафы: по пять за ход в любой сезон. Двух одинаковых вредителей на дереве не бывает: если такой уже есть, карта уходит обратно в колоду и тянется другая. Первые 2 хода тихие: дебафов и пожара нет. Карты не к сезону не приходят, пока в колоде есть другие: цветы, пчёлы, гнёзда, гусеницы и кукушки — только весной и летом; трава, ёж, муравейник, черви, змея, медведь и короед — не зимой; кора осенью выпадает вдвое чаще.</li>
+<li>Приходят дебафы: по шесть за ход в любой сезон. Они вытягиваются в начале хода и видны заранее: полоска «В конце хода придут» над полем, а бледные значки в оранжевых рамках на дереве показывают, где они сядут, если закончить ход сейчас (зачёркнутые не сядут). Двух одинаковых вредителей на дереве не бывает: если такой уже есть в начале хода, вместо него тянется другой; если он появился за ход — пришедший уходит обратно в колоду. Первые 2 хода тихие: дебафов и пожара нет. Карты не к сезону не приходят, пока в колоде есть другие: цветы, пчёлы, гнёзда, гусеницы и кукушки — только весной и летом; трава, ёж, муравейник, черви, змея, медведь и короед — не зимой; кора осенью выпадает вдвое чаще.</li>
 <li>Приходит погода из прогноза; эффект зависит от сезона. Дождь весной и летом добавляет стволу 2 клетки, если рост ничто не держит. Осенний ливень не смывает тех, кто сидит в дупле.</li></ol>
 <h2>Защита</h2>
 <p>Кора принимает удар вместо клетки ствола. Ветки от 2 клеток с обеих сторон защищают клетку ствола от бобра и медведя: сначала теряется левая, потом правая. Лист защищает свою клетку ветки: вместо клетки уходит лист (сначала верхний). Если теряется вся ветка, клетки проверяются от ствола наружу: клетка с листом теряет лист и остаётся, первая клетка без листа теряется вместе со всем, что дальше.</p>
@@ -492,6 +494,8 @@ export const STRINGS = {
       extra: 'sun: creatures will act twice',
       ice: 'ice: beaver, bear, moose, snake and wolf cannot come',
       forecast: 'forecast: {what}',
+      pestsComing: 'Coming at the end of the turn:',
+      pestNoSit: 'won\'t land',
       noGrow: 'trunk not growing: {what}',
     },
     seed: 'Game',
@@ -851,7 +855,7 @@ export const STRINGS = {
 <li>This turn's weather is known in advance (forecast on the weather track and in the line above the board). It can't be changed.</li>
 <li>Play cards (tap a card, then a spot on the tree). Keep at most 5 cards in hand.</li>
 <li>Creatures act in order of arrival.</li>
-<li>Debuffs are drawn: five per turn in every season. There are never two of the same pest on the tree: if one is already there, the card goes back to the deck and another is drawn. The first 2 turns are calm: no debuffs and no fire. Out-of-season cards don't come while the deck has others: flowers, bees, nests, caterpillars and cuckoos only in spring and summer; grass, hedgehogs, anthills, worms, snakes, bears and bark beetles not in winter; bark comes twice as often in autumn.</li>
+<li>Debuffs arrive: six per turn in every season. They are drawn at the start of the turn and shown in advance: the “Coming at the end of the turn” strip above the board, and pale icons in orange frames on the tree show where they will land if you end the turn now (crossed-out ones won't land). There are never two of the same pest on the tree: if one is already there at the start of the turn, another is drawn instead; if it appeared during the turn, the newcomer goes back to the deck. The first 2 turns are calm: no debuffs and no fire. Out-of-season cards don't come while the deck has others: flowers, bees, nests, caterpillars and cuckoos only in spring and summer; grass, hedgehogs, anthills, worms, snakes, bears and bark beetles not in winter; bark comes twice as often in autumn.</li>
 <li>The forecast weather arrives; its effect depends on the season. Rain in spring and summer adds 2 trunk cells unless something holds growth back. The autumn downpour does not wash out whoever sits in a hollow.</li></ol>
 <h2>Protection</h2>
 <p>Bark takes a hit instead of a trunk cell. Branches of 2 cells or more on both sides protect a trunk cell from beavers and bears: the left one goes first, then the right. A leaf protects its branch cell: the leaf goes instead of the cell (top leaf first). When a whole branch is lost, cells are checked from the trunk outward: a cell with a leaf loses the leaf and stays, the first cell without one is lost with everything beyond it.</p>

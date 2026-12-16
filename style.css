@@ -145,3 +145,11 @@ body.busy #controls { opacity: 0.6; pointer-events: none; }
 #pop .pab { color: #5b4a36; font-size: 11px; }
 #pop img.ii { display: inline-block; vertical-align: -3px; margin-right: 2px; image-rendering: pixelated; }
 body.wide #actions { margin-top: 6px; }
+
+/* 14-й круг (16.12.2026): прогноз вредителей над полем */
+#pests { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; color: #ffcf7a; padding: 3px 2px; min-height: 26px; }
+#pests:empty { display: none; }
+#pests .lab { font-weight: 600; }
+#pests .chip { display: inline-flex; align-items: center; gap: 3px; background: rgba(255, 138, 0, 0.16); border: 1px dashed #ff8a00; border-radius: 4px; padding: 1px 5px 1px 2px; color: #ffe2b8; }
+#pests .chip img { width: 20px; height: 20px; image-rendering: pixelated; }
+#pests .chip.no { opacity: 0.5; text-decoration: line-through; border-style: dotted; }

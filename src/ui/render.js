@@ -340,6 +340,18 @@ export function drawBoard(g, s, C, ui = {}) {
     g.fillText(pl.stripLabel, 4, ROWS * C + sh / 2);
   }
   drawPlacements(g, pl.items, hide, C);
+  // 14-й круг (решение владельца 16.12.2026): вредители этого хода — бледно, в оранжевой пунктирной рамке, там, где сядут
+  // кто будет ждать у ствола — правее тех, кто там уже стоит
+  let sx = Math.max(0, ...pl.items.filter((it) => it.y >= ROWS * C && !(hide && hide.has(it.id))).map((it) => it.x + it.size + (it.twin || 0))) + 4;
+  for (const it of ui.ghosts || []) if (it.y >= ROWS * C) { it.x = sx; sx += it.size + 4; }
+  for (const it of ui.ghosts || []) {
+    drawSprite(g, it.sprite, it.x, it.y, it.size, 0.55);
+    g.strokeStyle = '#ff8a00';
+    g.lineWidth = Math.max(2, C / 18);
+    g.setLineDash([C / 10, C / 12]);
+    g.strokeRect(it.x + 1, it.y + 1, it.size - 2, it.size - 2);
+    g.setLineDash([]);
+  }
 
   // что пропало за прошлый ход: метки на тех местах, где оно было
   for (const m of ui.lost || []) {

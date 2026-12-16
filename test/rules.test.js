@@ -583,7 +583,9 @@ test('тихое начало (Q-37, с 03.12.2026 — 2 хода): на 1–2 �
   s = endTurn(s);
   assert.equal(events(s, 'debuff').length, 0);
   assert.equal(s.fx.wildfire, false);
-  assert.equal(s.decks.debuff.length, 1);
+  // 14-й круг: бобр не пришёл на 2-м ходу и в начале 3-го вытянут в прогноз вредителей
+  assert.equal(s.decks.debuff.length, 0);
+  assert.deepEqual(s.fc.debuffs.map((c) => s.cards[c].type), ['beaver']);
   // 3-й ход уже не тихий: пожар пришёл в прогноз этого хода
   assert.equal(s.cards[s.fc.weather].type, 'wildfire');
   s = endTurn(s);
@@ -591,12 +593,20 @@ test('тихое начало (Q-37, с 03.12.2026 — 2 хода): на 1–2 �
   assert.equal(s.fx.wildfire, true);
 });
 
-test('дебафы (10-й круг, 12.12.2026): по 5 за ход во все сезоны', () => {
-  for (const [turn, n] of [[5, 5], [10, 5], [18, 5], [28, 5]]) {
-    const s0 = blank({ trunk: 5, turn });
-    for (let k = 0; k < 6; k++) nextDraw(s0, 'cuckoo');
-    const s = endTurn(s0);
-    assert.equal(events(s, 'debuff').length, n, `ход ${turn}`);
+test('дебафы (14-й круг, 16.12.2026): по 6 за ход во все сезоны, вытягиваются в начале хода', () => {
+  const kinds = ['cuckoo', 'beetle', 'crow', 'vole', 'mistletoe', 'fungus', 'wolf'];
+  for (const turn of [5, 10, 18, 28]) {
+    let s = blank({ trunk: 5, turn: turn - 1 });
+    s = noDebuff(s);
+    s.fc.debuffs = [];
+    for (const k of kinds) s.decks.debuff.push(card(s, k, 'sink'));
+    s = endTurn(s);
+    assert.equal(s.fc.debuffs.length, 6, `ход ${turn}: в прогнозе 6`);
+    assert.equal(new Set(s.fc.debuffs.map((c) => s.cards[c].type)).size, 6, 'без повторов');
+    assert.equal(s.decks.debuff.length, 1, 'седьмой остался в колоде');
+    const shown = s.fc.debuffs.slice();
+    s = endTurn(s);
+    assert.deepEqual(events(s, 'debuff').slice(-6).map((e) => e.what), shown.map((c) => s.cards[c].type), 'пришли те, что были в прогнозе');
   }
 });
 
@@ -795,9 +805,11 @@ test('зимний ветер сдувает всех живых, объекты
 test('летний ветер: бобр и медведь ×2 при следующем дебафе (Q-32)', () => {
   let s = blank({ turn: 12 });
   nextDraw(s, 'wind');
-  s = endTurn(s);
-  assert.deepEqual(s.boost.debuff, { beaver: 2, bear: 2 });
-  s = endTurn(s);
+  let seen = null;
+  setTracer((st) => { if (st.boost.debuff) seen = st.boost.debuff; });
+  try { s = endTurn(s); } finally { setTracer(null); }
+  assert.deepEqual(seen, { beaver: 2, bear: 2 });
+  // 14-й круг: вредители следующего хода тянутся сразу в начале хода — усиление уже израсходовано
   assert.equal(s.boost.debuff, null);
 });
 
@@ -1283,7 +1295,7 @@ test('прогноз погоды: виден заранее, приходит �
   assert.equal(s.log.find((e) => e.type === 'weather').what, s.cards[w].type);
 });
 
-test('колоды 6-го круга: лось 3, волк 2, ураган 2, ёж 2, муравейник 2; орлов 3, кукушек 4, дебафов 5-5-5-5', () => {
+test('колоды 6-го круга: лось 3, волк 2, ураган 2, ёж 2, муравейник 2; орлов 3, кукушек 4, дебафов 6-6-6-6 (14-й круг)', () => {
   const s = createGame('decks6');
   const count = (deck, type) => Object.values(s.cards).filter((c) => c.deck === deck && c.type === type).length;
   assert.equal(count('debuff', 'moose'), 3);
@@ -1293,7 +1305,7 @@ test('колоды 6-го круга: лось 3, волк 2, ураган 2, ё
   assert.equal(count('buff', 'anthill'), 2);
   assert.equal(count('debuff', 'beaver'), 8);
   for (const x of ['vole', 'crow', 'mistletoe', 'fungus']) assert.equal(count('debuff', x), 3, x);
-  assert.deepEqual(s.cfg.debuffs, [5, 5, 5, 5]);
+  assert.deepEqual(s.cfg.debuffs, [6, 6, 6, 6]);
   assert.equal(count('debuff', 'eagle'), 3, 'орлов 3 (10-й круг)');
   assert.equal(count('debuff', 'cuckoo'), 4, 'кукушек 4 (10-й круг)');
 });
@@ -1697,4 +1709,14 @@ test('ворона (14-й круг): край ветки в листьях — �
   assert.equal(s.trunk[1].R[1].leafBottom, null);
   assert.equal(events(s, 'crowTearsLeaves')[0].what, 'two');
   assert.equal(events(s, 'crowBreaks').length, 0);
+});
+
+test('прогноз вредителей (14-й круг, 16.12.2026): такой вредитель уже на дереве — карта уходит в колоду без замены', () => {
+  let s = blank({ trunk: 5, turn: 5 });
+  s.decks.debuff.length = 0;
+  s.fc.debuffs = [card(s, 'beaver', 'sink'), card(s, 'beaver', 'sink')];
+  s = endTurn(s);
+  assert.equal(events(s, 'debuff').filter((e) => e.what === 'beaver').length, 1, 'пришёл один бобр');
+  assert.equal(events(s, 'debuffSwap').length, 1, 'второй вернулся');
+  assert.ok(s.decks.debuff.length + s.fc.debuffs.length >= 1, 'карта не пропала');
 });

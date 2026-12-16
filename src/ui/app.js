@@ -13,7 +13,7 @@ import {
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVE_KEY = 'tree-save-v10'; // v10 — четырнадцатый круг (16.12.2026): дым с начала хода, ворона и листья, ёж и лось уходят — старые записи ходов не совпадут
+const SAVE_KEY = 'tree-save-v11'; // v11 — 14-й круг, второе решение (16.12.2026): прогноз вредителей, 6 вредителей за ход — старые записи ходов не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -84,6 +84,24 @@ const snap = (st) => {
   const { log: _l, ...rest } = st;
   return { s: structuredClone(rest), n: st.log.length };
 };
+
+// 14-й круг (решение владельца 16.12.2026): где сядут вредители этого хода, если закончить ход сейчас
+let pestCache = null;
+function pestPreview() {
+  if (!game || game.phase !== 'player' || !game.fc || !game.fc.debuffs || !game.fc.debuffs.length) return null;
+  if (pestCache && pestCache.game === game) return pestCache.v;
+  const cards = new Set(game.fc.debuffs);
+  let after = null;
+  setTracer((st) => { if (st.ph === 'debuff') after = structuredClone(st); });
+  try {
+    let s = game;
+    while (s.hand.length > HAND_MAX) s = applyAction(s, { type: 'discard', card: s.hand[0] });
+    applyAction(s, { type: 'end' });
+  } catch (e) { after = null; } finally { setTracer(null); }
+  const v = { cards: game.fc.debuffs.slice(), after, sat: new Set(after ? B.ents(after).filter((e) => cards.has(e.card)).map((e) => e.card) : []) };
+  pestCache = { game, v };
+  return v;
+}
 
 function act(action, fly = null) {
   if (cancelAnim) cancelAnim();
@@ -281,6 +299,11 @@ function drawAll() {
     waitLabel: S.waitShort,
     time: animSpeed && !stillMotion.matches ? performance.now() : 0, // огонь, дым, снег и дождь двигаются
   };
+  const pp = pestPreview();
+  if (pp && pp.after) {
+    const ids = new Set(B.ents(pp.after).filter((e) => pp.cards.includes(e.card)).map((e) => e.id));
+    ui.ghosts = entPlacements(bg, pp.after, C).items.filter((it) => ids.has(it.id));
+  }
   drawBoard(bg, game, C, ui);
   const tg = $('track').getContext('2d');
   tg.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -343,6 +366,29 @@ function renderStatus() {
   if (holders.length && game.phase !== 'over') fx.push(fmt(E.noGrow, { what: holders.map((t) => S.counts[t][0]).join(', ') }));
   if (game.phase !== 'over' && game.fc && game.fc.weather) fx.push(fmt(E.forecast, { what: S.names[weatherShown(game.cards[game.fc.weather].type, seasonOf(Math.min(game.turn, 32)))] }));
   $('effects').textContent = fx.join(' · ');
+  // 14-й круг: полоска «придут в конце хода» над полем — видна и на телефоне
+  const pp = pestPreview();
+  const pb = $('pests');
+  pb.textContent = '';
+  if (pp) {
+    const lab = document.createElement('span');
+    lab.className = 'lab';
+    lab.textContent = E.pestsComing;
+    pb.append(lab);
+    for (const c of pp.cards) {
+      const ty = game.cards[c].type;
+      const no = ty !== 'hurricane' && !pp.sat.has(c);
+      const chip = document.createElement('span');
+      chip.className = 'chip' + (no ? ' no' : '');
+      chip.title = S.names[ty] + (no ? ` — ${E.pestNoSit}` : '');
+      const im = iconImg(ty, 20);
+      if (im) chip.append(im);
+      const nm = document.createElement('span');
+      nm.textContent = S.names[ty].toLowerCase();
+      chip.append(nm);
+      pb.append(chip);
+    }
+  }
   const d = game.decks;
   $('decks').textContent = `${S.decks}: ${S.deckNames.buff} ${d.buff.length} · ${S.deckNames.debuff} ${d.debuff.length} · ${S.deckNames.leaf} ${d.leaf.length} · ${S.deckNames.branch} ${d.branch.length}`;
 
