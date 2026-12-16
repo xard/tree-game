@@ -30,7 +30,7 @@ const ICON = {
   anthillGone: 'anthill', birdScared: 'bird',
   fungusRots: 'fungus', fungusDies: 'fungus', mistletoeEatsLeaf: 'mistletoe', mistletoeCrawls: 'mistletoe',
   mistletoeDrying: 'mistletoeDry', mistletoeDries: 'mistletoeDry', voleEatsNuts: 'vole', voleGnaws: 'vole',
-  crowSteals: 'crow', crowBreaks: 'crow', debuffSwap: 'cardBack',
+  crowSteals: 'crow', crowBreaks: 'crow', crowTearsLeaves: 'crow', debuffSwap: 'cardBack',
   eggFalls: 'egg', eggsWashed: 'egg',
   // 10-й круг
   crowTakesNest: 'crow', eagleTakesNest: 'eagle', cuckooTakesHollow: 'cuckoo', cuckooEatsNut: 'cuckoo',
@@ -58,7 +58,7 @@ const BAD = new Set([
   'redEggLaid', 'cuckooKicksEgg', 'cuckooTakesNest', 'chickReplacesEgg', 'chickTakesNest', 'chickGrows',
   'squirrelRepelled', 'birdLost', 'sunPrune', 'hiveExpired',
   'mooseBark', 'mooseNuts', 'mooseTramples', 'hurricane',
-  'fungusRots', 'mistletoeEatsLeaf', 'mistletoeDrying', 'mistletoeDries', 'voleGnaws', 'crowSteals', 'crowBreaks',
+  'fungusRots', 'mistletoeEatsLeaf', 'mistletoeDrying', 'mistletoeDries', 'voleGnaws', 'crowSteals', 'crowBreaks', 'crowTearsLeaves',
   'eggsWashed', 'crowTakesNest', 'eagleTakesNest', 'birdLaysEgg', 'chickOut', 'youngGrows', 'cuckooTakesHollow', 'cuckooEatsNut',
   'nutsBlown', 'lightningTop', 'thawNoGrow', 'wormsEaten', 'wormsGone',
 ]);

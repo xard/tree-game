@@ -295,6 +295,8 @@ export const STRINGS = {
       'crowSteals:egg': 'Ворона украла яйцо из гнезда без птицы и улетела',
       'crowSteals:nut': 'Ворона украла орех и улетела',
       crowBreaks: 'Ворона: ни пустого гнезда, ни ореха — отломала край ветки и улетела',
+      'crowTearsLeaves:two': 'Ворона хотела отломать край ветки, но листья его закрыли — сорвала оба листа и улетела',
+      'crowTearsLeaves:one': 'Ворона хотела отломать край ветки, но лист его закрыл — сорвала лист и улетела',
       crowTakesNest: 'Ворона села в пустое гнездо — на следующий ход отложит яйцо',
       eagleTakesNest: 'Орёл сел в пустое гнездо — на следующий ход отложит яйцо',
       birdLaysEgg: 'В гнезде отложено яйцо',
@@ -715,6 +717,8 @@ export const STRINGS = {
       'crowSteals:egg': 'The crow stole an egg from a nest with no bird and flew away',
       'crowSteals:nut': 'The crow stole a nut and flew away',
       crowBreaks: 'The crow: no empty nest, no nut — broke off a branch tip and flew away',
+      'crowTearsLeaves:two': 'The crow went for a branch tip, but its leaves covered it — tore off both leaves and flew away',
+      'crowTearsLeaves:one': 'The crow went for a branch tip, but a leaf covered it — tore off the leaf and flew away',
       crowTakesNest: 'A crow took an empty nest — it will lay an egg next turn',
       eagleTakesNest: 'An eagle took an empty nest — it will lay an egg next turn',
       birdLaysEgg: 'An egg was laid in a nest',
@@ -887,7 +891,7 @@ export function fmt(template, params) {
 }
 
 // события, у которых текст зависит от того, «что» (ворона украла яйцо / орех)
-const SUB_WHAT = new Set(['owlEats', 'wormsEaten', 'crowSteals', 'woodpeckerEats', 'hedgehogEats', 'birdEats', 'eggsGone', 'eggsStay', 'eggIdle', 'birdLaysEgg', 'chickOut', 'youngGrows']);
+const SUB_WHAT = new Set(['owlEats', 'wormsEaten', 'crowSteals', 'crowTearsLeaves', 'woodpeckerEats', 'hedgehogEats', 'birdEats', 'eggsGone', 'eggsStay', 'eggIdle', 'birdLaysEgg', 'chickOut', 'youngGrows']);
 const SUB_CAUSE = new Set(['beaverScared', 'eggsWashed', 'bushGrown', 'hiveAppears', 'bearBlown']);
 
 // Текст события лога или null, если событие в лог не выводится.

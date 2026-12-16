@@ -323,6 +323,8 @@ function startTurn(s) {
   s.boost.buff = null;
   // прогноз: погода этого хода вытягивается сейчас и видна игроку
   s.fc = { weather: drawWeather(s) }; // сменить погоду нельзя — решение владельца 08.12.2026 (7-й круг)
+  // 14-й круг (решение владельца 16.12.2026): дым в прогнозе действует с начала хода — вредители этого хода уже не садятся
+  if (s.fc.weather && s.cards[s.fc.weather].type === 'wildfire' && seasonOf(s.turn) === 'autumn') s.fx.smoke = true;
   s.phase = 'player';
   cp(s);
 }
@@ -675,20 +677,30 @@ function playCard(s, cardId, target) {
       // змею в ряду «У ствола» (у корня, у куста, на самой нижней клетке) прогоняет.
       const hog = addEnt(s, 'hedgehog', 'root', { card: cardId });
       cp(s); // сначала ёж пришёл, потом ест (11-й круг)
+      let did = false;
       for (const v of B.entsOfType(s, 'vole')) {
         removeEnt(s, v.id, 'deck', 'hedgehog');
-        log(s, 'hedgehogEats', { what: 'vole', cell: 'root', by: hog.id });
+        log(s, 'hedgehogEats', { what: 'vole', cell: 'root', by: hog.id, who: v.id });
+        did = true;
       }
       for (const sn of B.entsOfType(s, 'snake').sort((a, b) => a.seq - b.seq)) {
         const l = B.locate(s, sn.at);
         const cell = sn.at;
         if (sn.at === 'root' || sn.at === 'bush' || (l && l.kind === 'trunk' && l.i === 0)) {
+          log(s, 'hedgehogChases', { what: 'snake', cell, by: hog.id, who: sn.id });
           removeEnt(s, sn.id, 'deck', 'hedgehogChase');
-          log(s, 'hedgehogChases', { what: 'snake', cell, by: hog.id });
+          did = true;
         } else if (l && l.kind === 'branch' && l.i === 0) {
+          log(s, 'hedgehogEats', { what: 'snake', cell, by: hog.id, who: sn.id });
           removeEnt(s, sn.id, 'deck', 'hedgehog');
-          log(s, 'hedgehogEats', { what: 'snake', cell, by: hog.id });
+          did = true;
         }
+      }
+      // 14-й круг (решение владельца 16.12.2026): сделал дело — ушёл
+      if (did) {
+        cp(s);
+        removeEnt(s, hog.id, 'deck', 'leaves');
+        log(s, 'hedgehogLeaves');
       }
       break;
     }
@@ -893,7 +905,7 @@ function tick(s, e) {
         removeBranchFrom(s, loc.i, loc.side, loc.k, 'deck', 'mistletoe');
         break;
       }
-      const nx = s.trunk[loc.i][loc.side][loc.k + 1];
+      const nx = s.fx.smoke ? null : s.trunk[loc.i][loc.side][loc.k + 1]; // 14-й круг: в дым омела не ползёт
       if (nx) {
         e.at = nx.id;
         log(s, 'mistletoeCrawls', { cell: nx.id, by: e.id });
@@ -1291,6 +1303,10 @@ function actMoose(s, e) {
     cardTo(s, t.bark, 'discard');
     t.bark = null;
     log(s, 'mooseBark', { cell: t.id, by: e.id });
+    // 14-й круг (решение владельца 16.12.2026): содрал кору — ушёл
+    cp(s);
+    removeEnt(s, e.id, 'deck', 'leaves');
+    log(s, 'mooseLeaves');
     return;
   }
   const hol = s.trunk.filter((x) => x.hollow && x.hollow.nuts > 0);
@@ -1306,6 +1322,9 @@ function actMoose(s, e) {
       removeEnt(s, f.id, 'deck', 'moose');
     }
     log(s, 'mooseNuts', { n, cell: hol.length ? hol[0].id : 'root', by: e.id });
+    cp(s); // 14-й круг: поел — ушёл
+    removeEnt(s, e.id, 'deck', 'leaves');
+    log(s, 'mooseLeaves');
     return;
   }
   removeEnt(s, e.id, 'deck', 'leaves');
@@ -1313,7 +1332,7 @@ function actMoose(s, e) {
 }
 
 // Ёж: каждый ход съедает самого нижнего короеда или гусеницу на клетках ствола 1–2 и их ветках
-// (и голодных у низа ствола); через 4 хода уходит.
+// (и голодных у низа ствола); поел — уходит (14-й круг), иначе уходит через HOG_TURNS ходов.
 function actHedgehog(s, e) {
   const prey = B.entsOfType(s, 'beetle', ...CATERPILLARS, 'vole').filter((x) => {
     if (x.at === 'root') return true; // полёвка у корня
@@ -1326,7 +1345,8 @@ function actHedgehog(s, e) {
     removeEnt(s, p.id, 'deck', 'hedgehog');
     log(s, 'hedgehogEats', { what: p.type, cell, by: e.id });
   }
-  if (s.turn - e.born >= HOG_TURNS) {
+  if (p || s.turn - e.born >= HOG_TURNS) { // 14-й круг: поел — уходит
+    if (p) cp(s);
     removeEnt(s, e.id, 'deck', 'leaves');
     log(s, 'hedgehogLeaves');
   }
@@ -1397,7 +1417,19 @@ function crowArrive(s, card, exceptNest = null) {
   if (all.length) {
     const [i, side] = all[randInt(s, all.length)];
     const br = s.trunk[i][side];
-    log(s, 'crowBreaks', { cell: br[br.length - 1].id });
+    const tip = br[br.length - 1];
+    if (tip.leafTop || tip.leafBottom) {
+      // 14-й круг (решение владельца 16.12.2026): листья защищают край ветки — ворона срывает листья и улетает
+      const n = (tip.leafTop ? 1 : 0) + (tip.leafBottom ? 1 : 0);
+      cardTo(s, tip.leafTop, 'deck');
+      cardTo(s, tip.leafBottom, 'deck');
+      tip.leafTop = null;
+      tip.leafBottom = null;
+      log(s, 'crowTearsLeaves', { cell: tip.id, what: n === 2 ? 'two' : 'one' });
+      cardTo(s, card, 'deck');
+      return;
+    }
+    log(s, 'crowBreaks', { cell: tip.id });
     removeBranchFrom(s, i, side, br.length - 1, 'deck', 'crow');
     cardTo(s, card, 'deck');
     return;

@@ -13,7 +13,7 @@ import {
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVE_KEY = 'tree-save-v9'; // v9 — тринадцатый круг (16.12.2026): сова, черви, новая колода — старые записи ходов не совпадут
+const SAVE_KEY = 'tree-save-v10'; // v10 — четырнадцатый круг (16.12.2026): дым с начала хода, ворона и листья, ёж и лось уходят — старые записи ходов не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];

@@ -123,7 +123,7 @@ const CHIPS = { wood: ['#8a5a2b', '#c89b5a'], leaf: ['#4f9a3a', '#9ccc65'], hone
 const HIT = new Set([
   'beaverGnaws', 'beetleEats', 'caterpillarEats', 'hungryBites', 'burn', 'snakeBites', 'bearSweeps', 'beaverEatsBush',
   'woodpeckerEats', 'birdEats', 'snakeEatsEgg', 'bearEatsHoney', 'mooseBark', 'mooseNuts', 'hedgehogEats', 'fireBranches', 'lightningBranch', 'trunkLost', 'branchCellLost',
-  'fungusRots', 'crowBreaks', 'crowSteals', 'mistletoeDries', 'mistletoeEatsLeaf', 'voleGnaws', 'voleEatsNuts', 'lightningTop', 'cuckooEatsNut', 'owlEats',
+  'fungusRots', 'crowBreaks', 'crowTearsLeaves', 'crowSteals', 'mistletoeDries', 'mistletoeEatsLeaf', 'voleGnaws', 'voleEatsNuts', 'lightningTop', 'cuckooEatsNut', 'owlEats',
 ]);
 
 // Как уходит с поля: по причине и по виду.
@@ -286,7 +286,8 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     if (!a || d.added.some((x) => x.it.id === e.by)) continue;
     const kind = CHEW[e.type] ? 'chew' : LUNGE.has(e.type) ? 'lunge' : e.type === 'nut' ? 'nut' : null;
     if (!kind) continue;
-    actors.set(e.by, { e, kind, a, b: d.cp.get(e.by) || null, target: hitRect(e, d, C) });
+    const prey = e.who ? d.pp.get(e.who) : null; // бросок — на саму жертву, а не на клетку (14-й круг)
+    actors.set(e.by, { e, kind, a, b: d.cp.get(e.by) || null, target: prey ? { x: prey.x, y: prey.y, w: prey.size, h: prey.size } : hitRect(e, d, C) });
   }
   // цель броска — первая съеденная этим существом жертва (её место «до»)
   for (const ac of actors.values()) {
@@ -302,7 +303,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   // ураган: вихрь проходит по полю слева направо и уносит листья
   const storm = step.events.find((e) => e.type === 'hurricane');
   // ворона-гостья (13-й круг): прилетает к краю ветки (или к ореху), клюёт и улетает — сама на поле не остаётся
-  const crowEv = step.events.find((e) => e.type === 'crowBreaks' || e.type === 'crowSteals');
+  const crowEv = step.events.find((e) => e.type === 'crowBreaks' || e.type === 'crowTearsLeaves' || e.type === 'crowSteals');
   // гости (13-й круг): звери, которые на поле не садятся — приходят, едят или поворачивают назад, уходят
   const visitors = [];
   const cellR = (col) => ({ x: col * C, y: 10 * C, w: C, h: C });

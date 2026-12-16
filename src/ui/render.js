@@ -517,8 +517,18 @@ function branchPlacements(g, s, b, x, y, C, small, put) {
   // Решение 03.12.2026: при листьях предмет рисуется меньше и по центру, чтобы были видны и лист, и предмет.
   const os = b.leafTop || b.leafBottom ? spriteSize(g, (C * 2) / 3) : C;
   if (obj) {
-    put(obj, x + (C - os) / 2, y + (C - os) / 2, os);
-    for (const e of B.contents(s, obj.id)) {
+    const nx = x + (C - os) / 2;
+    const ny = y + (C - os) / 2;
+    // 14-й круг (решение владельца 16.12.2026): яйца лежат в чаше гнезда — рисуются до гнезда,
+    // передний край гнезда закрывает их низ.
+    const inside = B.contents(s, obj.id);
+    const eggs = obj.type === 'nest' ? inside.filter((e) => ['egg', 'redEgg', 'crowEgg', 'eagleEgg'].includes(e.type)) : [];
+    const es = os * 0.55;
+    const gap = eggs.length > 2 ? os * 0.2 : os * 0.14;
+    eggs.forEach((e, k) => put(e, nx + (os - es) / 2 + (k - (eggs.length - 1) / 2) * gap, ny + os * 0.06, es));
+    put(obj, nx, ny, os);
+    for (const e of inside) {
+      if (eggs.includes(e)) continue;
       if (['egg', 'redEgg', 'crowEgg', 'eagleEgg'].includes(e.type)) put(e, x + C - small, y + C - small, small);
       else if (LIVING.has(e.type)) put(e, x + (C - small) / 2, y, small);
     }
