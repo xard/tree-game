@@ -37,6 +37,8 @@ export function createGame(seed, opts = {}) {
     // Прогноз погоды (решение владельца 08.12.2026): погода хода известна заранее;
     // раз за ход её можно сменить, отдав любую карту с руки.
     fc: { weather: null },
+    sap: 0, // опыт 15-го круга: сок дерева
+    fcNext: null, // опыт 15-го круга: вредители следующего хода
     groundEggs: 0, // яйца на земле у корня (решение владельца 10.12.2026)
     log: [],
     noLog: !!opts.noLog,
@@ -305,7 +307,12 @@ function startTurn(s) {
     s.fx.snakeFast = false;
   }
   // 1. Рост
-  const blocked = growthBlocked(s);
+  // опыт 15-го круга: сок — листья дают сок в начале хода; каждая клетка роста ствола стоит сок
+  const SP = s.cfg.sap;
+  if (SP) {
+    s.sap = Math.min(SP.cap ?? 99, s.sap + (s.turn === 1 ? SP.start ?? 0 : 0) + SP.base + Math.floor(SP.perLeaf * B.allLeaves(s).length) + Math.floor((SP.perBranch || 0) * B.allBranchCells(s).length));
+  }
+  const blocked = growthBlocked(s) || (SP && s.trunk.length && s.sap < SP.grow ? 'sap' : null);
   if (blocked) log(s, 'growBlocked', { why: blocked, pests: blocked === 'pest' ? pestList(s) : undefined });
   else {
     growTrunk(s);
@@ -327,7 +334,14 @@ function startTurn(s) {
   // 14-й круг (решение владельца 16.12.2026): дым в прогнозе действует с начала хода — вредители этого хода уже не садятся
   if (s.fc.weather && s.cards[s.fc.weather].type === 'wildfire' && seasonOf(s.turn) === 'autumn') s.fx.smoke = true;
   // 14-й круг (решение владельца 16.12.2026): прогноз вредителей — их карты вытягиваются сейчас и видны игроку
-  if (s.cfg.pestForecast) s.fc.debuffs = drawPestForecast(s);
+  if (s.cfg.pestForecast) {
+    if (s.cfg.forecast2) {
+      // опыт 15-го круга: прогноз на 2 хода — вредители следующего хода вытянуты заранее
+      s.fc.debuffs = s.fcNext ? s.fcNext : drawPestForecast(s, s.turn, []);
+      s.fcNext = drawPestForecast(s, s.turn + 1, s.fc.debuffs);
+      s.fc.next = s.fcNext;
+    } else s.fc.debuffs = drawPestForecast(s);
+  }
   s.phase = 'player';
   cp(s);
 }
@@ -342,6 +356,7 @@ function bigCrown(s) {
 
 function growTrunk(s, why = null) {
   if (s.trunk.length >= TRUNK_MAX) return;
+  if (s.cfg.sap && s.trunk.length && why !== 'rain') { if (s.sap < s.cfg.sap.grow) return; s.sap -= s.cfg.sap.grow; }
   const c = draw(s, 'trunk');
   if (!c) return;
   const t = { id: 't' + ++s.seq, card: c, bark: null, hollow: null, L: [], R: [] };
@@ -478,6 +493,7 @@ function finishTurn(s) {
 export function legalTargets(s, cardId) {
   if (s.phase !== 'player' || !s.hand.includes(cardId)) return [];
   const type = s.cards[cardId].type;
+  if (s.cfg.sap && s.sap < cardPrice(s, type)) return [];
   const out = [];
   const smoke = s.fx.smoke; // Q-35: в дым живые не садятся, карты остаются на руке
   const cells = B.allBranchCells(s);
@@ -580,6 +596,7 @@ export function noTargetReason(s, cardId) {
   if (legalTargets(s, cardId).length) return null;
   if (s.phase !== 'player') return 'phase';
   const type = s.cards[cardId].type;
+  if (s.cfg.sap && s.sap < cardPrice(s, type)) return 'light'; // играбельная копия: не хватает света
   const cells = B.allBranchCells(s);
   const smokeBlocks = ['bird', 'bee', 'woodpecker', 'squirrel', 'hedgehog', 'owl'];
   if (s.fx.smoke && smokeBlocks.includes(type)) return 'smoke';
@@ -604,8 +621,12 @@ export function noTargetReason(s, cardId) {
   }
 }
 
+export function cardPrice(s, type) {
+  return s.cfg.sap ? (s.cfg.sap.price[type] ?? 0) : 0;
+}
 function playCard(s, cardId, target) {
   const type = s.cards[cardId].type;
+  if (s.cfg.sap) s.sap -= cardPrice(s, type);
   s.hand.splice(s.hand.indexOf(cardId), 1);
   bump(s.stats.played, type);
   log(s, 'play', { what: type, card: cardId, cell: target.cell, side: target.side, slot: target.slot, obj: target.obj });
@@ -757,17 +778,19 @@ function creaturePhase(s) {
   for (const id of order) {
     const e = s.ents[id];
     if (!e) continue;
+    const pg = s.cfg.pestGrow && PEST_DECK.has(e.type) && e.card ? Math.max(0, Math.min(s.cfg.pestGrow.cap, s.turn - e.born - s.cfg.pestGrow.from + 1)) : 0;
+    if (pg) bump(s.stats.events, 'pestStrong');
     if (LIVING.has(e.type)) {
-      for (let m = 0; m < moves && s.ents[id]; m++) {
+      for (let m = 0; m < moves + pg && s.ents[id]; m++) {
         act(s, s.ents[id]);
         cp(s);
       }
     } else {
-      tick(s, e);
-      cp(s);
+      for (let m = 0; m < 1 + pg && s.ents[id]; m++) { tick(s, s.ents[id]); cp(s); }
     }
   }
 }
+const PEST_DECK = new Set(Object.keys(DECKS.debuff));
 
 function burn(s) {
   if (!s.trunk.length) {
@@ -1584,12 +1607,12 @@ function nutsFall(s, t, n = 2) {
 // ---------------------------------------------------------------- фаза дебафа
 
 // 14-й круг: вредители этого хода вытягиваются в начале хода (без повторов между собой и с теми, кто уже на дереве)
-function drawPestForecast(s) {
-  if (s.turn <= s.cfg.calmTurns) return [];
-  const n = s.cfg.debuffs[SEASONS.indexOf(seasonOf(s.turn))];
+function drawPestForecast(s, turn = s.turn, exclude = null) {
+  if (turn <= s.cfg.calmTurns || turn > TURNS) return [];
+  const n = s.cfg.debuffs[SEASONS.indexOf(seasonOf(turn))];
   const out = [];
   const held = [];
-  const taken = (c) => B.entsOfType(s, s.cards[c].type).length > 0 || out.some((o) => s.cards[o].type === s.cards[c].type);
+  const taken = (c) => (!exclude && B.entsOfType(s, s.cards[c].type).length > 0) || out.some((o) => s.cards[o].type === s.cards[c].type) || (exclude || []).some((o) => s.cards[o].type === s.cards[c].type);
   for (let k = 0; k < n; k++) {
     let c = draw(s, 'debuff', k === 0 ? s.boost.debuff : null);
     for (let t = 0; c && taken(c) && t < 6; t++) { held.push(c); c = draw(s, 'debuff'); }

@@ -1,0 +1,59 @@
+{
+ "Б 600 (обычные)": {
+  "greedy": {
+   "win": 43.2,
+   "noTrunk": 29.5,
+   "time": 27.3,
+   "blocked": 57.8,
+   "avgTurns": 21.1,
+   "N": 600,
+   "depth": null
+  },
+  "random": {
+   "win": 22.3,
+   "noTrunk": 44.7,
+   "time": 33,
+   "blocked": 61.1,
+   "avgTurns": 21.1,
+   "N": 600,
+   "depth": null
+  },
+  "idle": {
+   "win": 2.7,
+   "noTrunk": 94.2,
+   "time": 3.2,
+   "blocked": 64,
+   "avgTurns": 12.8,
+   "N": 600,
+   "depth": null
+  }
+ },
+ "Б 600 (думающие)": {
+  "look1": {
+   "win": 81.2,
+   "noTrunk": 12.3,
+   "time": 6.5,
+   "blocked": 53.7,
+   "avgTurns": 19.6,
+   "N": 600,
+   "depth": {
+    "moves": 16.7,
+    "gap": 0.39,
+    "close": 80.4
+   }
+  },
+  "look2": {
+   "win": 86.8,
+   "noTrunk": 7.7,
+   "time": 5.5,
+   "blocked": 54.9,
+   "avgTurns": 19.7,
+   "N": 600,
+   "depth": {
+    "moves": 17,
+    "gap": 0.56,
+    "close": 76.3
+   }
+  }
+ }
+}

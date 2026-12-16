@@ -52,6 +52,13 @@ export const STRINGS = {
       forecast: 'прогноз: {what}',
       pestsComing: 'В конце хода придут:',
       pestNoSit: 'не сядет',
+      pestsNext: 'Через ход придут:',
+      light: 'Свет',
+      lightIn: '+{n} в начале хода',
+      lightGrow: 'рост ствола: {n} света за клетку',
+      lightShort: 'света хватит на рост {n} из {of} клеток',
+      lightNoGrow: 'света не хватит — ствол не вырастет',
+      lightTitle: 'Свет: листья ловят свет. В начале хода приходит {base} + 1 за каждый лист (сейчас листьев: {leaves}), копится до {cap}. Каждая клетка роста ствола стоит {grow} света (рост от дождя — бесплатно), карты стоят свет — цена в углу карты.',
       noGrow: 'ствол не растёт: {what}',
     },
     seed: 'Партия',
@@ -137,6 +144,7 @@ export const STRINGS = {
       fungus: 'трутовик', mistletoe: 'омела', crow: 'ворона', vole: 'полёвка', moose: 'лось', hurricane: 'ураган', owl: 'сова', cuckoo: 'кукушка',
     },
     noWhy: {
+      light: 'не хватает света: карта стоит {price}, а у дерева {have}',
       phase: 'сейчас не ваш ход', smoke: 'дым до конца осени: живые не садятся на дерево', branchesFull: 'все ветки уже полные (по 3 клетки), а новых веток больше не поставить',
       leavesFull: 'на всех клетках веток уже по 2 листа', noBranch: 'на дереве нет ни одной клетки ветки', eagle: 'орёл на верхушке не подпускает птиц',
       branchesBusy: 'на всех клетках веток уже что-то есть', noFlower: 'на дереве нет цветов', flowersBusy: 'на всех цветах уже кто-то сидит (две пчелы или чёрная гусеница)',
@@ -243,7 +251,7 @@ export const STRINGS = {
     trackFuture: 'Ход {n} ({season}): погода ещё не выпала',
     trackPast: 'Ход {n} ({season}) — {what}: {effect}',
     trackForecast: 'Ход {n} ({season}) — прогноз: {what}: {effect}.',
-    why: { deal: 'раздача', rain: 'дождь', sun: 'солнце', bee: 'пчела', thaw: 'оттепель', pest: 'на дереве вредитель', fire: 'идёт пожар', vole: 'у корня полёвка', worm: 'черви' },
+    why: { deal: 'раздача', rain: 'дождь', sun: 'солнце', bee: 'пчела', thaw: 'оттепель', pest: 'на дереве вредитель', fire: 'идёт пожар', vole: 'у корня полёвка', worm: 'черви', sap: 'не хватает света' },
     back: {
       smoke: 'дым', fireRing: 'огонь вокруг дерева', eagle: 'орёл на верхушке', noTrunk: 'нет ствола',
       hive: 'улей', anthill: 'муравейник у корня', noBark: 'нет коры', nothingToEat: 'нечего есть', noNest: 'ни пустого гнезда, ни дупла, ни орехов', ice: 'гололёд', bear: 'у дерева медведь', unknown: '',
@@ -423,7 +431,13 @@ export const STRINGS = {
       sunPrune: 'Солнце: клетка ветки убрана',
       gameOver: '{result}',
     },
-    help: `<h2>Цель</h2>
+    help: `<h2>Свет</h2>
+<p>У дерева есть <b>свет</b> — его ловят листья. В начале каждого хода приходит 4 света и ещё 1 за каждый лист на дереве. Свет копится, но не больше 10 (счётчик — рядом с кнопкой «Закончить ход»).</p>
+<ul><li><b>Рост ствола стоит свет:</b> каждая клетка — 2 света, и при обычном росте, и при пышной кроне, и от червей. Не хватает света — ствол не вырастет. Рост от дождя — бесплатно.</li>
+<li><b>Каждая карта стоит свет</b> — цена с солнышком в углу карты: лист — 0; ветка, кора, трава, цветок, пчела, улей, гнездо — 1; куст, птица, дятел, белка, ёж, муравейник — 3; сова и черви — 4. Карту, на которую не хватает света, сыграть нельзя: она бледная и остаётся на руке.</li>
+<li><b>Прогноз на 2 хода:</b> над деревом видно, кто придёт в конце этого хода, а ниже — кто придёт в конце следующего.</li></ul>
+<p>Главный выбор каждого хода — потратить свет на защиту сейчас или оставить на рост и на сильные карты потом.</p>
+<h2>Цель</h2>
 <p>Заполнить все 10 клеток ствола за 32 хода. Победа — сразу, как вырастет 10-я клетка. Если от ствола не осталось ни одной клетки — поражение.</p>
 <h2>Ход</h2>
 <ol><li>Ствол растёт на клетку сам — но не растёт, пока на дереве бобр или короед, у корня грызёт корни полёвка или идёт пожар. Если у 3 клеток ствола есть ветка слева и у 3 — справа (пышная крона), ствол растёт на 2 клетки.</li>
@@ -496,6 +510,13 @@ export const STRINGS = {
       forecast: 'forecast: {what}',
       pestsComing: 'Coming at the end of the turn:',
       pestNoSit: 'won\'t land',
+      pestsNext: 'Coming the turn after:',
+      light: 'Light',
+      lightIn: '+{n} at the start of the turn',
+      lightGrow: 'trunk growth: {n} light per cell',
+      lightShort: 'light for {n} of {of} trunk cells',
+      lightNoGrow: 'not enough light — the trunk won\'t grow',
+      lightTitle: 'Light: leaves catch light. At the start of each turn you get {base} + 1 per leaf (leaves now: {leaves}), stored up to {cap}. Each trunk cell that grows costs {grow} light (rain growth is free); cards cost light — the price is in the card corner.',
       noGrow: 'trunk not growing: {what}',
     },
     seed: 'Game',
@@ -572,6 +593,7 @@ export const STRINGS = {
       fungus: 'bracket fungus', mistletoe: 'mistletoe', crow: 'crow', vole: 'vole', moose: 'moose', hurricane: 'hurricane', owl: 'owl', cuckoo: 'cuckoo',
     },
     noWhy: {
+      light: 'not enough light: the card costs {price}, the tree has {have}',
       phase: 'it is not your turn', smoke: 'smoke until the end of autumn: no creature can land on the tree', branchesFull: 'all branches are full (3 cells) and no more branches can be started',
       leavesFull: 'every branch cell already has 2 leaves', noBranch: 'there is no branch cell on the tree', eagle: 'the eagle on top keeps birds away',
       branchesBusy: 'every branch cell is already taken', noFlower: 'there are no flowers on the tree', flowersBusy: 'every flower is taken (two bees or a black caterpillar)',
@@ -668,7 +690,7 @@ export const STRINGS = {
     trackFuture: 'Turn {n} ({season}): weather not drawn yet',
     trackPast: 'Turn {n} ({season}) — {what}: {effect}',
     trackForecast: 'Turn {n} ({season}) — forecast: {what}: {effect}.',
-    why: { deal: 'deal', rain: 'rain', sun: 'sun', bee: 'bee', thaw: 'thaw', pest: 'a pest is on the tree', fire: 'the tree is on fire', vole: 'a vole at the root', worm: 'worms' },
+    why: { deal: 'deal', rain: 'rain', sun: 'sun', bee: 'bee', thaw: 'thaw', pest: 'a pest is on the tree', fire: 'the tree is on fire', vole: 'a vole at the root', worm: 'worms', sap: 'not enough light' },
     back: {
       smoke: 'smoke', fireRing: 'fire ring', eagle: 'eagle on top', noTrunk: 'no trunk',
       hive: 'beehive', anthill: 'an anthill at the root', noBark: 'no bark', nothingToEat: 'nothing to eat', noNest: 'no empty nest, no hollow, no nuts', ice: 'ice', bear: 'a bear is at the tree', unknown: '',
@@ -847,7 +869,13 @@ export const STRINGS = {
       sunPrune: 'Sun: a branch cell was removed',
       gameOver: '{result}',
     },
-    help: `<h2>Goal</h2>
+    help: `<h2>Light</h2>
+<p>The tree has <b>light</b> — leaves catch it. At the start of each turn you get 4 light plus 1 per leaf on the tree. Light is stored, up to 10 (the counter is next to the “End turn” button).</p>
+<ul><li><b>Trunk growth costs light:</b> each cell costs 2 light — normal growth, full crown and worms alike. Not enough light — the trunk won't grow. Growth from rain is free.</li>
+<li><b>Every card costs light</b> — the price with a little sun is in the card corner: leaf — 0; branch, bark, grass, flower, bee, hive, nest — 1; bush, bird, woodpecker, squirrel, hedgehog, anthill — 3; owl and worms — 4. A card you can't afford can't be played: it is pale and stays in hand.</li>
+<li><b>Two-turn forecast:</b> above the tree you see who comes at the end of this turn, and below it — who comes at the end of the next one.</li></ul>
+<p>The key choice every turn: spend light on defence now, or keep it for growth and strong cards later.</p>
+<h2>Goal</h2>
 <p>Fill all 10 trunk cells within 32 turns. You win the moment the 10th cell grows. If no trunk cell is left, you lose.</p>
 <h2>Turn</h2>
 <ol><li>The trunk grows one cell by itself — but not while a beaver or bark beetle is on the tree, a vole gnaws the roots, or the tree is on fire. If 3 trunk cells have a branch on the left and 3 on the right (a full crown), the trunk grows 2 cells.</li>

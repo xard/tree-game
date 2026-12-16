@@ -1,7 +1,7 @@
 // Интерфейс: связывает движок, отрисовку и DOM.
 // Партия хранится как seed + список действий и при перезагрузке переигрывается (движок детерминирован).
 
-import { createGame, applyAction, legalTargets, canEnd, noTargetReason, setTracer } from '../engine/engine.js';
+import { createGame, applyAction, legalTargets, canEnd, noTargetReason, setTracer, cardPrice } from '../engine/engine.js';
 import { buildSteps, playSteps } from './anim.js';
 import { HAND_MAX, seasonOf, LIVING, weatherShown } from '../engine/cards.js';
 import * as B from '../engine/board.js';
@@ -13,7 +13,13 @@ import {
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVE_KEY = 'tree-save-v11'; // v11 — 14-й круг, второе решение (16.12.2026): прогноз вредителей, 6 вредителей за ход — старые записи ходов не совпадут
+// 15-й круг (решение владельца 17.12.2026, вариант Б): свет, цены карт, прогноз вредителей на 2 хода.
+const PLAY_CFG = {
+  sap: { start: 2, base: 4, perLeaf: 1, grow: 2, cap: 10, price: { branch: 1, leaf: 0, bark: 1, grass: 1, bush: 3, flower: 1, bee: 1, hive: 1, nest: 1, bird: 3, woodpecker: 3, squirrel: 3, hedgehog: 3, anthill: 3, owl: 4, worm: 4 } },
+  forecast2: true,
+};
+const newGame = (sd) => createGame(sd, { cfg: PLAY_CFG });
+const SAVE_KEY = 'tree-save-v12'; // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -43,7 +49,7 @@ function newSeed() {
 function startGame(sd) {
   seed = sd;
   actions = [];
-  game = createGame(seed);
+  game = newGame(seed);
   selected = null;
   info = null;
   message = '';
@@ -58,7 +64,7 @@ function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
     if (saved && saved.seed) {
-      let s = createGame(saved.seed);
+      let s = newGame(saved.seed);
       for (const a of saved.actions) s = applyAction(s, a);
       seed = saved.seed;
       actions = saved.actions;
@@ -389,6 +395,28 @@ function renderStatus() {
       pb.append(chip);
     }
   }
+  // вторая полоса прогноза — вредители следующего хода
+  const pb2 = $('pests2');
+  pb2.textContent = '';
+  if (game.phase === 'player' && game.fc && game.fc.next && game.fc.next.length) {
+    const lab = document.createElement('span');
+    lab.className = 'lab';
+    lab.textContent = E.pestsNext;
+    pb2.append(lab);
+    for (const c of game.fc.next) {
+      const ty = game.cards[c].type;
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.title = S.names[ty];
+      const im = iconImg(ty, 20);
+      if (im) chip.append(im);
+      const nm = document.createElement('span');
+      nm.textContent = S.names[ty].toLowerCase();
+      chip.append(nm);
+      pb2.append(chip);
+    }
+  }
+  renderLight();
   const d = game.decks;
   $('decks').textContent = `${S.decks}: ${S.deckNames.buff} ${d.buff.length} · ${S.deckNames.debuff} ${d.debuff.length} · ${S.deckNames.leaf} ${d.leaf.length} · ${S.deckNames.branch} ${d.branch.length}`;
 
@@ -404,8 +432,9 @@ function renderStatus() {
   else if (selected) {
     const type = game.cards[selected].type;
     const has = legalTargets(game, selected).length;
-    const why = has ? null : S.noWhy[noTargetReason(game, selected)];
-    const where = has ? fmt(S.canPlace, { n: has }) : `${S.noTarget[0].toLowerCase()}${S.noTarget.slice(1)}${why ? `: ${why}` : ''}`;
+    const rsn = has ? null : noTargetReason(game, selected);
+    const why = has ? null : rsn === 'light' ? fmt(S.noWhy.light, { price: cardPrice(game, type), have: game.sap }) : S.noWhy[rsn];
+    const where = has ? fmt(S.canPlace, { n: has }) : rsn === 'light' ? why : `${S.noTarget[0].toLowerCase()}${S.noTarget.slice(1)}${why ? `: ${why}` : ''}`;
     text = `${S.names[type]}: ${S.desc[type] || ''} — ${where}`;
     short = `${S.names[type]} — ${where}`;
   } else if (game.hand.length > HAND_MAX) text = S.handOver;
@@ -435,6 +464,35 @@ function renderStatus() {
   $('banner').hidden = game.phase !== 'over';
   $('banner-text').textContent = game.result === 'win' ? S.win : game.reason === 'noTrunk' ? S.loseNoTrunk : S.lose;
   $('banner-new').textContent = S.newGame;
+}
+
+// Свет: сколько есть, сколько придёт, хватит ли на рост ствола
+function renderLight() {
+  const SP = game.cfg.sap;
+  const el = $('light');
+  el.textContent = '';
+  if (!SP) return;
+  const E = S.effects;
+  const leaves = B.allLeaves(game).length;
+  const income = SP.base + Math.floor(SP.perLeaf * leaves);
+  el.append(iconCanvas('sun', 18));
+  const b = document.createElement('b');
+  b.textContent = `${E.light}: ${game.sap}/${SP.cap}`;
+  el.append(b);
+  const parts = [fmt(E.lightIn, { n: income }), fmt(E.lightGrow, { n: SP.grow })];
+  // сколько клеток ствола вырастет в начале следующего хода и хватит ли на них света (если ничего не изменится)
+  if (game.phase === 'player' && game.trunk.length) {
+    const crown = game.cfg.crownBranches && game.trunk.filter((t) => t.L.length).length >= game.cfg.crownBranches && game.trunk.filter((t) => t.R.length).length >= game.cfg.crownBranches;
+    const worm = B.entsOfType(game, 'worm').length ? 1 : 0;
+    const want = 1 + (crown ? 1 : 0) + worm;
+    const next = Math.min(SP.cap, game.sap + income);
+    const can = Math.min(want, Math.floor(next / SP.grow));
+    if (can < want) parts.push(can ? fmt(E.lightShort, { n: can, of: want }) : E.lightNoGrow);
+  }
+  const sp = document.createElement('span');
+  sp.textContent = parts.join(' · ');
+  el.append(sp);
+  el.title = fmt(E.lightTitle, { base: SP.base, leaves, cap: SP.cap, grow: SP.grow });
 }
 
 function iconCanvas(type, px) {
@@ -467,6 +525,15 @@ function renderHand() {
     const label = document.createElement('span');
     label.textContent = S.names[type];
     btn.appendChild(label);
+    if (game.cfg.sap) {
+      const pr = cardPrice(game, type);
+      const bd = document.createElement('i');
+      bd.className = 'price' + (game.sap < pr ? ' short' : '');
+      bd.append(iconCanvas('sun', 11));
+      bd.append(String(pr));
+      bd.title = `${S.effects.light}: ${pr}`;
+      btn.appendChild(bd);
+    }
     btn.disabled = !playerPhase;
     btn.onclick = () => {
       closePop();
@@ -827,6 +894,8 @@ load();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
+// в играбельной копии без офлайн-кеша, чтобы правки сразу были видны
 
 // Живое поле: пока горит пожар, огненное кольцо или дым — огонь мерцает (решение владельца 07.12.2026).
 // 12-й круг: и всегда — падает снег, идёт дождь, летят листья (погода и сезон на фоне).

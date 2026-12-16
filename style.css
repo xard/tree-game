@@ -153,3 +153,18 @@ body.wide #actions { margin-top: 6px; }
 #pests .chip { display: inline-flex; align-items: center; gap: 3px; background: rgba(255, 138, 0, 0.16); border: 1px dashed #ff8a00; border-radius: 4px; padding: 1px 5px 1px 2px; color: #ffe2b8; }
 #pests .chip img { width: 20px; height: 20px; image-rendering: pixelated; }
 #pests .chip.no { opacity: 0.5; text-decoration: line-through; border-style: dotted; }
+
+/* играбельная копия: свет, цены карт, вторая полоса прогноза */
+#pests2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; color: #e8d9b0; padding: 0 2px 3px; opacity: 0.8; }
+#pests2:empty { display: none; }
+#pests2 .lab { font-weight: 600; }
+#pests2 .chip { display: inline-flex; align-items: center; gap: 3px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 207, 122, 0.45); border-radius: 4px; padding: 1px 5px 1px 2px; }
+#pests2 .chip img { width: 18px; height: 18px; image-rendering: pixelated; }
+#light { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 12px; color: #ffe08a; }
+#light b { font-size: 14px; color: #ffd23f; }
+#light span { opacity: 0.85; }
+#light canvas { image-rendering: pixelated; }
+.card { position: relative; }
+.card .price { position: absolute; top: 1px; right: 2px; display: inline-flex; align-items: center; gap: 1px; font-style: normal; font-size: 11px; font-weight: 700; color: #7a4a00; }
+.card .price.short { color: #b0281a; }
+.card .price canvas { image-rendering: pixelated; }

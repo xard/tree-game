@@ -1,6 +1,6 @@
 // Боты для headless-симулятора. Бот видит только публичное API движка.
 
-import { applyAction, legalTargets } from '../src/engine/engine.js';
+import { applyAction, legalTargets, cardPrice } from '../src/engine/engine.js';
 import { HAND_MAX, seasonOf } from '../src/engine/cards.js';
 import * as B from '../src/engine/board.js';
 
@@ -152,7 +152,7 @@ export function greedyBot(seed) {
       for (let guard = 0; guard < 20; guard++) {
         const playable = s.hand
           .map((c) => ({ c, type: s.cards[c].type, ts: botTargets(s, c) }))
-          .filter((x) => x.ts.length && !hold.has(x.type));
+          .filter((x) => x.ts.length && !hold.has(x.type) && sapOk(s, x.type));
         if (!playable.length) break;
         playable.sort((a, b) => PRIORITY.indexOf(a.type) - PRIORITY.indexOf(b.type));
         const { c, type, ts } = playable[0];
@@ -187,4 +187,13 @@ export function playGame(createGame, seed, bot) {
     if (++actions > 500) throw new Error('game stuck, seed ' + seed);
   }
   return s;
+}
+
+// опыт 15-го круга: разумный игрок оставляет сока на рост ствола в следующем ходу
+function sapOk(s, type) {
+  const SP = s.cfg.sap;
+  if (!SP) return true;
+  const income = SP.base + Math.floor(SP.perLeaf * B.allLeaves(s).length) + Math.floor((SP.perBranch || 0) * B.allBranchCells(s).length);
+  const reserve = Math.max(0, SP.grow - income);
+  return s.sap - cardPrice(s, type) >= reserve;
 }
