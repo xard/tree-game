@@ -168,3 +168,12 @@ body.wide #actions { margin-top: 6px; }
 .card .price { position: absolute; top: 1px; right: 2px; display: inline-flex; align-items: center; gap: 1px; font-style: normal; font-size: 11px; font-weight: 700; color: #7a4a00; }
 .card .price.short { color: #b0281a; }
 .card .price canvas { image-rendering: pixelated; }
+
+/* tree-v23: значки картинками; на телефоне полосы прогноза — одни значки в одну строку */
+img.ic { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+#light img.ic, .card .price img.ic { display: inline-block; }
+body:not(.wide) #pests, body:not(.wide) #pests2 { flex-wrap: nowrap; gap: 3px; min-height: 0; padding: 1px 2px; overflow: hidden; font-size: 11px; }
+body:not(.wide) #pests .lab, body:not(.wide) #pests2 .lab { white-space: nowrap; }
+body:not(.wide) #pests .chip, body:not(.wide) #pests2 .chip { padding: 0 1px; flex: none; }
+body:not(.wide) #pests .chip > span, body:not(.wide) #pests2 .chip > span { display: none; }
+body:not(.wide) #light { font-size: 11px; gap: 0 6px; line-height: 1.25; }

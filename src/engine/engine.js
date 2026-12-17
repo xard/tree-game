@@ -48,7 +48,7 @@ export function createGame(seed, opts = {}) {
     // дебафов 1 за ход весной и 2 — с лета. Симулятор может подставить другие настройки для опытов.
     cfg: {
       // дебафов за ход (весна, лето, осень, зима): 5-5-5-5 — 10-й круг, решение владельца 12.12.2026 (было 4-4-5-5)
-      growthBlock: ['pest', 'fire'], debuffs: [6, 6, 6, 6], // 6-6-6-6 — 14-й круг, решение владельца 16.12.2026 (было 5-5-5-5)
+      growthBlock: ['pest', 'fire'], debuffs: [5, 5, 5, 5], // 5-5-5-5 — решение владельца 17.12.2026 (в 14-м круге было 6-6-6-6)
       calmTurns: 2, hungry: true,
       // Яйца на землю (решение владельца 10.12.2026): птица, сидящая в гнезде, каждый ход несёт яйцо, оно падает.
       // Полёвка и змея съедают одно и уходят; бобр и медведь — два и уходят, при одном съедают его и ход стоят.
@@ -419,7 +419,10 @@ export function applyAction(state, action) {
       if (i < 0) throw new Error('no such card');
       s.hand.splice(i, 1);
       cardTo(s, action.card, 'discard');
-      log(s, 'discard', { what: s.cards[action.card].type, card: action.card });
+      // свет: сброшенная карта возвращает свою цену (17.12, tree-v23)
+      const back = s.cfg.sap ? Math.min(cardPrice(s, s.cards[action.card].type), s.cfg.sap.cap - s.sap) : 0;
+      if (back > 0) s.sap += back;
+      log(s, 'discard', { what: s.cards[action.card].type, card: action.card, ...(back > 0 ? { light: back } : {}) });
       break;
     }
     case 'end': {

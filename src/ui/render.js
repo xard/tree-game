@@ -43,6 +43,10 @@ const TRUNK_COL = 3;
 
 // --- кеш спрайтов: каждый спрайт один раз рисуется в offscreen-canvas 16×16
 const cache = new Map();
+// Телефон при входе в полноэкранный режим может очистить скрытые холсты — тогда кеш сбрасывается и спрайты рисуются заново.
+export function clearSpriteCache() {
+  cache.clear();
+}
 // outline — светлая обводка в 1 пиксель спрайта, чтобы существо не сливалось со стволом.
 export function spriteCanvas(name, outline = false) {
   const key = outline ? `${name}+o` : name;
@@ -52,7 +56,7 @@ export function spriteCanvas(name, outline = false) {
   const c = document.createElement('canvas');
   c.width = SIZE;
   c.height = SIZE;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true }); // холст в памяти процессора — телефон его не сбрасывает
   const on = (x, y) => x >= 0 && y >= 0 && x < SIZE && y < SIZE && rows[y][x] !== '.';
   if (outline) {
     g.fillStyle = OUTLINE;

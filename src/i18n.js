@@ -58,7 +58,7 @@ export const STRINGS = {
       lightGrow: 'рост ствола: {n} света за клетку',
       lightShort: 'света хватит на рост {n} из {of} клеток',
       lightNoGrow: 'света не хватит — ствол не вырастет',
-      lightTitle: 'Свет: листья ловят свет. В начале хода приходит {base} + 1 за каждый лист (сейчас листьев: {leaves}), копится до {cap}. Каждая клетка роста ствола стоит {grow} света (рост от дождя — бесплатно), карты стоят свет — цена в углу карты.',
+      lightTitle: 'Свет: листья ловят свет. В начале хода приходит {base} + 1 за каждый лист (сейчас листьев: {leaves}), копится до {cap}. Каждая клетка роста ствола стоит {grow} света (рост от дождя — бесплатно), карты стоят свет — цена в углу карты; сброшенная карта возвращает свою цену.',
       noGrow: 'ствол не растёт: {what}',
     },
     seed: 'Партия',
@@ -336,7 +336,7 @@ export const STRINGS = {
       'birdScared:away': 'Змея спугнула птицу — птица улетела',
       gain: 'На руку: {what} ({why})',
       play: 'Сыграно: {what}',
-      discard: 'В отбой: {what}',
+      discard: 'В отбой: {what}', discardLight: 'В отбой: {what} · +{light} света',
       reshuffle: 'Колода «{deck}» замешана заново из отбоя',
       branchCellLost: 'Потеряна клетка ветки ({by})',
       leafShield: 'Лист ушёл вместо клетки ветки ({by})',
@@ -435,6 +435,7 @@ export const STRINGS = {
 <p>У дерева есть <b>свет</b> — его ловят листья. В начале каждого хода приходит 4 света и ещё 1 за каждый лист на дереве. Свет копится, но не больше 10 (счётчик — рядом с кнопкой «Закончить ход»).</p>
 <ul><li><b>Рост ствола стоит свет:</b> каждая клетка — 2 света, и при обычном росте, и при пышной кроне, и от червей. Не хватает света — ствол не вырастет. Рост от дождя — бесплатно.</li>
 <li><b>Каждая карта стоит свет</b> — цена с солнышком в углу карты: лист — 0; ветка, кора, трава, цветок, пчела, улей, гнездо — 1; куст, птица, дятел, белка, ёж, муравейник — 3; сова и черви — 4. Карту, на которую не хватает света, сыграть нельзя: она бледная и остаётся на руке.</li>
+<li><b>Сброс возвращает свет:</b> сбросили карту — получили её цену светом (но не больше 10).</li>
 <li><b>Прогноз на 2 хода:</b> над деревом видно, кто придёт в конце этого хода, а ниже — кто придёт в конце следующего.</li></ul>
 <p>Главный выбор каждого хода — потратить свет на защиту сейчас или оставить на рост и на сильные карты потом.</p>
 <h2>Цель</h2>
@@ -445,7 +446,7 @@ export const STRINGS = {
 <li>Сразу видна погода этого хода (прогноз — на шкале погоды и в строке над полем). Сменить её нельзя.</li>
 <li>Вы кладёте карты (нажмите карту, потом место на дереве). На руке — не больше 5 карт.</li>
 <li>Существа действуют в порядке появления.</li>
-<li>Приходят дебафы: по шесть за ход в любой сезон. Они вытягиваются в начале хода и видны заранее: полоска «В конце хода придут» над полем, а бледные значки в оранжевых рамках на дереве показывают, где они сядут, если закончить ход сейчас (зачёркнутые не сядут). Двух одинаковых вредителей на дереве не бывает: если такой уже есть в начале хода, вместо него тянется другой; если он появился за ход — пришедший уходит обратно в колоду. Первые 2 хода тихие: дебафов и пожара нет. Карты не к сезону не приходят, пока в колоде есть другие: цветы, пчёлы, гнёзда, гусеницы и кукушки — только весной и летом; трава, ёж, муравейник, черви, змея, медведь и короед — не зимой; кора осенью выпадает вдвое чаще.</li>
+<li>Приходят дебафы: по пять за ход в любой сезон. Они вытягиваются в начале хода и видны заранее: полоска «В конце хода придут» над полем, а бледные значки в оранжевых рамках на дереве показывают, где они сядут, если закончить ход сейчас (зачёркнутые не сядут). Двух одинаковых вредителей на дереве не бывает: если такой уже есть в начале хода, вместо него тянется другой; если он появился за ход — пришедший уходит обратно в колоду. Первые 2 хода тихие: дебафов и пожара нет. Карты не к сезону не приходят, пока в колоде есть другие: цветы, пчёлы, гнёзда, гусеницы и кукушки — только весной и летом; трава, ёж, муравейник, черви, змея, медведь и короед — не зимой; кора осенью выпадает вдвое чаще.</li>
 <li>Приходит погода из прогноза; эффект зависит от сезона. Дождь весной и летом добавляет стволу 2 клетки, если рост ничто не держит. Осенний ливень не смывает тех, кто сидит в дупле.</li></ol>
 <h2>Защита</h2>
 <p>Кора принимает удар вместо клетки ствола. Ветки от 2 клеток с обеих сторон защищают клетку ствола от бобра и медведя: сначала теряется левая, потом правая. Лист защищает свою клетку ветки: вместо клетки уходит лист (сначала верхний). Если теряется вся ветка, клетки проверяются от ствола наружу: клетка с листом теряет лист и остаётся, первая клетка без листа теряется вместе со всем, что дальше.</p>
@@ -516,7 +517,7 @@ export const STRINGS = {
       lightGrow: 'trunk growth: {n} light per cell',
       lightShort: 'light for {n} of {of} trunk cells',
       lightNoGrow: 'not enough light — the trunk won\'t grow',
-      lightTitle: 'Light: leaves catch light. At the start of each turn you get {base} + 1 per leaf (leaves now: {leaves}), stored up to {cap}. Each trunk cell that grows costs {grow} light (rain growth is free); cards cost light — the price is in the card corner.',
+      lightTitle: 'Light: leaves catch light. At the start of each turn you get {base} + 1 per leaf (leaves now: {leaves}), stored up to {cap}. Each trunk cell that grows costs {grow} light (rain growth is free); cards cost light — the price is in the card corner; a discarded card gives its price back.',
       noGrow: 'trunk not growing: {what}',
     },
     seed: 'Game',
@@ -774,7 +775,7 @@ export const STRINGS = {
       'birdScared:away': 'A snake scared a bird — it flew away',
       gain: 'To hand: {what} ({why})',
       play: 'Played: {what}',
-      discard: 'Discarded: {what}',
+      discard: 'Discarded: {what}', discardLight: 'Discarded: {what} · +{light} light',
       reshuffle: 'Deck "{deck}" reshuffled from discard',
       branchCellLost: 'A branch cell was lost ({by})',
       leafShield: 'A leaf went instead of its branch cell ({by})',
@@ -873,6 +874,7 @@ export const STRINGS = {
 <p>The tree has <b>light</b> — leaves catch it. At the start of each turn you get 4 light plus 1 per leaf on the tree. Light is stored, up to 10 (the counter is next to the “End turn” button).</p>
 <ul><li><b>Trunk growth costs light:</b> each cell costs 2 light — normal growth, full crown and worms alike. Not enough light — the trunk won't grow. Growth from rain is free.</li>
 <li><b>Every card costs light</b> — the price with a little sun is in the card corner: leaf — 0; branch, bark, grass, flower, bee, hive, nest — 1; bush, bird, woodpecker, squirrel, hedgehog, anthill — 3; owl and worms — 4. A card you can't afford can't be played: it is pale and stays in hand.</li>
+<li><b>Discarding gives light back:</b> discard a card and you get its price in light (up to 10).</li>
 <li><b>Two-turn forecast:</b> above the tree you see who comes at the end of this turn, and below it — who comes at the end of the next one.</li></ul>
 <p>The key choice every turn: spend light on defence now, or keep it for growth and strong cards later.</p>
 <h2>Goal</h2>
@@ -883,7 +885,7 @@ export const STRINGS = {
 <li>This turn's weather is known in advance (forecast on the weather track and in the line above the board). It can't be changed.</li>
 <li>Play cards (tap a card, then a spot on the tree). Keep at most 5 cards in hand.</li>
 <li>Creatures act in order of arrival.</li>
-<li>Debuffs arrive: six per turn in every season. They are drawn at the start of the turn and shown in advance: the “Coming at the end of the turn” strip above the board, and pale icons in orange frames on the tree show where they will land if you end the turn now (crossed-out ones won't land). There are never two of the same pest on the tree: if one is already there at the start of the turn, another is drawn instead; if it appeared during the turn, the newcomer goes back to the deck. The first 2 turns are calm: no debuffs and no fire. Out-of-season cards don't come while the deck has others: flowers, bees, nests, caterpillars and cuckoos only in spring and summer; grass, hedgehogs, anthills, worms, snakes, bears and bark beetles not in winter; bark comes twice as often in autumn.</li>
+<li>Debuffs arrive: five per turn in every season. They are drawn at the start of the turn and shown in advance: the “Coming at the end of the turn” strip above the board, and pale icons in orange frames on the tree show where they will land if you end the turn now (crossed-out ones won't land). There are never two of the same pest on the tree: if one is already there at the start of the turn, another is drawn instead; if it appeared during the turn, the newcomer goes back to the deck. The first 2 turns are calm: no debuffs and no fire. Out-of-season cards don't come while the deck has others: flowers, bees, nests, caterpillars and cuckoos only in spring and summer; grass, hedgehogs, anthills, worms, snakes, bears and bark beetles not in winter; bark comes twice as often in autumn.</li>
 <li>The forecast weather arrives; its effect depends on the season. Rain in spring and summer adds 2 trunk cells unless something holds growth back. The autumn downpour does not wash out whoever sits in a hollow.</li></ol>
 <h2>Protection</h2>
 <p>Bark takes a hit instead of a trunk cell. Branches of 2 cells or more on both sides protect a trunk cell from beavers and bears: the left one goes first, then the right. A leaf protects its branch cell: the leaf goes instead of the cell (top leaf first). When a whole branch is lost, cells are checked from the trunk outward: a cell with a leaf loses the leaf and stays, the first cell without one is lost with everything beyond it.</p>
@@ -933,7 +935,7 @@ export function eventText(lang, e) {
   if (e.type === 'gain' && e.why === 'deal') return null; // раздачу показываем одной строкой в UI
   const sub = e.type === 'mooseLeaves' || e.type === 'anthillGone' ? e.why : e.type === 'hurricane' && !e.n ? '0' : e.type === 'birdScared' && e.away ? 'away'
     : e.type === 'grow' && e.why ? e.why : SUB_WHAT.has(e.type) ? e.what : SUB_CAUSE.has(e.type) ? e.cause : null;
-  const tpl = e.type === 'fireOut' && e.cause === 'burnedOut' ? S.ev.fireBurnedOut : (sub && S.ev[`${e.type}:${sub}`]) || S.ev[e.type];
+  const tpl = e.type === 'fireOut' && e.cause === 'burnedOut' ? S.ev.fireBurnedOut : e.type === 'discard' && e.light ? S.ev.discardLight : (sub && S.ev[`${e.type}:${sub}`]) || S.ev[e.type];
   if (!tpl) return null;
   const name = (t) => S.names[t] || t || '';
   const params = {

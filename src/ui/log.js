@@ -268,6 +268,9 @@ export function buildLog(game, lang, maxTurns = 12) {
 // --- DOM
 
 const urls = new Map();
+export function clearIconCache() {
+  urls.clear();
+}
 function iconUrl(name) {
   if (urls.has(name)) return urls.get(name);
   const c = spriteCanvas(name);

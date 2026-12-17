@@ -593,20 +593,20 @@ test('тихое начало (Q-37, с 03.12.2026 — 2 хода): на 1–2 �
   assert.equal(s.fx.wildfire, true);
 });
 
-test('дебафы (14-й круг, 16.12.2026): по 6 за ход во все сезоны, вытягиваются в начале хода', () => {
-  const kinds = ['cuckoo', 'beetle', 'crow', 'vole', 'mistletoe', 'fungus', 'wolf'];
+test('дебафы (17.12.2026): по 5 за ход во все сезоны, вытягиваются в начале хода', () => {
+  const kinds = ['cuckoo', 'beetle', 'crow', 'vole', 'mistletoe', 'fungus'];
   for (const turn of [5, 10, 18, 28]) {
     let s = blank({ trunk: 5, turn: turn - 1 });
     s = noDebuff(s);
     s.fc.debuffs = [];
     for (const k of kinds) s.decks.debuff.push(card(s, k, 'sink'));
     s = endTurn(s);
-    assert.equal(s.fc.debuffs.length, 6, `ход ${turn}: в прогнозе 6`);
-    assert.equal(new Set(s.fc.debuffs.map((c) => s.cards[c].type)).size, 6, 'без повторов');
-    assert.equal(s.decks.debuff.length, 1, 'седьмой остался в колоде');
+    assert.equal(s.fc.debuffs.length, 5, `ход ${turn}: в прогнозе 5`);
+    assert.equal(new Set(s.fc.debuffs.map((c) => s.cards[c].type)).size, 5, 'без повторов');
+    assert.equal(s.decks.debuff.length, 1, 'шестой остался в колоде');
     const shown = s.fc.debuffs.slice();
     s = endTurn(s);
-    assert.deepEqual(events(s, 'debuff').slice(-6).map((e) => e.what), shown.map((c) => s.cards[c].type), 'пришли те, что были в прогнозе');
+    assert.deepEqual(events(s, 'debuff').slice(-5).map((e) => e.what), shown.map((c) => s.cards[c].type), 'пришли те, что были в прогнозе');
   }
 });
 
@@ -1295,7 +1295,7 @@ test('прогноз погоды: виден заранее, приходит �
   assert.equal(s.log.find((e) => e.type === 'weather').what, s.cards[w].type);
 });
 
-test('колоды 6-го круга: лось 3, волк 2, ураган 2, ёж 2, муравейник 2; орлов 3, кукушек 4, дебафов 6-6-6-6 (14-й круг)', () => {
+test('колоды 6-го круга: лось 3, волк 2, ураган 2, ёж 2, муравейник 2; орлов 3, кукушек 4, дебафов 5-5-5-5 (17.12.2026)', () => {
   const s = createGame('decks6');
   const count = (deck, type) => Object.values(s.cards).filter((c) => c.deck === deck && c.type === type).length;
   assert.equal(count('debuff', 'moose'), 3);
@@ -1305,7 +1305,7 @@ test('колоды 6-го круга: лось 3, волк 2, ураган 2, ё
   assert.equal(count('buff', 'anthill'), 2);
   assert.equal(count('debuff', 'beaver'), 8);
   for (const x of ['vole', 'crow', 'mistletoe', 'fungus']) assert.equal(count('debuff', x), 3, x);
-  assert.deepEqual(s.cfg.debuffs, [6, 6, 6, 6]);
+  assert.deepEqual(s.cfg.debuffs, [5, 5, 5, 5]);
   assert.equal(count('debuff', 'eagle'), 3, 'орлов 3 (10-й круг)');
   assert.equal(count('debuff', 'cuckoo'), 4, 'кукушек 4 (10-й круг)');
 });
@@ -1719,4 +1719,26 @@ test('прогноз вредителей (14-й круг, 16.12.2026): тако
   assert.equal(events(s, 'debuff').filter((e) => e.what === 'beaver').length, 1, 'пришёл один бобр');
   assert.equal(events(s, 'debuffSwap').length, 1, 'второй вернулся');
   assert.ok(s.decks.debuff.length + s.fc.debuffs.length >= 1, 'карта не пропала');
+});
+
+test('свет (17.12.2026): сброшенная карта возвращает свою цену, не выше предела', () => {
+  const price = { branch: 1, leaf: 0, bark: 1, grass: 1, bush: 3, flower: 1, bee: 1, hive: 1, nest: 1, bird: 3, woodpecker: 3, squirrel: 3, hedgehog: 3, anthill: 3, owl: 4, worm: 4 };
+  const cfg = { sap: { start: 2, base: 4, perLeaf: 1, grow: 2, cap: 10, price } };
+  let s = createGame('light-discard', { cfg });
+  const id = s.hand.find((c) => price[s.cards[c].type] > 0);
+  assert.ok(id, 'в руке есть платная карта');
+  const p = price[s.cards[id].type];
+  s.sap = 1;
+  s = applyAction(s, { type: 'discard', card: id });
+  assert.equal(s.sap, 1 + p);
+  assert.equal(s.log.at(-1).light, p);
+  let t = createGame('light-discard', { cfg });
+  t.sap = 10;
+  t = applyAction(t, { type: 'discard', card: id });
+  assert.equal(t.sap, 10, 'выше предела не растёт');
+  assert.equal(t.log.at(-1).light, undefined);
+  let u = createGame('light-discard');
+  const before = u.sap;
+  u = applyAction(u, { type: 'discard', card: u.hand[0] });
+  assert.equal(u.sap, before, 'без света — как раньше');
 });

@@ -6,9 +6,9 @@ import { buildSteps, playSteps } from './anim.js';
 import { HAND_MAX, seasonOf, LIVING, weatherShown } from '../engine/cards.js';
 import * as B from '../engine/board.js';
 import { STRINGS, detectLang, fmt, countPhrase } from '../i18n.js';
-import { renderLogInto, richText, iconImg, placeText } from './log.js';
+import { renderLogInto, richText, iconImg, placeText, clearIconCache } from './log.js';
 import {
-  COLS, ROWS, drawBoard, drawTrack, drawSprite, targetRect, cellRect, cellAt, CARD_ICON, boardH, trackGeom, waitingGroups, bushBeavers,
+  COLS, ROWS, drawBoard, drawTrack, clearSpriteCache, targetRect, cellRect, cellAt, CARD_ICON, boardH, trackGeom, waitingGroups, bushBeavers,
   entPlacements, waitingEnts,
 } from './render.js';
 
@@ -19,7 +19,7 @@ const PLAY_CFG = {
   forecast2: true,
 };
 const newGame = (sd) => createGame(sd, { cfg: PLAY_CFG });
-const SAVE_KEY = 'tree-save-v12'; // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
+const SAVE_KEY = 'tree-save-v13'; // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -252,13 +252,17 @@ function layout() {
     cell = Math.min(vw / COLS, (vh - rest) / (ROWS + 0.5));
   }
   applySize(snapCell(Math.max(16, cell), dpr, wide), wide, vw, dpr);
-  if (!wide) {
-    // доводка по факту: низ кнопок должен совпасть с низом экрана
+  if (!wide) fitPhone(vh, vw, dpr);
+}
+
+// Телефон, доводка по факту: низ кнопок должен быть не ниже низа экрана (полосы прогноза и света меняют высоту).
+function fitPhone(vh = window.innerHeight, vw = document.documentElement.clientWidth || window.innerWidth, dpr = window.devicePixelRatio || 1) {
+  for (let k = 0; k < 4; k++) {
     const over = $('controls').getBoundingClientRect().bottom + window.scrollY - vh;
-    if (Math.abs(over) > 1) {
-      const fit = Math.min(vw / COLS, C - over / (ROWS + 0.5));
-      applySize(snapCell(Math.max(16, fit), dpr, false), wide, vw, dpr);
-    }
+    if (Math.abs(over) <= 1) return;
+    const c = snapCell(Math.max(16, Math.min(vw / COLS, C - over / (ROWS + 0.5))), dpr, false);
+    if (c === C) return;
+    applySize(c, false, vw, dpr);
   }
 }
 
@@ -352,6 +356,7 @@ function renderAll(resized = false) {
   renderStatus();
   renderHand();
   renderLog();
+  if (!document.body.classList.contains('wide')) fitPhone();
   drawAll();
 }
 
@@ -495,17 +500,10 @@ function renderLight() {
   el.title = fmt(E.lightTitle, { base: SP.base, leaves, cap: SP.cap, grow: SP.grow });
 }
 
+// Значок — картинкой, а не холстом: холсты телефон очищает при входе в полноэкранный режим.
 function iconCanvas(type, px) {
-  const c = document.createElement('canvas');
-  const dpr = window.devicePixelRatio || 1;
-  c.width = px * dpr;
-  c.height = px * dpr;
-  c.style.width = `${px}px`;
-  c.style.height = `${px}px`;
-  const g = c.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  drawSprite(g, CARD_ICON[type] || type, 0, 0, px * dpr);
-  return c;
+  const img = iconImg(CARD_ICON[type] || type, px, 'ic');
+  return img || document.createElement('span');
 }
 
 function renderHand() {
@@ -886,6 +884,21 @@ function bind() {
     clearTimeout(t);
     t = setTimeout(() => renderAll(true), 100);
   });
+  // Полноэкранный режим, возврат в приложение: телефон мог очистить холсты и поменять размер окна не сразу —
+  // заново рисуем спрайты и пересчитываем раскладку, и ещё раз чуть позже.
+  const refresh = () => {
+    clearSpriteCache();
+    clearIconCache();
+    renderAll(true);
+  };
+  const later = () => {
+    for (const ms of [150, 500, 1200]) setTimeout(refresh, ms);
+  };
+  document.addEventListener('fullscreenchange', later);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && later());
+  window.addEventListener('pageshow', (e) => e.persisted && later());
+  $('board').addEventListener('contextrestored', refresh);
+  $('track').addEventListener('contextrestored', refresh);
 }
 
 bind();
@@ -895,7 +908,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
-// в играбельной копии без офлайн-кеша, чтобы правки сразу были видны
 
 // Живое поле: пока горит пожар, огненное кольцо или дым — огонь мерцает (решение владельца 07.12.2026).
 // 12-й круг: и всегда — падает снег, идёт дождь, летят листья (погода и сезон на фоне).
