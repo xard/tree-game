@@ -1011,11 +1011,11 @@ function act(s, e) {
   }
 }
 
-function makeNest(s, cellId) {
+function makeNest(s, cellId, by) {
   // Гнездо берётся из колоды бафов, если там есть; иначе — жетон.
   const card = takeFromDeck(s, 'buff', 'nest', false);
   const nest = addEnt(s, 'nest', cellId, { card });
-  log(s, 'nestBuilt', { cell: cellId });
+  log(s, 'nestBuilt', { cell: cellId, by }); // by — птица, которая вьёт (для анимации)
   return nest;
 }
 
@@ -1035,7 +1035,7 @@ function actBird(s, e) {
   if (birdPrey(s).length) return birdHunt(s, e);
   // На следующий ход на клетке птицы появляется гнездо, если слот объекта свободен (Q-7).
   if (!e.in && e.born < s.turn && B.branchCell(s, e.at) && !B.cellObject(s, e.at)) {
-    e.in = makeNest(s, e.at).id;
+    e.in = makeNest(s, e.at, e.id).id;
   }
   return undefined;
 }
@@ -1052,7 +1052,7 @@ function birdHunt(s, bird) {
     bird.in = obj ? obj.id : null;
   }
   // …и сразу вьёт гнездо. TODO(spec Q-9): если на клетку гусеницы сесть нельзя, птица вьёт гнездо у себя.
-  if (!bird.in && B.branchCell(s, bird.at) && !B.cellObject(s, bird.at)) bird.in = makeNest(s, bird.at).id;
+  if (!bird.in && B.branchCell(s, bird.at) && !B.cellObject(s, bird.at)) bird.in = makeNest(s, bird.at, bird.id).id;
 }
 
 function actWoodpecker(s, e) {
@@ -1546,18 +1546,9 @@ function actChick(s, e) {
   if (nest && s.ents[nest]) {
     addEnt(s, 'cuckoo', at, { in: nest });
     log(s, 'chickGrows', { cell: at });
-    repelSquirrel(s, at);
   }
 }
 
-// Кукушка прогоняет белку. TODO(spec): прогоняется ближайшая к кукушке белка.
-function repelSquirrel(s, fromCell) {
-  const sq = B.nearest(s, fromCell, B.entsOfType(s, 'squirrel'), (x) => x.at);
-  if (sq) {
-    removeEnt(s, sq.id, 'deck', 'cuckoo');
-    log(s, 'squirrelRepelled', { cause: 'cuckoo' });
-  }
-}
 
 // ---------------------------------------------------------------- конец хода
 
@@ -1923,7 +1914,7 @@ function eagleArrive(s, card, exceptNest = null) {
 }
 
 // 10-й круг (решение владельца 10.12.2026): кукушка занимает пустое гнездо (как раньше — красное яйцо);
-// гнезда нет — занимает дупло (белку оттуда прогоняет) и сидит, пока не прогонят;
+// гнезда нет — занимает свободное дупло (белку не трогает, 18.12.2026) и сидит, пока не прогонят;
 // нет и дупла — съедает орех и улетает.
 function cuckooArrives(s, c, back) {
   const worm = B.entsOfType(s, 'worm')[0];
@@ -1937,17 +1928,12 @@ function cuckooArrives(s, c, back) {
   if (nest) {
     addEnt(s, 'cuckoo', nest.at, { card: c, in: nest.id });
     log(s, 'cuckooTakesNest', { cell: nest.at });
-    repelSquirrel(s, nest.at);
     return undefined;
   }
-  const hol = s.trunk.filter((t) => t.hollow && !B.entsAt(s, t.id).some((x) => x.type === 'cuckoo' || x.type === 'owl'));
+  // 18.12.2026 (решение владельца): кукушка белку не трогает — садится только в свободное дупло
+  const hol = s.trunk.filter((t) => t.hollow && !B.entsAt(s, t.id).some((x) => x.type === 'cuckoo' || x.type === 'owl' || x.type === 'squirrel'));
   if (hol.length) {
-    // 18.12.2026: кукушка выбирает дупло с белкой и прогоняет её (раньше садилась в пустое дупло, если такое было)
-    const t = hol.find((x) => B.entsAt(s, x.id).some((y) => y.type === 'squirrel')) || hol[0];
-    for (const q of B.entsAt(s, t.id).filter((y) => y.type === 'squirrel')) {
-      removeEnt(s, q.id, 'deck', 'cuckoo');
-      log(s, 'squirrelRepelled', { cause: 'cuckoo' });
-    }
+    const t = hol[0];
     addEnt(s, 'cuckoo', t.id, { card: c, slot: 'hollow' });
     log(s, 'cuckooTakesHollow', { cell: t.id });
     return undefined;

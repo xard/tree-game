@@ -19,7 +19,7 @@ const PLAY_CFG = {
   forecast2: true,
 };
 const newGame = (sd) => createGame(sd, { cfg: PLAY_CFG });
-const SAVE_KEY = 'tree-save-v14'; // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
+const SAVE_KEY = 'tree-save-v15'; // v15 — кукушка не трогает белку (18.12.2026) // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];

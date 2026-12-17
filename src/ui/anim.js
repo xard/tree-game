@@ -120,6 +120,9 @@ const CHEW = { beaverGnaws: 'wood', beaverEatsBush: 'leaf', beetleEats: 'wood', 
 const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats', 'hedgehogEats', 'hedgehogChases', 'crowSteals', 'crowBreaks', 'cuckooEatsNut', 'owlEats']);
 // долбит клювом: несколько быстрых ударов в ствол, летят щепки (18.12.2026)
 const PECK = new Set(['hollowMade']);
+// 18.12.2026: пчела кружит над цветком (опыляет), птица вьёт гнездо — подпрыгивает, летят веточки
+const BUZZ = new Set(['pollinate']);
+const WEAVE = new Set(['nestBuilt']);
 const CHIPS = { wood: ['#8a5a2b', '#c89b5a'], leaf: ['#4f9a3a', '#9ccc65'], honey: ['#f2c14e', '#e0a800'], nut: ['#7a4a1e', '#b07a3a'] };
 
 const HIT = new Set([
@@ -286,7 +289,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     if (!e.by || actors.has(e.by)) continue;
     const a = d.pp.get(e.by) || d.cp.get(e.by);
     if (!a || d.added.some((x) => x.it.id === e.by)) continue;
-    const kind = CHEW[e.type] ? 'chew' : PECK.has(e.type) ? 'peck' : LUNGE.has(e.type) ? 'lunge' : e.type === 'nut' ? 'nut' : null;
+    const kind = CHEW[e.type] ? 'chew' : PECK.has(e.type) ? 'peck' : BUZZ.has(e.type) ? 'buzz' : WEAVE.has(e.type) ? 'weave' : LUNGE.has(e.type) ? 'lunge' : e.type === 'nut' ? 'nut' : null;
     if (!kind) continue;
     const prey = e.who ? d.pp.get(e.who) : null; // бросок — на саму жертву, а не на клетку (14-й круг)
     actors.set(e.by, { e, kind, a, b: d.cp.get(e.by) || null, target: prey ? { x: prey.x, y: prey.y, w: prey.size, h: prey.size } : hitRect(e, d, C) });
@@ -300,6 +303,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const eagle = step.events.find((e) => e.type === 'eagleTakes');
   if (eagle) for (const x of d.removed) if (x.ev && x.ev.cause === 'eagle') x.ev = { ...x.ev, carried: true };
   const nutFall = step.events.find((e) => e.type === 'nutsFall');
+  const trample = step.events.some((e) => e.type === 'mooseTramples');
   // волк: прибегает, воет, убегает; бобр убегает сразу, птицы — после воя
   const wolfEv = step.events.find((e) => e.type === 'wolfHowls');
   // ураган: вихрь проходит по полю слева направо и уносит листья
@@ -473,9 +477,11 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         continue;
       }
       if (kind === 'trampled') {
-        // растоптан: сплющивается к земле
-        const hh = it.size * (1 - e * 0.85);
-        drawSprite(g, it.sprite, it.x - it.size * e * 0.1, it.y + it.size - hh, it.size * (1 + e * 0.2), Math.max(0, 1 - e * e));
+        // растоптан: сплющивается к земле (если лось только пришёл — когда он затопал), летят травинки
+        const k = trample && d.added.some((x) => x.it.type === 'moose') ? ease(clamp((te - 0.6) / 0.4)) : e;
+        const hh = it.size * (1 - k * 0.85);
+        drawSprite(g, it.sprite, it.x - it.size * k * 0.1, it.y + it.size - hh, it.size * (1 + k * 0.2), Math.max(0, 1 - k * k));
+        if (k > 0 && k < 1) chips(g, it.x + it.size / 2, it.y + it.size * 0.7, k, C * 0.6, 'leaf', 5);
         continue;
       }
       if (kind === 'blown') drawSprite(g, it.sprite, it.x + e * C * 4, it.y - Math.sin(e * Math.PI) * C * 0.6, it.size, a);
@@ -530,8 +536,11 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
           g.restore();
         }
       } else if (LIVING_T.has(it.type) && !pop) {
-        const p = arrivePath(it, te, W, C);
-        drawSprite(g, it.sprite, p.x, p.y, it.size);
+        // лось пришёл и топчет траву: подошёл, потом топает на месте (18.12.2026)
+        const stomp = it.type === 'moose' && trample;
+        const p = arrivePath(it, stomp ? clamp(te / 0.6) : te, W, C);
+        const hop = stomp && te > 0.6 ? Math.abs(Math.sin(((te - 0.6) / 0.4) * Math.PI * 3)) * C * 0.15 : 0;
+        drawSprite(g, it.sprite, p.x, p.y - hop, it.size);
       } else {
         const sz = it.size * Math.min(1, e * 1.3);
         drawSprite(g, it.sprite, it.x + (it.size - sz) / 2, it.y + (it.size - sz) / 2, sz);
@@ -580,8 +589,26 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
           y = lerp(ty, end.y, k);
         }
         const sz = lerp(ac.a.size, end.size, clamp(te));
+        if (ac.a.type === 'woodpecker' && te > 0.4 && te < 0.7) {
+          // дятел достаёт короеда: несколько ударов клювом (18.12.2026)
+          x += Math.pow(Math.max(0, Math.sin(((te - 0.4) / 0.3) * Math.PI * 4)), 3) * C * 0.12;
+        }
         drawSprite(g, sprite, x, y, sz, ac.b ? 1 : Math.max(0, 1 - clamp((te - 0.6) / 0.4)));
         if (te > 0.35 && te < 0.7) chips(g, tx + sz / 2, ty + sz / 2, (te - 0.35) / 0.35, C * 0.7, ac.e.type === 'birdEats' ? 'leaf' : 'wood');
+      } else if (ac.kind === 'buzz') {
+        // пчела кружит над цветком, сыплется пыльца
+        const T = ac.target || { x: base.x, y: base.y, w: C, h: C };
+        const ang = te * Math.PI * 4;
+        const r = C * 0.28;
+        const fade = ac.b ? 1 : Math.max(0, 1 - clamp((te - 0.8) / 0.2));
+        drawSprite(g, sprite, base.x + Math.cos(ang) * r, base.y - C * 0.15 + Math.sin(ang) * r * 0.5, base.size, fade);
+        if (te < 0.9) chips(g, T.x + T.w / 2, T.y + T.h * 0.4, (te * 2) % 1, C * 0.5, 'honey', 2);
+      } else if (ac.kind === 'weave') {
+        // птица вьёт гнездо: подпрыгивает и укладывает веточки
+        const T = ac.target || { x: base.x, y: base.y, w: C, h: C };
+        const hop = te < 0.85 ? Math.abs(Math.sin(te * Math.PI * 5)) * C * 0.14 : 0;
+        drawSprite(g, sprite, base.x, base.y - hop, base.size);
+        if (te < 0.85) chips(g, T.x + T.w / 2, T.y + T.h * 0.75, (te * 2.5) % 1, C * 0.45, 'wood', 4);
       } else if (ac.kind === 'peck') {
         // дятел долбит ствол: 5 ударов клювом, щепки летят от места удара; дупло появляется в конце
         const T = ac.target || { x: base.x, y: base.y, w: C, h: C };

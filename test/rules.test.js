@@ -441,35 +441,41 @@ test('кукушка: пустое гнездо → красное яйцо → 
   assert.equal(ofType(s, 'redEgg').length, 1, 'новый цикл');
 });
 
-test('кукушка (10-й круг): нет гнезда — занимает дупло (белку прогоняет), нет дупла — ест орех', () => {
+test('кукушка: нет гнезда — занимает свободное дупло, белку не трогает (18.12.2026); нет дупла — ест орех', () => {
   let s = blank();
+  row(s, 1).hollow = { nuts: 0 };
   row(s, 2).hollow = { nuts: 0 };
   ent(s, 'squirrel', row(s, 2).id, { slot: 'hollow' });
   nextDraw(s, 'cuckoo');
   s = noDebuff(endTurn(s));
-  assert.equal(ofType(s, 'squirrel').length, 0, 'белку прогнала');
+  assert.equal(ofType(s, 'squirrel').length, 1, 'белка осталась');
+  assert.equal(events(s, 'squirrelRepelled').length, 0);
   const cu = ofType(s, 'cuckoo')[0];
-  assert.deepEqual([cu.at, cu.slot], [row(s, 2).id, 'hollow']);
+  assert.deepEqual([cu.at, cu.slot], [row(s, 1).id, 'hollow'], 'села в свободное дупло');
   s = noDebuff(endTurn(s));
   assert.equal(ofType(s, 'cuckoo').length, 1, 'сидит, пока не прогонят');
-  assert.equal(legalTargets(s, hand(s, 'squirrel')).length, 0, 'белку в занятое дупло не посадить');
-  let t = blank();
-  ent(t, 'nutsFallen', 'root', { n: 2 });
-  ent(t, 'bush', 'root');
-  nextDraw(t, 'cuckoo');
-  t = noDebuff(endTurn(t));
-  assert.equal(ofType(t, 'cuckoo').length, 0);
-  assert.equal(ofType(t, 'nutsFallen')[0].n, 1, 'съела орех');
-  assert.equal(events(t, 'cuckooEatsNut').length, 1);
-  // 18.12.2026: есть и пустое дупло, и дупло с белкой — кукушка садится к белке и прогоняет её
+  assert.equal(ofType(s, 'squirrel').length, 1);
+  // единственное дупло занято белкой — кукушка в него не садится, а ест орех
   let u = blank();
-  row(u, 1).hollow = { nuts: 0 };
   row(u, 3).hollow = { nuts: 0 };
   ent(u, 'squirrel', row(u, 3).id, { slot: 'hollow' });
+  ent(u, 'nutsFallen', 'root', { n: 2 });
+  ent(u, 'bush', 'root');
   nextDraw(u, 'cuckoo');
   u = noDebuff(endTurn(u));
-  assert.equal(ofType(u, 'squirrel').length, 0, 'белку прогнала');
-  assert.equal(ofType(u, 'cuckoo')[0].at, row(u, 3).id, 'села в дупло белки');
+  assert.equal(ofType(u, 'squirrel').length, 1, 'белка осталась');
+  assert.equal(ofType(u, 'cuckoo').length, 0);
+  assert.equal(events(u, 'cuckooEatsNut').length, 1);
+  // в гнезде кукушка тоже белку не трогает
+  let w = blank();
+  const [b] = addBranch(w, 1, 'L', 1);
+  ent(w, 'nest', b.id, { laid: true });
+  row(w, 2).hollow = { nuts: 0 };
+  ent(w, 'squirrel', row(w, 2).id, { slot: 'hollow' });
+  nextDraw(w, 'cuckoo');
+  w = noDebuff(endTurn(w));
+  assert.equal(events(w, 'cuckooTakesNest').length, 1);
+  assert.equal(ofType(w, 'squirrel').length, 1, 'белка осталась');
 });
 
 test('кукушка не садится в гнездо с птицей (Q-25)', () => {
