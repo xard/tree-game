@@ -247,6 +247,15 @@ export const STRINGS = {
       wolf: 'Волк воем спугнул: {list}', scared: 'Улетели от змеи — сесть некуда: {list}',
     },
     nobodyHit: 'На дереве никого не задело',
+    goneWhy: {
+      fed: 'после еды', snake: 'змея съела', eagle: 'орёл забрал', rot: 'клетка сгнила', downpour: 'смыл ливень', leaves: 'время вышло',
+      thunder: 'гроза', bird: 'птица склевала', wolfChase: 'волк прогнал', wolf: 'волк спугнул', hurricane: 'ураган унёс', hedgehog: 'ёж съел',
+      hedgehogChase: 'ёж прогнал', fire: 'пожар', bark: 'на клетке кора', wind: 'ветер сдул', noBark: 'кора кончилась', rain: 'дождь',
+      woodpecker: 'дятел склевал', bearChase: 'медведь прогнал', bear: 'медведь смёл', owl: 'сова поймала', anthill: 'муравейник прогнал',
+      hive: 'улей отпугнул', done: 'дело сделано', flewAway: 'дело сделано', nothingToEat: 'нечего есть', grows: 'вырос', nuts: 'упал орех',
+      lightning: 'молния', sun: 'срезана ветка', noTrunk: 'нет ствола', cuckoo: 'кукушка прогнала',
+      'with:trunk': 'пропала клетка ствола', 'with:branch': 'пропала клетка ветки', 'with:bush': 'пропал куст',
+    },
     sum: { trunk: 'Ствол {a} → {b} из 10', same: 'Ствол {b} из 10, без изменений', branches: 'клеток веток: {d}', came: 'пришли: {list}', gone: 'ушли: {list}' },
     trackFuture: 'Ход {n} ({season}): погода ещё не выпала',
     trackPast: 'Ход {n} ({season}) — {what}: {effect}',
@@ -441,7 +450,7 @@ export const STRINGS = {
 <h2>Цель</h2>
 <p>Заполнить все 10 клеток ствола за 32 хода. Победа — сразу, как вырастет 10-я клетка. Если от ствола не осталось ни одной клетки — поражение.</p>
 <h2>Ход</h2>
-<ol><li>Ствол растёт на клетку сам — но не растёт, пока на дереве бобр или короед, у корня грызёт корни полёвка или идёт пожар. Если у 3 клеток ствола есть ветка слева и у 3 — справа (пышная крона), ствол растёт на 2 клетки.</li>
+<ol><li>Ствол растёт на клетку сам — но не растёт, пока на дереве бобр или короед, у корня грызёт корни полёвка или идёт пожар. Если на дереве есть 2 ветки длиной от 3 клеток — с любых сторон (пышная крона), — ствол растёт на 2 клетки, в любой сезон.</li>
 <li>На руку: 1 ветка и 2 бафа.</li>
 <li>Сразу видна погода этого хода (прогноз — на шкале погоды и в строке над полем). Сменить её нельзя.</li>
 <li>Вы кладёте карты (нажмите карту, потом место на дереве). На руке — не больше 5 карт.</li>
@@ -687,6 +696,15 @@ export const STRINGS = {
       wolf: 'The wolf\'s howl scared off: {list}', scared: 'Fled the snake — nowhere to sit: {list}',
     },
     nobodyHit: 'Nobody on the tree was affected',
+    goneWhy: {
+      fed: 'after eating', snake: 'eaten by a snake', eagle: 'taken by the eagle', rot: 'the cell rotted', downpour: 'washed off by the downpour', leaves: 'time was up',
+      thunder: 'thunderstorm', bird: 'pecked by a bird', wolfChase: 'chased off by the wolf', wolf: 'scared by the wolf', hurricane: 'carried off by the hurricane', hedgehog: 'eaten by the hedgehog',
+      hedgehogChase: 'chased off by the hedgehog', fire: 'fire', bark: 'bark on the cell', wind: 'blown off by the wind', noBark: 'no bark left', rain: 'rain',
+      woodpecker: 'pecked by the woodpecker', bearChase: 'chased off by the bear', bear: 'swept off by the bear', owl: 'caught by the owl', anthill: 'chased off by the anthill',
+      hive: 'scared off by the hive', done: 'job done', flewAway: 'job done', nothingToEat: 'nothing to eat', grows: 'grew up', nuts: 'a nut fell',
+      lightning: 'lightning', sun: 'branch cut', noTrunk: 'no trunk', cuckoo: 'chased off by the cuckoo',
+      'with:trunk': 'trunk cell lost', 'with:branch': 'branch cell lost', 'with:bush': 'bush lost',
+    },
     sum: { trunk: 'Trunk {a} → {b} of 10', same: 'Trunk {b} of 10, unchanged', branches: 'branch cells: {d}', came: 'arrived: {list}', gone: 'left: {list}' },
     trackFuture: 'Turn {n} ({season}): weather not drawn yet',
     trackPast: 'Turn {n} ({season}) — {what}: {effect}',
@@ -880,7 +898,7 @@ export const STRINGS = {
 <h2>Goal</h2>
 <p>Fill all 10 trunk cells within 32 turns. You win the moment the 10th cell grows. If no trunk cell is left, you lose.</p>
 <h2>Turn</h2>
-<ol><li>The trunk grows one cell by itself — but not while a beaver or bark beetle is on the tree, a vole gnaws the roots, or the tree is on fire. If 3 trunk cells have a branch on the left and 3 on the right (a full crown), the trunk grows 2 cells.</li>
+<ol><li>The trunk grows one cell by itself — but not while a beaver or bark beetle is on the tree, a vole gnaws the roots, or the tree is on fire. If the tree has 2 branches at least 3 cells long, on any sides (a full crown), the trunk grows 2 cells, in any season.</li>
 <li>You get 1 branch and 2 buffs.</li>
 <li>This turn's weather is known in advance (forecast on the weather track and in the line above the board). It can't be changed.</li>
 <li>Play cards (tap a card, then a spot on the tree). Keep at most 5 cards in hand.</li>

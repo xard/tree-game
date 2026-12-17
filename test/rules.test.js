@@ -461,6 +461,15 @@ test('кукушка (10-й круг): нет гнезда — занимает 
   assert.equal(ofType(t, 'cuckoo').length, 0);
   assert.equal(ofType(t, 'nutsFallen')[0].n, 1, 'съела орех');
   assert.equal(events(t, 'cuckooEatsNut').length, 1);
+  // 18.12.2026: есть и пустое дупло, и дупло с белкой — кукушка садится к белке и прогоняет её
+  let u = blank();
+  row(u, 1).hollow = { nuts: 0 };
+  row(u, 3).hollow = { nuts: 0 };
+  ent(u, 'squirrel', row(u, 3).id, { slot: 'hollow' });
+  nextDraw(u, 'cuckoo');
+  u = noDebuff(endTurn(u));
+  assert.equal(ofType(u, 'squirrel').length, 0, 'белку прогнала');
+  assert.equal(ofType(u, 'cuckoo')[0].at, row(u, 3).id, 'села в дупло белки');
 });
 
 test('кукушка не садится в гнездо с птицей (Q-25)', () => {
@@ -703,6 +712,23 @@ test('орёл без целей сторожит верх 2 хода: птиц 
   assert.equal(ofType(s, 'snake').length, 0);
   s = noDebuff(endTurn(s));
   assert.equal(ofType(s, 'eagle').length, 0);
+});
+
+test('орёл-сторож сидит на верхушке: ствол вырос — орёл пересел выше (18.12.2026)', () => {
+  let s = blank();
+  addBranch(s, 1, 'L', 1);
+  nextDraw(s, 'eagle');
+  s = noDebuff(endTurn(s));
+  const eg = ofType(s, 'eagle')[0];
+  assert.ok(eg.guard);
+  assert.equal(eg.at, s.trunk[s.trunk.length - 1].id);
+  const n = s.trunk.length;
+  for (let k = 0; k < 4; k++) s.decks.trunk.push(card(s, 'trunk', 'trunk'));
+  addBranch(s, 1, 'R', 3); addBranch(s, 1, 'L', 2);
+  s.sap = 10;
+  s = noDebuff(endTurn(s));
+  assert.ok(s.trunk.length > n, 'ствол вырос');
+  assert.equal(ofType(s, 'eagle')[0].at, s.trunk[s.trunk.length - 1].id);
 });
 
 // ---------------------------------------------------------------- раздел 8: погода
@@ -1254,23 +1280,23 @@ test('дождь весной и летом растит ствол на 2 кл�
   assert.equal(s.log.filter((e) => e.type === 'grow' && e.why === 'rain').length, 0, 'бобр на дереве — дождь не растит');
 });
 
-test('пышная крона (11-й круг): у 3 клеток ветка слева и у 3 справа — ствол растёт на 2', () => {
+test('пышная крона (18.12.2026): 2 ветки по 3 клетки с любых сторон — ствол растёт на 2 в любой сезон', () => {
   let s = blank({ trunk: 4, turn: 5 });
   for (let k = 0; k < 4; k++) s.decks.trunk.push(card(s, 'trunk', 'trunk'));
-  addBranch(s, 1, 'L', 1); addBranch(s, 2, 'L', 1); addBranch(s, 4, 'L', 1);
-  addBranch(s, 1, 'R', 1); addBranch(s, 3, 'R', 1);
+  addBranch(s, 1, 'L', 3); addBranch(s, 2, 'L', 2); addBranch(s, 3, 'R', 2);
   s = endTurn(s);
-  assert.equal(s.trunk.length, 5, 'справа только 2 — растёт на 1');
-  let t = blank({ trunk: 4, turn: 5 });
-  for (let k = 0; k < 4; k++) t.decks.trunk.push(card(t, 'trunk', 'trunk'));
-  addBranch(t, 1, 'L', 1); addBranch(t, 2, 'L', 1); addBranch(t, 4, 'L', 1);
-  addBranch(t, 1, 'R', 1); addBranch(t, 3, 'R', 1); addBranch(t, 4, 'R', 1);
-  t = endTurn(t);
-  assert.equal(t.trunk.length, 6, 'по 3 с каждой стороны — растёт на 2');
-  assert.equal(events(t, 'grow').filter((e) => e.why === 'crown').length, 1);
+  assert.equal(s.trunk.length, 5, 'одна ветка в 3 клетки — растёт на 1');
+  for (const turn of [5, 13, 21, 27]) {
+    let t = blank({ trunk: 4, turn });
+    for (let k = 0; k < 4; k++) t.decks.trunk.push(card(t, 'trunk', 'trunk'));
+    addBranch(t, 1, 'L', 3); addBranch(t, 3, 'L', 3);
+    t = endTurn(t);
+    assert.equal(t.trunk.length, 6, `ход ${turn}: две ветки по 3 с одной стороны — растёт на 2`);
+    assert.equal(events(t, 'grow').filter((e) => e.why === 'crown').length, 1);
+  }
   let u = blank({ trunk: 4, turn: 5 });
   for (let k = 0; k < 4; k++) u.decks.trunk.push(card(u, 'trunk', 'trunk'));
-  for (const r of [1, 2, 4]) { addBranch(u, r, 'L', 1); addBranch(u, r, 'R', 1); }
+  addBranch(u, 1, 'L', 3); addBranch(u, 2, 'R', 3);
   ent(u, 'beaver', row(u, 1).id, { born: 99 });
   u.moveBonus = -1;
   u = endTurn(u);

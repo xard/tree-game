@@ -447,7 +447,13 @@ export function entPlacements(g, s, C, waitLabel) {
   s.trunk.forEach((t, i) => {
     const x = TRUNK_COL * C;
     const y = (9 - i) * C;
-    const here = B.entsAt(s, t.id).filter((e) => !away.has(e.id));
+    // 18.12.2026: орёл-сторож сидит на самой верхушке — над верхней клеткой ствола, даже если ствол
+    // с тех пор вырос или осел (клетка, на которую он сел, могла оказаться ниже)
+    const guard = (e) => e.type === 'eagle' && e.guard;
+    let here = B.entsAt(s, t.id).filter((e) => !away.has(e.id) && !guard(e));
+    if (i === s.trunk.length - 1) {
+      for (const e of B.entsOfType(s, 'eagle')) if (guard(e) && !away.has(e.id)) put(e, x, Math.max(0, y - C * 0.78), C);
+    }
     // белка или кукушка в дупле — по центру клетки (10-й круг: кукушка занимает дупло)
     const inHollow = (e) => e.type === 'squirrel' || e.slot === 'hollow';
     for (const e of here) if (e.type === 'fungus') put(e, x, y + C - small, small); // трутовик — на коре слева внизу

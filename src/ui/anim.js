@@ -118,6 +118,8 @@ const POP_EVENTS = new Set(['birdHatched', 'chickHatched', 'metamorph', 'chickGr
 const CHEW = { beaverGnaws: 'wood', beaverEatsBush: 'leaf', beetleEats: 'wood', hungryBites: 'wood', caterpillarEats: 'leaf', bearEatsHoney: 'honey', mooseBark: 'wood', mooseNuts: 'nut',
   voleGnaws: 'wood', voleEatsNuts: 'nut', mistletoeEatsLeaf: 'leaf', fungusRots: 'wood' }; // 8-й круг
 const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats', 'hedgehogEats', 'hedgehogChases', 'crowSteals', 'crowBreaks', 'cuckooEatsNut', 'owlEats']);
+// долбит клювом: несколько быстрых ударов в ствол, летят щепки (18.12.2026)
+const PECK = new Set(['hollowMade']);
 const CHIPS = { wood: ['#8a5a2b', '#c89b5a'], leaf: ['#4f9a3a', '#9ccc65'], honey: ['#f2c14e', '#e0a800'], nut: ['#7a4a1e', '#b07a3a'] };
 
 const HIT = new Set([
@@ -284,7 +286,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     if (!e.by || actors.has(e.by)) continue;
     const a = d.pp.get(e.by) || d.cp.get(e.by);
     if (!a || d.added.some((x) => x.it.id === e.by)) continue;
-    const kind = CHEW[e.type] ? 'chew' : LUNGE.has(e.type) ? 'lunge' : e.type === 'nut' ? 'nut' : null;
+    const kind = CHEW[e.type] ? 'chew' : PECK.has(e.type) ? 'peck' : LUNGE.has(e.type) ? 'lunge' : e.type === 'nut' ? 'nut' : null;
     if (!kind) continue;
     const prey = e.who ? d.pp.get(e.who) : null; // бросок — на саму жертву, а не на клетку (14-й круг)
     actors.set(e.by, { e, kind, a, b: d.cp.get(e.by) || null, target: prey ? { x: prey.x, y: prey.y, w: prey.size, h: prey.size } : hitRect(e, d, C) });
@@ -436,6 +438,14 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     // ушедшие
     for (const { it, ev } of d.removed) {
       if (visitHide.has(it.id)) continue; // его рисует сцена гостя
+      if (actors.get(it.id)?.kind === 'peck') {
+        // дятел сначала долбит (рисует блок «действия»), потом улетает
+        if (te >= 0.6) {
+          const p = leavePath(it, clamp((te - 0.6) / 0.4), W, C);
+          drawSprite(g, it.sprite, p.x, p.y, it.size, p.a);
+        }
+        continue;
+      }
       const kind = leaveKind(it, ev);
       if (visitEat && (kind === 'eaten' || kind === 'fade')) {
         // съеденное гостем пропадает, когда гость до него добрался
@@ -572,6 +582,19 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         const sz = lerp(ac.a.size, end.size, clamp(te));
         drawSprite(g, sprite, x, y, sz, ac.b ? 1 : Math.max(0, 1 - clamp((te - 0.6) / 0.4)));
         if (te > 0.35 && te < 0.7) chips(g, tx + sz / 2, ty + sz / 2, (te - 0.35) / 0.35, C * 0.7, ac.e.type === 'birdEats' ? 'leaf' : 'wood');
+      } else if (ac.kind === 'peck') {
+        // дятел долбит ствол: 5 ударов клювом, щепки летят от места удара; дупло появляется в конце
+        const T = ac.target || { x: base.x, y: base.y, w: C, h: C };
+        const cx = T.x + T.w / 2;
+        const bc = base.x + base.size / 2;
+        const dir = Math.abs(cx - bc) > 1 ? Math.sign(cx - bc) : 1;
+        // если дятел в этот же ход улетает — долбит до 0.6, дальше его уводит блок «ушедшие»
+        const tp = ac.b ? te : te / 0.6;
+        if (tp <= 1) {
+          const hit = tp < 0.9 ? Math.pow(Math.max(0, Math.sin((tp * Math.PI * 10) / 0.9)), 3) : 0;
+          drawSprite(g, sprite, base.x + dir * hit * C * 0.16, base.y + hit * C * 0.04, base.size);
+          if (tp < 0.95) chips(g, Math.abs(cx - bc) > 1 ? cx - dir * C * 0.25 : cx, base.y + base.size * 0.45, tp * 1.6, C * 0.6, 'wood', 3);
+        }
       } else if (ac.kind === 'nut') {
         // белка сбегает на ветку за орехом и несёт его в дупло
         const t0 = ac.a;

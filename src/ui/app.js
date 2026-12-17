@@ -1,7 +1,7 @@
 // Интерфейс: связывает движок, отрисовку и DOM.
 // Партия хранится как seed + список действий и при перезагрузке переигрывается (движок детерминирован).
 
-import { createGame, applyAction, legalTargets, canEnd, noTargetReason, setTracer, cardPrice } from '../engine/engine.js';
+import { createGame, applyAction, legalTargets, canEnd, noTargetReason, setTracer, cardPrice, bigCrown } from '../engine/engine.js';
 import { buildSteps, playSteps } from './anim.js';
 import { HAND_MAX, seasonOf, LIVING, weatherShown } from '../engine/cards.js';
 import * as B from '../engine/board.js';
@@ -19,7 +19,7 @@ const PLAY_CFG = {
   forecast2: true,
 };
 const newGame = (sd) => createGame(sd, { cfg: PLAY_CFG });
-const SAVE_KEY = 'tree-save-v13'; // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
+const SAVE_KEY = 'tree-save-v14'; // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -242,12 +242,12 @@ function layout() {
     cell = (vh - 130) / (ROWS + 0.5);
   } else {
     // Телефон: всё окно — игра. Поле во всю ширину, если по высоте хватает места под карты.
-    const cardW = Math.floor((vw - 8 - 3 * 4) / 4);
+    const cardW = Math.floor((vw - 8 - 4 * 4) / 5); // 5 карт в ряд, лишняя переносится
     root.setProperty('--card-w', `${cardW}px`);
     root.setProperty('--card-h', `${CARD_H}px`);
     root.setProperty('--act-h', `${ACT_H}px`);
     const headerH = document.querySelector('header').offsetHeight;
-    const controlsH = 2 * CARD_H + 4 + 4 + ACT_H;
+    const controlsH = CARD_H + 4 + 4 + ACT_H;
     const rest = headerH + 9 + 7 + controlsH + trackGeom(vw).h + 2;
     cell = Math.min(vw / COLS, (vh - rest) / (ROWS + 0.5));
   }
@@ -487,7 +487,7 @@ function renderLight() {
   const parts = [fmt(E.lightIn, { n: income }), fmt(E.lightGrow, { n: SP.grow })];
   // сколько клеток ствола вырастет в начале следующего хода и хватит ли на них света (если ничего не изменится)
   if (game.phase === 'player' && game.trunk.length) {
-    const crown = game.cfg.crownBranches && game.trunk.filter((t) => t.L.length).length >= game.cfg.crownBranches && game.trunk.filter((t) => t.R.length).length >= game.cfg.crownBranches;
+    const crown = bigCrown(game);
     const worm = B.entsOfType(game, 'worm').length ? 1 : 0;
     const want = 1 + (crown ? 1 : 0) + worm;
     const next = Math.min(SP.cap, game.sap + income);

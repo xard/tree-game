@@ -217,7 +217,14 @@ export function buildLog(game, lang, maxTurns = 12) {
     else if (e.type === 'branchPlaced') m.br++;
     else if (e.type === 'branchCellLost') m.br--;
     else if (e.type === 'debuff' && e.placed) m.came.set(e.what, (m.came.get(e.what) || 0) + 1);
-    else if (e.type === 'removed' && GONE.has(e.what)) m.gone.set(e.what, (m.gone.get(e.what) || 0) + 1);
+    else if (e.type === 'removed' && GONE.has(e.what)) {
+      // почему ушёл: причина ухода (решение владельца 18.12.2026 — «пришёл бобр и ушёл, не понял почему»)
+      const why = e.via ? S.goneWhy[`with:${e.via}`] : S.goneWhy[e.cause];
+      const k = `${e.what}|${why || ''}`;
+      const g = m.gone.get(k) || { what: e.what, why: why || '', n: 0 };
+      g.n++;
+      m.gone.set(k, g);
+    }
   }
   let h = game.trunk.length;
   const low = (pairs) => pairs.map(([w, n]) => countPhrase(lang, w, n).toLowerCase()).join(', ');
@@ -230,7 +237,7 @@ export function buildLog(game, lang, maxTurns = 12) {
     const parts = [fmt(a === b && !both ? S.sum.same : S.sum.trunk, { a, b }) + both];
     if (m.br) parts.push(fmt(S.sum.branches, { d: m.br > 0 ? `+${m.br}` : `−${-m.br}` }));
     if (m.came.size) parts.push(fmt(S.sum.came, { list: low([...m.came]) }));
-    if (m.gone.size) parts.push(fmt(S.sum.gone, { list: low([...m.gone]) }));
+    if (m.gone.size) parts.push(fmt(S.sum.gone, { list: [...m.gone.values()].map((g) => countPhrase(lang, g.what, g.n).toLowerCase() + (g.why ? ` (${g.why})` : '')).join(', ') }));
     turns[i].sum = { text: parts.join(' · '), tone: b > a ? 'good' : b < a ? 'bad' : '' };
   }
   // «никого не задело» после грома и зимнего ветра

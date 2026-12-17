@@ -1,0 +1,59 @@
+{
+ "v24": {
+  "greedy": {
+   "win": 75.8,
+   "noTrunk": 12.7,
+   "time": 11.5,
+   "blocked": 53.6,
+   "avgTurns": 20.2,
+   "N": 600,
+   "depth": null
+  },
+  "random": {
+   "win": 48,
+   "noTrunk": 22,
+   "time": 30,
+   "blocked": 56.1,
+   "avgTurns": 21.7,
+   "N": 600,
+   "depth": null
+  },
+  "idle": {
+   "win": 4.8,
+   "noTrunk": 92.3,
+   "time": 2.8,
+   "blocked": 62.8,
+   "avgTurns": 13,
+   "N": 600,
+   "depth": null
+  }
+ },
+ "v24look": {
+  "look1": {
+   "win": 90.5,
+   "noTrunk": 9,
+   "time": 0.5,
+   "blocked": 51.7,
+   "avgTurns": 16.4,
+   "N": 400,
+   "depth": {
+    "moves": 17.3,
+    "gap": 0.41,
+    "close": 81
+   }
+  },
+  "look2": {
+   "win": 92.5,
+   "noTrunk": 6.3,
+   "time": 1.3,
+   "blocked": 52.2,
+   "avgTurns": 17.2,
+   "N": 400,
+   "depth": {
+    "moves": 17.1,
+    "gap": 0.61,
+    "close": 77.1
+   }
+  }
+ }
+}

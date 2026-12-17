@@ -58,7 +58,7 @@ export function createGame(seed, opts = {}) {
       shieldLen: 2, nutEach: true, iceBlock: ['beaver', 'bear', 'moose', 'snake', 'wolf'],
       // 11-й круг (решения владельца 14.12.2026): ствол растёт на 2, если у 3 клеток ствола есть ветка слева и у 3 — справа;
       // дождь весной и летом растит ствол на 2 клетки (было 1).
-      crownBranches: 3, rainGrow: 2,
+      crownLen: 3, crownCount: 2, rainGrow: 2, // пышная крона: 2 ветки по 3 клетки (18.12.2026)
       pestForecast: true, // 14-й круг (решение владельца 16.12.2026): вредители этого хода вытягиваются в начале хода и видны игроку
       // 13-й круг (решение владельца 16.12.2026): осенью кора приходит вдвое чаще
       autumnBark: 2,
@@ -346,12 +346,14 @@ function startTurn(s) {
   cp(s);
 }
 
-// Пышная крона (11-й круг, решение владельца 14.12.2026): у 3 клеток ствола есть ветка слева и у 3 — справа
-// (где угодно по стволу) — ствол растёт на 2 клетки за ход.
-function bigCrown(s) {
-  const n = s.cfg.crownBranches;
-  if (!n) return false;
-  return s.trunk.filter((t) => t.L.length).length >= n && s.trunk.filter((t) => t.R.length).length >= n;
+// Пышная крона (решение владельца 18.12.2026): на дереве есть 2 ветки длиной от 3 клеток, с любых сторон, —
+// ствол растёт на 2 клетки за ход в любой сезон. (В 11-м круге было: у 3 клеток ветка слева и у 3 — справа.)
+export function bigCrown(s) {
+  const len = s.cfg.crownLen;
+  if (!len) return false;
+  let n = 0;
+  for (const t of s.trunk) for (const side of ['L', 'R']) if (t[side].length >= len) n++;
+  return n >= (s.cfg.crownCount || 2);
 }
 
 function growTrunk(s, why = null) {
@@ -361,6 +363,8 @@ function growTrunk(s, why = null) {
   if (!c) return;
   const t = { id: 't' + ++s.seq, card: c, bark: null, hollow: null, L: [], R: [] };
   s.trunk.push(t);
+  // 18.12.2026: орёл-сторож всегда на самой верхушке — ствол вырос, орёл пересел выше
+  for (const e of B.entsOfType(s, 'eagle')) if (e.guard) e.at = t.id;
   log(s, 'grow', { cell: t.id, row: s.trunk.length, why: why || undefined });
 }
 
@@ -1563,7 +1567,7 @@ function endOfTurn(s) {
     if (t && !w.madeHollow && !t.hollow) {
       t.hollow = { nuts: 0 };
       w.madeHollow = true;
-      log(s, 'hollowMade', { cell: t.id });
+      log(s, 'hollowMade', { cell: t.id, by: w.id });
     }
     // Q-14: короедов нет — делает дупло и замешивается в колоду.
     if (!B.entsOfType(s, 'beetle', 'fungus').length) {
@@ -1938,7 +1942,8 @@ function cuckooArrives(s, c, back) {
   }
   const hol = s.trunk.filter((t) => t.hollow && !B.entsAt(s, t.id).some((x) => x.type === 'cuckoo' || x.type === 'owl'));
   if (hol.length) {
-    const t = hol.find((x) => !B.entsAt(s, x.id).some((y) => y.type === 'squirrel')) || hol[0];
+    // 18.12.2026: кукушка выбирает дупло с белкой и прогоняет её (раньше садилась в пустое дупло, если такое было)
+    const t = hol.find((x) => B.entsAt(s, x.id).some((y) => y.type === 'squirrel')) || hol[0];
     for (const q of B.entsAt(s, t.id).filter((y) => y.type === 'squirrel')) {
       removeEnt(s, q.id, 'deck', 'cuckoo');
       log(s, 'squirrelRepelled', { cause: 'cuckoo' });
