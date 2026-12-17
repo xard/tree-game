@@ -116,19 +116,21 @@ const MORPH = new Set(['hatch', 'grow', 'grows', 'metamorph', 'bushPlanted']);
 const POP_EVENTS = new Set(['birdHatched', 'chickHatched', 'metamorph', 'chickGrows', 'beeAppears', 'hiveAppears', 'chickOut', 'birdLaysEgg']);
 // действия: кто их делает — в поле by
 const CHEW = { beaverGnaws: 'wood', beaverEatsBush: 'leaf', beetleEats: 'wood', hungryBites: 'wood', caterpillarEats: 'leaf', bearEatsHoney: 'honey', mooseBark: 'wood', mooseNuts: 'nut',
-  voleGnaws: 'wood', voleEatsNuts: 'nut', mistletoeEatsLeaf: 'leaf', fungusRots: 'wood' }; // 8-й круг
+  voleGnaws: 'wood', voleEatsNuts: 'nut', mistletoeEatsLeaf: 'leaf', fungusRots: 'wood', // 8-й круг
+  caterpillarEatsMistletoe: 'leaf' }; // 18.12.2026
 const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats', 'hedgehogEats', 'hedgehogChases', 'crowSteals', 'crowBreaks', 'cuckooEatsNut', 'owlEats']);
 // долбит клювом: несколько быстрых ударов в ствол, летят щепки (18.12.2026)
 const PECK = new Set(['hollowMade']);
 // 18.12.2026: пчела кружит над цветком (опыляет), птица вьёт гнездо — подпрыгивает, летят веточки
 const BUZZ = new Set(['pollinate']);
 const WEAVE = new Set(['nestBuilt']);
-const CHIPS = { wood: ['#8a5a2b', '#c89b5a'], leaf: ['#4f9a3a', '#9ccc65'], honey: ['#f2c14e', '#e0a800'], nut: ['#7a4a1e', '#b07a3a'] };
+const CHIPS = { wood: ['#8a5a2b', '#c89b5a'], leaf: ['#4f9a3a', '#9ccc65'], honey: ['#f2c14e', '#e0a800'], nut: ['#7a4a1e', '#b07a3a'],
+  silk: ['#f6f0dc', '#e6c98a'], light: ['#fff3a0', '#f4c430'] }; // 18.12.2026: шёлк кокона, искры света от бабочки
 
 const HIT = new Set([
   'beaverGnaws', 'beetleEats', 'caterpillarEats', 'hungryBites', 'burn', 'snakeBites', 'bearSweeps', 'beaverEatsBush',
   'woodpeckerEats', 'birdEats', 'snakeEatsEgg', 'bearEatsHoney', 'mooseBark', 'mooseNuts', 'hedgehogEats', 'fireBranches', 'lightningBranch', 'trunkLost', 'branchCellLost',
-  'fungusRots', 'crowBreaks', 'crowTearsLeaves', 'crowSteals', 'mistletoeDries', 'mistletoeEatsLeaf', 'voleGnaws', 'voleEatsNuts', 'lightningTop', 'cuckooEatsNut', 'owlEats',
+  'fungusRots', 'crowBreaks', 'crowTearsLeaves', 'crowSteals', 'mistletoeDries', 'mistletoeEatsLeaf', 'voleGnaws', 'voleEatsNuts', 'lightningTop', 'cuckooEatsNut', 'owlEats', 'caterpillarEatsMistletoe',
 ]);
 
 // Как уходит с поля: по причине и по виду.
@@ -228,6 +230,19 @@ function hitRect(e, d, C) {
   return e.pos ? posRect(e.pos, C) : null;
 }
 
+// висящая гусеница спускается на нитке и покачивается (18.12.2026)
+function hangDraw(g, it, k) {
+  k = clamp(k);
+  const drop = (1 - ease(k)) * it.size * 0.5;
+  const sway = Math.sin(k * Math.PI * 3) * it.size * 0.08 * (1 - k);
+  g.save();
+  g.beginPath();
+  g.rect(it.x - it.size, it.y, it.size * 3, it.size * 2);
+  g.clip();
+  drawSprite(g, it.sprite, it.x + sway, it.y - drop, it.size);
+  g.restore();
+}
+
 // щепки, листики, капли мёда — разлетаются от центра и падают
 function chips(g, cx, cy, t, C, kind, seed = 0) {
   const [c1, c2] = CHIPS[kind] || CHIPS.wood;
@@ -304,6 +319,11 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   if (eagle) for (const x of d.removed) if (x.ev && x.ev.cause === 'eagle') x.ev = { ...x.ev, carried: true };
   const nutFall = step.events.find((e) => e.type === 'nutsFall');
   const trample = step.events.some((e) => e.type === 'mooseTramples');
+  // 18.12.2026: бабочка из кокона
+  const bfEv = step.events.find((e) => e.type === 'butterflyOut' || e.type === 'butterflyOutFull');
+  const butterflyKind = bfEv ? bfEv.what : null;
+  const butterflyGain = bfEv ? bfEv.type === 'butterflyOut' : false;
+  const lightWord = lang === 'en' ? 'light' : 'свет';
   // волк: прибегает, воет, убегает; бобр убегает сразу, птицы — после воя
   const wolfEv = step.events.find((e) => e.type === 'wolfHowls');
   // ураган: вихрь проходит по полю слева направо и уносит листья
@@ -421,6 +441,27 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     }
     // переместившиеся — прыжок (летуны — с взмахами)
     for (const { a, b } of moved) {
+      if (b.sprite === 'cocoon' && a.sprite !== 'cocoon') {
+        // 18.12.2026: гусеница заворачивается в кокон — шёлк обматывает её сверху вниз
+        const k = clamp((te - 0.15) / 0.7);
+        drawSprite(g, a.sprite, a.x + Math.sin(te * Math.PI * 8) * C * 0.03 * (1 - k), a.y, a.size);
+        if (k > 0) {
+          g.save();
+          g.beginPath();
+          g.rect(b.x, b.y, b.size, b.size * k);
+          g.clip();
+          drawSprite(g, b.sprite, b.x, b.y, b.size);
+          g.restore();
+        }
+        if (te < 0.9) chips(g, b.x + b.size / 2, b.y + b.size * (0.2 + k * 0.6), (te * 2) % 1, C * 0.35, 'silk', 6);
+        continue;
+      }
+      if (b.sprite.endsWith('Hang') && !a.sprite.endsWith('Hang')) {
+        // гусеница ползёт к ветке и спускается на нитке
+        if (te < 0.7) drawSprite(g, a.sprite, lerp(a.x, b.x, ease(te / 0.7)), lerp(a.y, b.y - b.size * 0.5, ease(te / 0.7)), lerp(a.size, b.size, te / 0.7));
+        else hangDraw(g, b, (te - 0.7) / 0.3);
+        continue;
+      }
       const fly = FLYERS.has(a.type);
       const hop = -Math.sin(Math.PI * e) * C * (fly ? 0.5 : 0.3) - (fly ? Math.abs(Math.sin(te * Math.PI * 8)) * C * 0.06 : 0);
       drawSprite(g, a.sprite, lerp(a.x, b.x, e), lerp(a.y, b.y, e) + hop, lerp(a.size, b.size, e));
@@ -447,6 +488,39 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         if (te >= 0.6) {
           const p = leavePath(it, clamp((te - 0.6) / 0.4), W, C);
           drawSprite(g, it.sprite, p.x, p.y, it.size, p.a);
+        }
+        continue;
+      }
+      if (ev && ev.cause === 'butterfly') {
+        // 18.12.2026: кокон дрожит и лопается, вылетает бабочка, искры света, «+1»
+        if (te < 0.4) drawSprite(g, it.sprite, it.x + Math.sin(te * Math.PI * 14) * C * 0.04, it.y, it.size, te < 0.3 ? 1 : 1 - (te - 0.3) / 0.1);
+        if (te >= 0.3) {
+          const k = (te - 0.3) / 0.7;
+          const bx = it.x + Math.sin(k * Math.PI * 3) * C * 0.5 + k * k * C * 2.5;
+          const by = it.y + it.size * 0.2 - k * (it.y + C * 1.2);
+          const flap = 0.25 + 0.75 * Math.abs(Math.cos(te * Math.PI * 9));
+          const bs = C * 0.6;
+          g.save();
+          g.translate(bx + bs / 2, by + bs / 2);
+          g.scale(flap, 1);
+          drawSprite(g, butterflyKind === 'caterpillarBlack' ? 'butterflyBlack' : 'butterflyGreen', -bs / 2, -bs / 2, bs);
+          g.restore();
+          if (k < 0.6) chips(g, it.x + it.size / 2, it.y + it.size * 0.3, k / 0.6, C * 0.7, 'light', 2);
+          if (butterflyGain && k < 0.9) {
+            g.globalAlpha = Math.max(0, 1 - k / 0.9);
+            g.font = `bold ${Math.max(12, Math.floor(C * 0.4))}px monospace`;
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.lineWidth = 3;
+            g.strokeStyle = '#5a3d00';
+            g.fillStyle = '#ffe14d';
+            const tx = it.x + it.size / 2;
+            const ty = it.y - k * C * 0.8;
+            g.strokeText(`+1 ${lightWord}`, tx, ty);
+            g.fillText(`+1 ${lightWord}`, tx, ty);
+            g.globalAlpha = 1;
+            g.textAlign = 'start';
+          }
         }
         continue;
       }
@@ -535,6 +609,12 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
           drawSprite(g, it.sprite, it.x, it.y, it.size);
           g.restore();
         }
+      } else if (it.sprite.endsWith('Hang') && !pop) {
+        // пришла и подвесилась: доползла по земле до ствола, по ветке — и спустилась на нитке (18.12.2026)
+        if (te < 0.7) {
+          const p = arrivePath({ ...it, sprite: it.type }, te / 0.7, W, C);
+          drawSprite(g, it.type, p.x, p.y, it.size);
+        } else hangDraw(g, it, (te - 0.7) / 0.3);
       } else if (LIVING_T.has(it.type) && !pop) {
         // лось пришёл и топчет траву: подошёл, потом топает на месте (18.12.2026)
         const stomp = it.type === 'moose' && trample;

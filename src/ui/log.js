@@ -34,7 +34,7 @@ const ICON = {
   eggFalls: 'egg', eggsWashed: 'egg',
   // 10-й круг
   crowTakesNest: 'crow', eagleTakesNest: 'eagle', cuckooTakesHollow: 'cuckoo', cuckooEatsNut: 'cuckoo',
-  caterpillarLeaves: null, nutsBlown: 'hurricane', bearBlown: 'bear', iceStarts: 'ice', lightningTop: 'lightning',
+  caterpillarLeaves: null, caterpillarToMistletoe: 'mistletoe', caterpillarEatsMistletoe: 'mistletoe', caterpillarHangs: null, cocoonForms: 'cocoon', nutsBlown: 'hurricane', bearBlown: 'bear', iceStarts: 'ice', lightningTop: 'lightning',
   thawNoGrow: 'sun',
   // 13-й круг
   owlEats: 'owl', owlLeaves: 'owl', wormDone: 'worm', wormsEaten: 'worm', wormsGone: 'worm',
@@ -48,7 +48,7 @@ const CAUSE_ICON = {
 const GOOD = new Set([
   'grow', 'barkShield', 'leafShield', 'branchShield', 'beaverScared', 'birdEats', 'woodpeckerEats', 'eagleRepels',
   'fireOut', 'debuffBack', 'bushGrown', 'birdHatched', 'nestBuilt', 'hiveAppears', 'beeAppears', 'pollinate', 'eggLaid',
-  'metamorph', 'butterflyPollinates', 'bearLeaves', 'hungryDone', 'bearKilled', 'eagleGuards', 'nut', 'nutsFall', 'hollowMade',
+  'metamorph', 'butterflyOut', 'butterflyOutFull', 'butterflyPollinates', 'bearLeaves', 'hungryDone', 'bearKilled', 'eagleGuards', 'nut', 'nutsFall', 'hollowMade',
   'wolfChases', 'hedgehogEats', 'hedgehogChases', 'snakeFed', 'mooseLeaves', 'fungusDies',
   'eggFalls', 'eggsGone', 'eggsStay', 'eggIdle', 'caterpillarLeaves', 'bearBlown', 'iceStarts', 'owlEats',
 ]);
@@ -93,6 +93,7 @@ function tone(e) {
 }
 
 export function iconOf(e) {
+  if (e.type === 'butterflyOut' || e.type === 'butterflyOutFull') return e.what === 'caterpillarBlack' ? 'butterflyBlack' : 'butterflyGreen';
   if (ICON[e.type]) return ICON[e.type];
   if (e.type === 'hungryDone') return e.what;
   if (e.what) return CARD_ICON[e.what] || e.what;

@@ -19,7 +19,7 @@ const PLAY_CFG = {
   forecast2: true,
 };
 const newGame = (sd) => createGame(sd, { cfg: PLAY_CFG });
-const SAVE_KEY = 'tree-save-v15'; // v15 — кукушка не трогает белку (18.12.2026) // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
+const SAVE_KEY = 'tree-save-v16'; // v16 — гусеницы: омела, кокон, бабочка (18.12.2026); v15 — кукушка не трогает белку // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -622,7 +622,7 @@ function entNote(e) {
   if (e.type === 'cuckoo' && e.slot === 'hollow') return W.cuckooHollow;
   if (e.type === 'crowChick' || e.type === 'eagleChick') return W[e.type];
   if (e.type === 'crowEgg' || e.type === 'eagleEgg') return W.youngEgg;
-  if (e.type === 'caterpillarGreen' || e.type === 'caterpillarBlack') return `${S.pestDoing[e.hungry ? 'hungry' : e.type]}; ${W.caterpillar}`;
+  if (e.type === 'caterpillarGreen' || e.type === 'caterpillarBlack') return `${S.pestDoing[e.hang != null ? (e.cocoon ? 'cocoon' : 'caterpillarHang') : e.mist ? 'caterpillarMist' : e.hungry ? 'hungry' : e.type]}; ${W.caterpillar}`;
   if (e.type === 'beaver' || e.type === 'beetle') return S.pestDoing[e.hungry ? 'hungry' : e.type === 'beaver' && B.bush(game) ? 'beaverBush' : e.type];
   if (e.type === 'vole' || e.type === 'snake' || e.type === 'moose' || e.type === 'bear') return S.waitDoes[e.type];
   return '';

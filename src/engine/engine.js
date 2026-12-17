@@ -941,6 +941,7 @@ function tick(s, e) {
       const nx = s.fx.smoke ? null : s.trunk[loc.i][loc.side][loc.k + 1]; // 14-й круг: в дым омела не ползёт
       if (nx) {
         e.at = nx.id;
+        for (const c of B.entsOfType(s, ...CATERPILLARS)) if (c.mist === e.id) c.at = nx.id; // гусеница ползёт за омелой
         log(s, 'mistletoeCrawls', { cell: nx.id, by: e.id });
       }
       break;
@@ -1236,15 +1237,43 @@ function seatCaterpillar(s, e, spot) {
 }
 
 function actCaterpillar(s, e) {
+  // 18.12.2026 (решение владельца): висит на ветке → кокон → бабочка (+1 свет) улетает
+  if (e.hang != null) {
+    // по одной стадии за ход, даже если существа ходят дважды
+    if (!e.cocoon) {
+      if (s.turn <= e.hang) return;
+      e.cocoon = s.turn;
+      log(s, 'cocoonForms', { what: e.type, cell: e.at, by: e.id });
+      return;
+    }
+    if (s.turn <= e.cocoon) return;
+    const at = e.at;
+    removeEnt(s, e.id, 'deck', 'butterfly');
+    let gain = 0;
+    if (s.cfg.sap) { gain = Math.min(1, Math.max(0, (s.cfg.sap.cap ?? 99) - s.sap)); s.sap += gain; }
+    log(s, gain ? 'butterflyOut' : 'butterflyOutFull', { what: e.type, cell: at, gain }); // свет полный — прибавить некуда
+    return;
+  }
   if (e.ate) {
-    // 10-й круг (решение владельца 10.12.2026): бабочки нет — наевшись, гусеница уходит.
+    // 10-й круг (решение владельца 10.12.2026): наевшись, гусеница уходит.
     const at = e.at;
     removeEnt(s, e.id, 'deck', 'fed');
     log(s, 'caterpillarLeaves', { what: e.type, cell: at });
     return;
   }
   let ate = false;
-  if (e.type === 'caterpillarGreen') {
+  if (e.mist) {
+    // сидит на омеле — съедает её (18.12.2026)
+    const m = s.ents[e.mist];
+    e.mist = null;
+    if (m) {
+      e.at = m.at;
+      removeEnt(s, m.id, 'deck', 'caterpillar');
+      log(s, 'caterpillarEatsMistletoe', { what: e.type, cell: e.at, by: e.id });
+      e.ate = true;
+      return;
+    }
+  } else if (e.type === 'caterpillarGreen') {
     const b = B.branchCell(s, e.at);
     if (b && e.slot && b[e.slot]) {
       cardTo(s, b[e.slot], 'deck');
@@ -1263,7 +1292,40 @@ function actCaterpillar(s, e) {
   }
   const spot = B.nearest(s, e.at, caterpillarTargets(s, e), (x) => x.cell);
   if (spot) seatCaterpillar(s, e, spot);
-  else if (!ate) removeEnt(s, e.id, 'deck', 'nothingToEat'); // TODO(spec): есть нечего — уходит
+  else if (!ate) caterpillarNoFood(s, e);
+}
+
+// 18.12.2026 (решение владельца): еды нет — гусеница ест омелу; нет и омелы — подвешивается
+// к случайной клетке ветки, через ход становится коконом, ещё через ход вылетает бабочка (+1 свет).
+// Возвращает false, если и ветки нет.
+function caterpillarMistletoes(s, e) {
+  const busy = new Set(B.entsOfType(s, ...CATERPILLARS).filter((c) => c.id !== e.id && c.mist).map((c) => c.mist));
+  return B.entsOfType(s, 'mistletoe').filter((m) => !busy.has(m.id));
+}
+function caterpillarNoFood(s, e) {
+  e.slot = null;
+  e.in = null;
+  const ms = caterpillarMistletoes(s, e);
+  if (ms.length) {
+    const m = e.at ? B.nearest(s, e.at, ms, (x) => x.at) : B.lowest(s, ms, (x) => x.at);
+    e.at = m.at;
+    e.mist = m.id;
+    log(s, 'caterpillarToMistletoe', { what: e.type, cell: m.at, by: e.id });
+    return true;
+  }
+  const cells = B.allBranchCells(s);
+  if (!cells.length) {
+    if (s.ents[e.id]) removeEnt(s, e.id, 'deck', 'nothingToEat');
+    return false;
+  }
+  // свободная клетка — без другой висящей гусеницы или кокона; если все заняты — любая
+  const taken = new Set(Object.values(s.ents).filter((x) => x.id !== e.id && x.hang != null).map((x) => x.at));
+  const free = cells.filter((c) => !taken.has(c.id));
+  const pool = free.length ? free : cells;
+  e.at = pool[randInt(s, pool.length)].id;
+  e.hang = s.turn;
+  log(s, 'caterpillarHangs', { what: e.type, cell: e.at, by: e.id });
+  return true;
 }
 
 function actBear(s, e) {
@@ -1737,9 +1799,15 @@ function placeDebuff(s, c, type) {
       const probe = { id: null, type };
       const spots = caterpillarTargets(s, probe);
       const spot = B.lowest(s, spots, (x) => x.cell, (x) => (x.slot === 'leafBottom' ? 0 : 1));
-      if (!spot) return hungry() || back('nothingToEat');
-      const e = addEnt(s, type, spot.cell, { card: c });
-      seatCaterpillar(s, e, spot);
+      if (spot) {
+        const e = addEnt(s, type, spot.cell, { card: c });
+        seatCaterpillar(s, e, spot);
+        return undefined;
+      }
+      // 18.12.2026: ствол гусеницы больше не грызут — омела, иначе кокон на ветке
+      if (!caterpillarMistletoes(s, { id: null }).length && !B.allBranchCells(s).length) return back('nothingToEat');
+      const e = addEnt(s, type, null, { card: c });
+      caterpillarNoFood(s, e);
       return undefined;
     }
     case 'bear':
@@ -1862,6 +1930,9 @@ function hungryBite(s, e) {
       seatCaterpillar(s, e, spot);
       return undefined;
     }
+    e.hungry = false;
+    caterpillarNoFood(s, e);
+    return undefined;
   }
   if (!s.trunk.length) return removeEnt(s, e.id, 'deck', 'noTrunk');
   log(s, 'hungryBites', { what: e.type, cell: s.trunk[0].id, by: e.id });

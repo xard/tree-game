@@ -558,7 +558,10 @@ function branchPlacements(g, s, b, x, y, C, small, put) {
   for (const e of here) if (e.type === 'mistletoe') put(e, x, y + C - small, small, { sprite: e.dryAt != null ? 'mistletoeDry' : 'mistletoe' }); // омела — слева внизу
   for (const e of here) {
     if (e.in || !LIVING.has(e.type)) continue;
-    if (e.slot === 'leafTop') put(e, x + C - small, y, small);
+    // 18.12.2026: гусеница висит под веткой (потом кокон); гусеница на омеле — справа внизу, рядом с омелой
+    if (e.hang != null) put(e, x + (C - small) / 2, y + C - small, small, { sprite: e.cocoon ? 'cocoon' : `${e.type}Hang` });
+    else if (e.mist) put(e, x + C - small, y + C - small, small);
+    else if (e.slot === 'leafTop') put(e, x + C - small, y, small);
     else if (e.slot === 'leafBottom') put(e, x + C - small, y + C - small, small);
     else put(e, x, y, C);
   }

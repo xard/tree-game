@@ -1226,3 +1226,48 @@ export const SPRITES = {
     '................',
   ],
 };
+
+// ---- 18.12.2026 (решение владельца): гусеница без еды подвешивается к ветке → кокон → бабочка (+1 свет)
+const recolor = (rows, map) => rows.map((r) => [...r].map((ch) => map[ch] ?? ch).join(''));
+// висящая гусеница: головой вниз, на нитке от ветки (верх клетки — ветка)
+SPRITES.caterpillarGreenHang = [
+  '.......o........',
+  '.......o........',
+  '.......o........',
+  '......ooo.......',
+  '.....ohhgo......',
+  '.....oggyo......',
+  '.....ogyyo......',
+  '.....oggGo......',
+  '.....oyggo......',
+  '.....oggyo......',
+  '.....ogyyo......',
+  '.....oggGo......',
+  '.....ohllo......',
+  '.....okllo......',
+  '......oko.......',
+  '.......o........',
+];
+SPRITES.caterpillarBlackHang = recolor(SPRITES.caterpillarGreenHang, { h: 'K', g: 'K', y: 'n', G: 'k', l: 'w' });
+// кокон: веретено из шёлка на нитке
+SPRITES.cocoon = [
+  '.......o........',
+  '.......o........',
+  '.......o........',
+  '......oto.......',
+  '.....ottto......',
+  '....otCtCto.....',
+  '....otttttto....',
+  '....oCttCtto....',
+  '....ottttCto....',
+  '....otCttttto...',
+  '....otttCtto....',
+  '....oCtttCto....',
+  '.....otCtto.....',
+  '.....ottCto.....',
+  '......otto......',
+  '.......oo.......',
+];
+// бабочки из кокона: зелёная и чёрная
+SPRITES.butterflyGreen = recolor(SPRITES.butterfly, { Y: 'G', n: 'g', y: 'l', p: 'h', u: 'G' });
+SPRITES.butterflyBlack = recolor(SPRITES.butterfly, { Y: 'k', n: 'K', y: 'w', p: 'K', u: 'k', w: 'n' });

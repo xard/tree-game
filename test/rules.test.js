@@ -576,19 +576,53 @@ test('голодный короед: кора на нижней клетке п�
   assert.equal(events(s, 'barkShield').length, 1);
 });
 
-test('голодная гусеница: если появилась еда — идёт есть её, ствол цел', () => {
+test('гусеница без еды (18.12.2026): ствол не грызёт — садится на омелу и съедает её, потом уходит', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  const [b0] = addBranch(s, 1, 'L', 1);
+  b0.leafTop = card(s, 'leaf'); // листья — чтобы омела не засушила ветку раньше, чем её съедят
+  b0.leafBottom = card(s, 'leaf');
+  const m = ent(s, 'mistletoe', b0.id);
+  nextDraw(s, 'caterpillarBlack'); // чёрная ест цветы — цветов нет
+  s = endTurn(s);
+  const [c] = ofType(s, 'caterpillarBlack');
+  assert.ok(c && !c.hungry && c.mist === m.id, 'села на омелу');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'mistletoe').length, 0, 'омела съедена');
+  assert.equal(events(s, 'caterpillarEatsMistletoe').length, 1);
+  assert.equal(events(s, 'hungryBites').length, 0);
+  assert.equal(s.trunk.length, 3);
+  s = endTurn(s);
+  assert.equal(ofType(s, 'caterpillarBlack').length, 0, 'наелась и ушла');
+});
+
+test('гусеница без еды и без омелы (18.12.2026): висит на ветке → кокон → бабочка даёт +1 свет и улетает', () => {
+  let s = blank({ trunk: 3, turn: 5 });
+  s.cfg.sap = { start: 0, base: 0, perLeaf: 0, grow: 99, cap: 10, price: {} }; // ствол не растёт — свет не тратится
+  s.sap = 3;
+  const cells = [...addBranch(s, 1, 'L', 2), ...addBranch(s, 2, 'R', 1)];
+  nextDraw(s, 'caterpillarBlack');
+  s = endTurn(s);
+  const [c] = ofType(s, 'caterpillarBlack');
+  assert.ok(c && c.hang != null && !c.cocoon, 'подвесилась');
+  assert.ok(cells.some((x) => x.id === c.at), 'на клетке ветки');
+  s = endTurn(s);
+  const [c2] = ofType(s, 'caterpillarBlack');
+  assert.ok(c2 && c2.cocoon, 'стала коконом');
+  const sap0 = s.sap;
+  s = endTurn(s);
+  assert.equal(ofType(s, 'caterpillarBlack').length, 0, 'бабочка улетела');
+  const [ev] = events(s, 'butterflyOut');
+  assert.ok(ev && ev.what === 'caterpillarBlack' && ev.gain === 1);
+  assert.equal(s.sap, sap0 + 1);
+  assert.equal(s.trunk.length, 3, 'ствол цел');
+});
+
+test('гусеница: нет ни еды, ни омелы, ни веток — возвращается в колоду, ствол цел', () => {
   let s = blank({ trunk: 3, turn: 5 });
   nextDraw(s, 'caterpillarGreen');
   s = endTurn(s);
-  const [c] = ofType(s, 'caterpillarGreen');
-  assert.ok(c && c.hungry);
-  const [b0] = addBranch(s, 2, 'L', 1);
-  b0.leafTop = card(s, 'leaf');
-  s = endTurn(s);
+  assert.equal(ofType(s, 'caterpillarGreen').length, 0);
   assert.equal(s.trunk.length, 3);
-  const [c2] = ofType(s, 'caterpillarGreen');
-  assert.ok(c2 && !c2.hungry);
-  assert.equal(c2.at, b0.id);
 });
 
 test('тихое начало (Q-37, с 03.12.2026 — 2 хода): на 1–2 ходу дебафа нет, пожар возвращается в колоду', () => {
