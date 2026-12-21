@@ -8,8 +8,9 @@
 import { eventText } from '../i18n.js';
 import { iconOf } from './log.js';
 import {
-  COLS, boardH, drawBoard, drawFire, drawSprite, entPlacements, posRect, spriteSize,
+  COLS, boardH, drawBoard, drawFire, drawSprite, entPlacements, posRect, spriteSize, LEAF_SEASON,
 } from './render.js';
+import { seasonOf } from '../engine/cards.js';
 
 const TRUNK_COL = 3;
 
@@ -429,15 +430,17 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     }
     // опавшие листья — кружатся вниз (ветер уносит в сторону)
     const windy = (d.weather && d.weather.what === 'wind') || !!storm;
+    const leafSs = LEAF_SEASON[seasonOf(Math.min(step.prev.turn, 32))];
     for (const v of d.leafGone) {
       const r = branchRect(C, v);
+      const ln = v.slot + leafSs;
       const sway = Math.sin(e * Math.PI * 3) * C * 0.25;
-      if (windy) drawSprite(g, v.slot, r.x + e * C * 4, r.y - Math.sin(e * Math.PI) * C * 0.6, C, Math.max(0, 1 - e));
-      else drawSprite(g, v.slot, r.x + sway, r.y + e * C * 1.8, C, Math.max(0, 1 - e));
+      if (windy) drawSprite(g, ln, r.x + e * C * 4, r.y - Math.sin(e * Math.PI) * C * 0.6, C, Math.max(0, 1 - e));
+      else drawSprite(g, ln, r.x + sway, r.y + e * C * 1.8, C, Math.max(0, 1 - e));
     }
     for (const i of d.barkGone) {
       const r = trunkRect(C, i);
-      drawSprite(g, 'trunkBark', r.x + Math.sin(e * 30) * C * 0.04, r.y + e * C * 0.3, C, Math.max(0, 1 - e));
+      drawSprite(g, `trunkBark${i + 1}`, r.x + Math.sin(e * 30) * C * 0.04, r.y + e * C * 0.3, C, Math.max(0, 1 - e));
     }
     // переместившиеся — прыжок (летуны — с взмахами)
     for (const { a, b } of moved) {

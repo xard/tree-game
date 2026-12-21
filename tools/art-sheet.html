@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Лист рисунков</title>
+<style>body{margin:0;background:#2a2622;color:#e8dccb;font:11px monospace}#g{display:flex;flex-wrap:wrap;gap:6px;padding:6px}
+.c{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;background:#3a342e}.c.old{outline:2px solid #c33}
+canvas{image-rendering:pixelated}</style></head><body><div id="g"></div>
+<script type="module">
+import { SPRITES } from '../src/ui/sprites.js';
+import { spriteCanvas, drawBoard } from '../src/ui/render.js';
+import { sceneCanvas, hasArt } from '../src/ui/art.js';
+const only = new URLSearchParams(location.search).get('only');
+const names = only ? only.split(',') : [...Object.keys(SPRITES), 'bushBitten', 'cocoon'];
+const g = document.getElementById('g');
+const scene = sceneCanvas(new URLSearchParams(location.search).get('season') || 'autumn', 7, 11);
+for (const n of names) {
+  const d = document.createElement('div'); d.className = 'c' + (hasArt(n) ? '' : ' old');
+  for (const [size, bg] of [[96, 'scene'], [48, 'scene'], [24, 'plain']]) {
+    const c = document.createElement('canvas'); c.width = size; c.height = size;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    if (bg === 'scene') x.drawImage(scene, 64, 200, 32, 32, 0, 0, size, size); else { x.fillStyle = '#f3e7cf'; x.fillRect(0, 0, size, size); }
+    const sc = spriteCanvas(n, ['bird','squirrel','woodpecker','beaver','bear'].includes(n));
+    if (sc) x.drawImage(sc, 0, 0, size, size);
+    d.appendChild(c);
+  }
+  const l = document.createElement('div'); l.textContent = n; d.appendChild(l);
+  g.appendChild(d);
+}
+document.title = 'ready';
+</script></body></html>

@@ -5,6 +5,10 @@ import { SIZE, PALETTE, SPRITES } from './sprites.js';
 import * as B from '../engine/board.js';
 import { LIVING, seasonOf, weatherShown } from '../engine/cards.js';
 import { drawAmbience } from './ambience.js';
+import { artSprite, sceneCanvas, clearArtCache, A as ART_SIZE } from './art.js';
+import './art-birds.js';
+import './art-beasts.js';
+import './art-icons.js';
 
 export const COLS = 7;
 export const ROWS = 11;
@@ -46,11 +50,38 @@ const cache = new Map();
 // Телефон при входе в полноэкранный режим может очистить скрытые холсты — тогда кеш сбрасывается и спрайты рисуются заново.
 export function clearSpriteCache() {
   cache.clear();
+  clearArtCache();
+}
+// Новая графика (22.12.2026): рисунок 32×32 из art.js; старые клетки 16×16 — только если нового рисунка нет.
+const ALIAS = { trunk: 'trunk5', branch: 'branchR0', trunkBark: 'trunkBark5' };
+function artCanvas(name, outline) {
+  const s = artSprite(ALIAS[name] || name);
+  if (!s) return null;
+  const c = document.createElement('canvas');
+  c.width = ART_SIZE;
+  c.height = ART_SIZE;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const img = g.createImageData(ART_SIZE, ART_SIZE);
+  const on = (x, y) => x >= 0 && y >= 0 && x < ART_SIZE && y < ART_SIZE && !!s.px[y * ART_SIZE + x];
+  const o = [255, 243, 196];
+  for (let y = 0; y < ART_SIZE; y++) for (let x = 0; x < ART_SIZE; x++) {
+    const i = (y * ART_SIZE + x) * 4;
+    const c0 = s.px[y * ART_SIZE + x];
+    if (c0) { img.data[i] = c0[0]; img.data[i + 1] = c0[1]; img.data[i + 2] = c0[2]; img.data[i + 3] = 255; }
+    else if (outline && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) { img.data[i] = o[0]; img.data[i + 1] = o[1]; img.data[i + 2] = o[2]; img.data[i + 3] = 150; }
+  }
+  g.putImageData(img, 0, 0);
+  return c;
 }
 // outline — светлая обводка в 1 пиксель спрайта, чтобы существо не сливалось со стволом.
 export function spriteCanvas(name, outline = false) {
   const key = outline ? `${name}+o` : name;
   if (cache.has(key)) return cache.get(key);
+  const art = artCanvas(name, outline);
+  if (art) {
+    cache.set(key, art);
+    return art;
+  }
   const rows = SPRITES[name] || derived(name);
   if (!rows) return null;
   const c = document.createElement('canvas');
@@ -137,12 +168,7 @@ export function spriteSize(g, px) {
   return (Math.max(1, Math.floor((px * k) / SIZE)) * SIZE) / k;
 }
 
-const SEASON_SKY = {
-  spring: ['#cfe9f5', '#e9f6e3'],
-  summer: ['#9fd3f0', '#d9f0f7'],
-  autumn: ['#f1d7b0', '#f7ead6'],
-  winter: ['#dde4ec', '#f4f6f9'],
-};
+export const LEAF_SEASON = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
 
 // --- геометрия
 
@@ -250,18 +276,10 @@ export function drawBoard(g, s, C, ui = {}) {
   const H = boardH(C);
   g.imageSmoothingEnabled = false;
   const season = seasonOf(Math.min(s.turn, 32));
-  const [top, bottom] = SEASON_SKY[season];
-  const grad = g.createLinearGradient(0, 0, 0, 10 * C);
-  grad.addColorStop(0, top);
-  grad.addColorStop(1, bottom);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, W, H);
-  // знаки сезона на небе: бледные, в стороне от ствола
   const sIcon = SEASON_ICON[season];
   const half = spriteSize(g, C / 2);
-  for (const [cx, cy] of [[0, 2], [6, 1], [1, 5], [5, 4], [0, 8], [6, 7], [2, 1], [4, 8]]) {
-    drawSprite(g, sIcon, cx * C + (C - half) / 2, cy * C + (C - half) / 2, half, 0.22);
-  }
+  // фон новой графики: небо, дымка, дальний лес, земля — один холст на сезон
+  g.drawImage(sceneCanvas(season, COLS, ROWS), 0, 0, W, H);
   // 12-й круг: сезон и погода этого хода на фоне (за деревом)
   if (!ui.noAmbience) {
     const fcType = s.phase !== 'over' && s.fc && s.fc.weather ? weatherShown(s.cards[s.fc.weather].type, season) : null;
@@ -276,14 +294,6 @@ export function drawBoard(g, s, C, ui = {}) {
     g.fillStyle = 'rgba(40,30,20,0.78)';
     g.fillText(ui.seasonName, 8 + half, 4 + half / 2);
   }
-  // земля
-  g.fillStyle = '#6b4a2e';
-  g.fillRect(0, 10 * C, W, C);
-  g.fillStyle = '#4a3220';
-  g.fillRect(0, ROWS * C, W, stripH(C));
-  // полоска травы: зимой — снег, осенью — пожухлая
-  g.fillStyle = season === 'winter' ? '#f4f8fb' : season === 'autumn' ? '#a8943a' : '#4f9a3a';
-  g.fillRect(0, 10 * C, W, Math.max(2, season === 'winter' ? C / 5 : C / 16));
   if (ui.bgOnly) return; // только небо и земля — подложка для анимации
 
   // разметка рядов: тонкие номера ствола
@@ -309,16 +319,17 @@ export function drawBoard(g, s, C, ui = {}) {
     for (const side of ['L', 'R']) {
       t[side].forEach((b, k) => {
         const bx = (TRUNK_COL + (side === 'L' ? -(k + 1) : k + 1)) * C;
-        drawSprite(g, 'branch', bx, y, C);
-        // 12-й круг: осенью листья жёлтые, зимой на ветках и листьях лежит снег
-        const au = season === 'autumn' ? 'Autumn' : season === 'winter' ? 'Winter' : '';
-        if (b.leafTop) drawSprite(g, 'leafTop' + au, bx, y, C);
-        if (b.leafBottom) drawSprite(g, 'leafBottom' + au, bx, y, C);
+        drawSprite(g, `branch${side}${Math.min(k, 9)}`, bx, y, C);
+        // 12-й круг: осенью листья жёлтые, зимой на ветках и листьях лежит снег; у каждой клетки свой рисунок листвы
+        const au = LEAF_SEASON[season];
+        const v = (i * 3 + k * 5 + (side === 'L' ? 1 : 0)) % 3;
+        if (b.leafTop) drawSprite(g, `leafTop${au}#${v}`, bx, y, C);
+        if (b.leafBottom) drawSprite(g, `leafBottom${au}#${v}`, bx, y, C);
         if (season === 'winter') drawSprite(g, b.leafTop ? 'snowLeaf' : 'snowCap', bx, y, C);
       });
     }
-    drawSprite(g, 'trunk', x, y, C);
-    if (t.bark) drawSprite(g, 'trunkBark', x, y, C);
+    drawSprite(g, `trunk${i + 1}${t.L.length ? 'L' : ''}${t.R.length ? 'R' : ''}`, x, y, C);
+    if (t.bark) drawSprite(g, `trunkBark${i + 1}`, x, y, C);
     if (season === 'winter' && i === s.trunk.length - 1) drawSprite(g, 'snowTop', x, y - C, C);
     if (t.hollow) {
       drawSprite(g, 'hollow', x, y, C);
