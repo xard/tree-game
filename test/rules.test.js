@@ -188,23 +188,36 @@ test('гнездо (10-й круг): пустое гнездо само птиц
   assert.equal(ofType(s, 'bird').length, 0);
 });
 
-test('дятел: без короедов делает дупло в конце хода и уходит (Q-14)', () => {
+test('дятел (21.12.2026): без короедов сразу делает дупло на верхней клетке и улетает', () => {
   let s = blank({ trunk: 3 });
   s = play(s, 'woodpecker', { cell: row(s, 3).id });
-  s = endTurn(s);
   assert.ok(row(s, 3).hollow);
   assert.equal(ofType(s, 'woodpecker').length, 0);
+  assert.equal(events(s, 'woodpeckerLeaves').length, 1);
 });
 
-test('дятел прыгает к короеду и съедает его, дупло — где сидит', () => {
+test('дятел (21.12.2026): верх уже с дуплом — делает дупло ниже; дупла везде — просто улетает', () => {
   let s = blank({ trunk: 3 });
+  row(s, 3).hollow = { nuts: 0 };
   s = play(s, 'woodpecker', { cell: row(s, 3).id });
-  row(s, 1).bark = card(s, 'bark');
+  assert.ok(row(s, 2).hollow);
+  assert.equal(row(s, 1).hollow, null);
+  let w = blank({ trunk: 2 });
+  for (const k of [1, 2]) row(w, k).hollow = { nuts: 0 };
+  w = play(w, 'woodpecker', { cell: row(w, 2).id });
+  assert.equal(events(w, 'hollowMade').length, 0);
+  assert.equal(ofType(w, 'woodpecker').length, 0);
+});
+
+test('дятел (21.12.2026): съедает одного ближайшего короеда без дупла и улетает', () => {
+  let s = blank({ trunk: 3, turn: 10 });
   ent(s, 'beetle', row(s, 1).id);
-  s = endTurn(s);
-  assert.equal(ofType(s, 'beetle').length, 0);
-  assert.ok(row(s, 1).hollow);
-  assert.ok(row(s, 1).bark, 'кора цела — короед не успел');
+  ent(s, 'fungus', row(s, 2).id);
+  s = play(s, 'woodpecker', { cell: row(s, 3).id });
+  assert.equal(events(s, 'woodpeckerEats').length, 1);
+  assert.equal(ofType(s, 'beetle').length + ofType(s, 'fungus').length, 1);
+  assert.equal(events(s, 'hollowMade').length, 0);
+  assert.equal(ofType(s, 'woodpecker').length, 0);
 });
 
 test('цветок и улей — только на клетку ветки, на куст нельзя (решение 03.12)', () => {
@@ -543,8 +556,7 @@ test('дятел (решение 03.12.2026): сразу съедает коро
   assert.equal(ofType(s, 'beetle').length, 0);
   assert.equal(events(s, 'woodpeckerEats').length, 1);
   assert.notEqual(row(s, 2).bark, null, 'кора цела');
-  const [w] = ofType(s, 'woodpecker');
-  assert.equal(w.at, row(s, 2).id);
+  assert.equal(ofType(s, 'woodpecker').length, 0, 'улетел');
 });
 
 test('подсказка: почему карту некуда положить', () => {

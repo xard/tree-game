@@ -693,11 +693,22 @@ function playCard(s, cardId, target) {
       break;
     case 'woodpecker': {
       const wp = addEnt(s, 'woodpecker', target.cell, { card: cardId, madeHollow: false });
-      // Решение владельца 03.12.2026: есть короед — дятел сразу его съедает (как птица гусеницу).
-      if (B.entsOfType(s, 'beetle', 'fungus').length) {
-        cp(s); // сначала дятел сел, потом ест (11-й круг)
-        actWoodpecker(s, wp); // и трутовик (8-й круг)
+      cp(s); // сначала дятел сел, потом делает дело
+      // Решение владельца 21.12.2026 (tree-v27): дятел на дереве не сидит. Есть короед или трутовик —
+      // съедает ближайшего и улетает; нет — делает дупло (в верхней клетке ствола без дупла) и улетает.
+      if (B.entsOfType(s, 'beetle', 'fungus').length) actWoodpecker(s, wp);
+      else {
+        const t = [...s.trunk].reverse().find((x) => !x.hollow);
+        if (t) {
+          wp.at = t.id;
+          t.hollow = { nuts: 0 };
+          wp.madeHollow = true;
+          log(s, 'hollowMade', { cell: t.id, by: wp.id });
+        }
       }
+      cp(s);
+      removeEnt(s, wp.id, 'deck', 'done');
+      log(s, 'woodpeckerLeaves');
       break;
     }
     case 'squirrel':

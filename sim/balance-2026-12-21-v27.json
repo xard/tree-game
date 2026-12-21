@@ -1,0 +1,76 @@
+{
+ "date": "2026-12-21",
+ "note": "tree-v27 (new) против tree-v26 (old), одни и те же партии b-0..b-N, PLAY_CFG",
+ "rows": [
+  {
+   "dir": "old",
+   "kind": "idle",
+   "N": 600,
+   "win": 7.3,
+   "noTrunk": 85.8
+  },
+  {
+   "dir": "old",
+   "kind": "greedy",
+   "N": 600,
+   "win": 82.8,
+   "noTrunk": 6.2
+  },
+  {
+   "dir": "old",
+   "kind": "random",
+   "N": 600,
+   "win": 62.3,
+   "noTrunk": 13.3
+  },
+  {
+   "dir": "new",
+   "kind": "greedy",
+   "N": 600,
+   "win": 83.3,
+   "noTrunk": 7.7
+  },
+  {
+   "dir": "new",
+   "kind": "random",
+   "N": 600,
+   "win": 61.3,
+   "noTrunk": 14.5
+  },
+  {
+   "dir": "new",
+   "kind": "idle",
+   "N": 600,
+   "win": 7.3,
+   "noTrunk": 85.8
+  },
+  {
+   "dir": "old",
+   "kind": "look1",
+   "N": 300,
+   "win": 94,
+   "noTrunk": 5
+  },
+  {
+   "dir": "new",
+   "kind": "look1",
+   "N": 300,
+   "win": 94,
+   "noTrunk": 6
+  },
+  {
+   "dir": "old",
+   "kind": "look2",
+   "N": 300,
+   "win": 96,
+   "noTrunk": 3.3
+  },
+  {
+   "dir": "new",
+   "kind": "look2",
+   "N": 300,
+   "win": 96.7,
+   "noTrunk": 2.7
+  }
+ ]
+}
