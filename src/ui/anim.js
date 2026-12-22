@@ -8,9 +8,10 @@
 import { eventText } from '../i18n.js';
 import { iconOf } from './log.js';
 import {
-  COLS, boardH, drawBoard, drawFire, drawSprite, entPlacements, posRect, spriteSize, LEAF_SEASON,
+  COLS, boardH, drawBoard, drawFire, drawFacing, drawSprite, entPlacements, posRect, spriteSize, LEAF_SEASON,
 } from './render.js';
 import { seasonOf } from '../engine/cards.js';
+import { hasArt } from './art.js';
 
 const TRUNK_COL = 3;
 
@@ -163,20 +164,20 @@ function leavePath(it, t, W, C) {
   const ty = it.type;
   if (FLYERS.has(ty)) {
     const e = ease(t);
-    return { x: lerp(it.x, edge, e), y: lerp(it.y, -it.size, e * e) - Math.abs(Math.sin(t * Math.PI * 8)) * C * 0.08, a: 1 };
+    return { dir, x: lerp(it.x, edge, e), y: lerp(it.y, -it.size, e * e) - Math.abs(Math.sin(t * Math.PI * 8)) * C * 0.08, a: 1 };
   }
   const onGround = it.y >= gy - 1;
   const drop = onGround ? 0 : 0.35;
   if (t < drop) {
     const k = ease(t / drop);
     const arc = ty === 'squirrel' ? -Math.sin(k * Math.PI) * C * 0.6 : 0;
-    return { x: it.x, y: lerp(it.y, gy, k) + arc, a: 1 };
+    return { dir, x: it.x, y: lerp(it.y, gy, k) + arc, a: 1 };
   }
   const k = (t - drop) / (1 - drop || 1);
   const y0 = onGround ? it.y : gy;
-  if (CRAWLERS.has(ty)) return { x: lerp(it.x, it.x + dir * W * 0.45, k), y: y0 - Math.abs(Math.sin(k * Math.PI * 4)) * C * 0.04, a: 1 - k };
-  if (ty === 'snake') return { x: lerp(it.x, edge, ease(k)), y: y0 + Math.sin(k * Math.PI * 6) * C * 0.06, a: 1 };
-  return { x: lerp(it.x, edge, ease(k)), y: y0 - Math.abs(Math.sin(k * Math.PI * 6)) * C * 0.1, a: 1 };
+  if (CRAWLERS.has(ty)) return { dir, x: lerp(it.x, it.x + dir * W * 0.45, k), y: y0 - Math.abs(Math.sin(k * Math.PI * 4)) * C * 0.04, a: 1 - k };
+  if (ty === 'snake') return { dir, x: lerp(it.x, edge, ease(k)), y: y0 + Math.sin(k * Math.PI * 6) * C * 0.06, a: 1 };
+  return { dir, x: lerp(it.x, edge, ease(k)), y: y0 - Math.abs(Math.sin(k * Math.PI * 6)) * C * 0.1, a: 1 };
 }
 
 // Путь прихода: летит с неба, идёт по земле от края и лезет вверх по стволу.
@@ -186,18 +187,18 @@ function arrivePath(it, t, W, C) {
   const gy = 10 * C + C - it.size;
   if (FLYERS.has(it.type)) {
     const e = ease(t);
-    return { x: lerp(edge, it.x, e), y: lerp(-it.size, it.y, Math.sqrt(e)) - Math.abs(Math.sin(t * Math.PI * 8)) * C * 0.08 * (1 - e) };
+    return { dir: -dir, x: lerp(edge, it.x, e), y: lerp(-it.size, it.y, Math.sqrt(e)) - Math.abs(Math.sin(t * Math.PI * 8)) * C * 0.08 * (1 - e) };
   }
   const wig = (k) => (it.type === 'snake' ? Math.sin(k * Math.PI * 6) * C * 0.06 : -Math.abs(Math.sin(k * Math.PI * 6)) * C * 0.08);
-  if (it.y >= gy - 1) return { x: lerp(edge, it.x, ease(t)), y: it.y + wig(t) };
+  if (it.y >= gy - 1) return { dir: -dir, x: lerp(edge, it.x, ease(t)), y: it.y + wig(t) };
   // по земле к стволу, потом вверх
   const tx = TRUNK_COL * C + (C - it.size) / 2;
   if (t < 0.5) {
     const k = t / 0.5;
-    return { x: lerp(edge, tx, ease(k)), y: gy + wig(k) };
+    return { dir: -dir, x: lerp(edge, tx, ease(k)), y: gy + wig(k) };
   }
   const k = ease((t - 0.5) / 0.5);
-  return { x: lerp(tx, it.x, k), y: lerp(gy, it.y, k) };
+  return { dir: it.x < tx - 1 ? -1 : it.x > tx + 1 ? 1 : -dir, x: lerp(tx, it.x, k), y: lerp(gy, it.y, k) };
 }
 
 // --- отрисовка шага
@@ -278,6 +279,29 @@ function bolt(g, x0, x1, y1, C, a) {
   g.restore();
 }
 
+// 23.12.2026 (владелец: «птицы, когда летят, не машут крыльями»): в полёте кадры крыльев меняются быстро,
+// и любое существо смотрит туда, куда движется. Рисунки смотрят вправо; dir < 0 — зеркально.
+const FLAP_SEQ = [1, 0, 2, 0]; // 1 — крылья вверх, 0 — сложены, 2 — вниз
+function flapSprite(sprite, now) {
+  let f = FLAP_SEQ[Math.floor(now / 70) % FLAP_SEQ.length];
+  if (f && hasArt(`${sprite}~4`)) f += 2; // кадры 1–2 — птица сидит и шевелится, 3–4 — раскрытое крыло в полёте
+  return f && hasArt(`${sprite}~${f}`) ? `${sprite}~${f}` : sprite;
+}
+function drawMover(g, it, now, dir, x, y, size, alpha = 1) {
+  const sp = FLYERS.has(it.type) ? flapSprite(it.sprite || it.type, now) : it.sprite || it.type;
+  drawFacing(g, sp, x, y, size, alpha, dir < 0);
+}
+
+// шаг без движения (только подпись): поле всё равно живёт
+function stillDraw(g, s, C, uiFor) {
+  let painted = -1;
+  return (t, now) => {
+    if (painted >= 0 && now - painted < REPAINT_MS) return;
+    painted = now;
+    drawBoard(g, s, C, uiFor(s, now));
+  };
+}
+
 // Готовит шаг: картинки «до» и «после», подложку, список эффектов. Возвращает draw(t, now) и длительность.
 function prepareStep(g, step, C, dpr, uiFor, lang) {
   const waitLabel = uiFor(step.cur).waitLabel;
@@ -291,13 +315,20 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut', 'hurricane', 'wolfHowls', 'voleGnaws', 'debuffSwap', 'dark', 'applesRot', 'applesBlown', 'fungusDies', 'iceStarts', 'thawNoGrow', 'nutsBlown', 'bearBlown'].includes(e.type));
     if (!show) return null;
     const scene = step.events.some((e) => e.type === 'wolfHowls' || e.type === 'hurricane' || (e.type === 'dark' && e.lost));
-    if (!fire && !scene) return { caption, ms: TURN_PH.has(step.cur.ph) ? 900 : 1200, hold: 0, draw: null };
+    if (!fire && !scene) return { caption, ms: TURN_PH.has(step.cur.ph) ? 900 : 1200, hold: 0, draw: stillDraw(g, step.cur, C, uiFor) };
   }
   const W = COLS * C;
   const H = boardH(C);
   const small = spriteSize(g, C / 2);
   const isWeather = !!d.weather;
   const pop = step.events.some((e) => POP_EVENTS.has(e.type));
+  // сыгранная карта уже прилетела на своё место — рисуется сразу целиком, а не появляется второй раз
+  const played = step.events.some((e) => e.type === 'play');
+
+  // сыграли кору, лист, ветку: карта прилетела — сразу готовый вид, без исчезновения и роста заново
+  if (played && !d.removed.length && !d.moved.length && !isWeather && !hits.length && !step.events.some((e) => e.by)) {
+    return { caption, ms: 450, hold: 0, draw: stillDraw(g, step.cur, C, uiFor) };
+  }
 
   // действующие лица
   const actors = new Map();
@@ -355,14 +386,24 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const moved = d.moved.filter((m) => !actors.has(m.a.id));
   const hidePrev = new Set([...d.removed.map((x) => x.it.id), ...d.moved.map((x) => x.a.id), ...actors.keys(), ...visitHide]);
   const hideCur = new Set([...d.added.map((x) => x.it.id), ...d.moved.map((x) => x.b.id), ...actors.keys()]);
+  // 23.12.2026 (владелец: «экран мерцает, остальные существа пропадают»): поле под анимацией живое — кадры
+  // существ, прогноз и метки перерисовываются, пока шаг идёт, а не застывают и не исчезают
   const prevImg = offscreen(W, H, dpr);
-  drawBoard(prevImg.g, step.prev, C, { ...uiFor(step.prev), hide: hidePrev, noFire: true });
   const curImg = offscreen(W, H, dpr);
-  drawBoard(curImg.g, step.cur, C, { ...uiFor(step.cur), hide: hideCur, noFire: true });
   const bg = offscreen(W, H, dpr);
-  drawBoard(bg.g, step.cur, C, { ...uiFor(step.cur), bgOnly: true });
+  const needBg = d.sink >= 0 || d.grownTrunk.length || d.grownBranch.length || d.leafNew.length;
+  let painted = -1;
+  const paint = (now) => {
+    if (painted >= 0 && now - painted < REPAINT_MS) return;
+    const first = painted < 0;
+    painted = now;
+    if (first || d.sink >= 0) drawBoard(prevImg.g, step.prev, C, { ...uiFor(step.prev, now), hide: hidePrev, noFire: true });
+    drawBoard(curImg.g, step.cur, C, { ...uiFor(step.cur, now), hide: hideCur, noFire: true });
+    if (first || needBg) drawBoard(bg.g, step.cur, C, { ...uiFor(step.cur, now), bgOnly: true });
+  };
 
   const draw = (t, now) => {
+    paint(now);
     // погода: сначала знак погоды, потом её последствия
     const te = isWeather ? clamp((t - 0.3) / 0.6) : t;
     const e = ease(te);
@@ -470,7 +511,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
       }
       const fly = FLYERS.has(a.type);
       const hop = -Math.sin(Math.PI * e) * C * (fly ? 0.5 : 0.3) - (fly ? Math.abs(Math.sin(te * Math.PI * 8)) * C * 0.06 : 0);
-      drawSprite(g, a.sprite, lerp(a.x, b.x, e), lerp(a.y, b.y, e) + hop, lerp(a.size, b.size, e));
+      drawMover(g, a, now, Math.abs(b.x - a.x) > 1 ? b.x - a.x : a.flip ? -1 : 1, lerp(a.x, b.x, e), lerp(a.y, b.y, e) + hop, lerp(a.size, b.size, e));
     }
     // орёл: пикирует сверху на добычу и уносит её
     let eaglePos = null;
@@ -493,7 +534,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         // дятел сначала долбит (рисует блок «действия»), потом улетает
         if (te >= 0.6) {
           const p = leavePath(it, clamp((te - 0.6) / 0.4), W, C);
-          drawSprite(g, it.sprite, p.x, p.y, it.size, p.a);
+          drawMover(g, it, now, p.dir, p.x, p.y, it.size, p.a);
         }
         continue;
       }
@@ -542,7 +583,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         // убегают от волка: бобр — когда волк подбежал, птицы — когда он завыл
         const k = ev.cause === 'wolf' ? clamp((te - 0.45) / 0.5) : clamp((te - 0.2) / 0.5);
         const p = leavePath(it, k, W, C);
-        drawSprite(g, it.sprite, p.x, p.y, it.size, p.a);
+        drawMover(g, it, now, p.dir, p.x, p.y, it.size, p.a);
         continue;
       }
       const a = Math.max(0, 1 - e);
@@ -581,7 +622,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         drawSprite(g, it.sprite, it.x + (it.size - sz) / 2, it.y + (it.size - sz) / 2, sz, a);
       } else if (kind === 'leave') {
         const p = leavePath(it, te, W, C);
-        drawSprite(g, it.sprite, p.x, p.y, it.size, p.a);
+        drawMover(g, it, now, p.dir, p.x, p.y, it.size, p.a);
       } else {
         // упал с дерева
         g.save();
@@ -592,9 +633,13 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         g.restore();
       }
     }
-    if (eaglePos) drawSprite(g, 'eagle', eaglePos.x, eaglePos.y, C);
+    if (eaglePos) drawMover(g, { type: 'eagle' }, now, 1, eaglePos.x, eaglePos.y, C);
     // появившиеся
     for (const { it } of d.added) {
+      if (played) {
+        drawFacing(g, it.sprite, it.x, it.y, it.size, 1, it.flip);
+        continue;
+      }
       if (it.type === 'nutsFallen' && nutFall) {
         // орехи падают из дупла на корень и подпрыгивают
         const r = posRect(nutFall.pos, C) || { x: TRUNK_COL * C, y: 9 * C };
@@ -619,14 +664,14 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         // пришла и подвесилась: доползла по земле до ствола, по ветке — и спустилась на нитке (18.12.2026)
         if (te < 0.7) {
           const p = arrivePath({ ...it, sprite: it.type }, te / 0.7, W, C);
-          drawSprite(g, it.type, p.x, p.y, it.size);
+          drawMover(g, { type: it.type }, now, p.dir, p.x, p.y, it.size);
         } else hangDraw(g, it, (te - 0.7) / 0.3);
       } else if (LIVING_T.has(it.type) && !pop) {
         // лось пришёл и топчет траву: подошёл, потом топает на месте (18.12.2026)
         const stomp = it.type === 'moose' && trample;
         const p = arrivePath(it, stomp ? clamp(te / 0.6) : te, W, C);
         const hop = stomp && te > 0.6 ? Math.abs(Math.sin(((te - 0.6) / 0.4) * Math.PI * 3)) * C * 0.15 : 0;
-        drawSprite(g, it.sprite, p.x, p.y - hop, it.size);
+        drawMover(g, it, now, p.dir, p.x, p.y - hop, it.size);
       } else {
         const sz = it.size * Math.min(1, e * 1.3);
         drawSprite(g, it.sprite, it.x + (it.size - sz) / 2, it.y + (it.size - sz) / 2, sz);
@@ -655,7 +700,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         const bx = to ? lerp(base.x, to.x, m) : base.x;
         const by = to ? lerp(base.y, to.y, m) - Math.sin(m * Math.PI) * C * 0.2 : base.y;
         const bs = to ? lerp(base.size, to.size, m) : base.size;
-        drawSprite(g, sprite, bx + (dx / len) * k * (1 - m), by + (dy / len) * k * (1 - m), bs);
+        drawFacing(g, sprite, bx + (dx / len) * k * (1 - m), by + (dy / len) * k * (1 - m), bs, 1, m > 0 ? to.x < base.x : Math.abs(dx) > C * 0.15 ? dx < 0 : !!base.flip);
         chips(g, cx, cy, te, C, CHEW[ac.e.type]);
       } else if (ac.kind === 'lunge') {
         // бросается на жертву (или к месту жертвы) и возвращается (или остаётся там)
@@ -675,11 +720,12 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
           y = lerp(ty, end.y, k);
         }
         const sz = lerp(ac.a.size, end.size, clamp(te));
+        const ld = te < 0.45 ? tx - ac.a.x : end.x - tx;
         if (ac.a.type === 'woodpecker' && te > 0.4 && te < 0.7) {
           // дятел достаёт короеда: несколько ударов клювом (18.12.2026)
           x += Math.pow(Math.max(0, Math.sin(((te - 0.4) / 0.3) * Math.PI * 4)), 3) * C * 0.12;
         }
-        drawSprite(g, sprite, x, y, sz, ac.b ? 1 : Math.max(0, 1 - clamp((te - 0.6) / 0.4)));
+        drawMover(g, base, now, Math.abs(ld) > 1 ? ld : 1, x, y, sz, ac.b ? 1 : Math.max(0, 1 - clamp((te - 0.6) / 0.4)));
         if (te > 0.35 && te < 0.7) chips(g, tx + sz / 2, ty + sz / 2, (te - 0.35) / 0.35, C * 0.7, ac.e.type === 'birdEats' ? 'leaf' : 'wood');
       } else if (ac.kind === 'buzz') {
         // пчела кружит над цветком, сыплется пыльца
@@ -687,13 +733,13 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         const ang = te * Math.PI * 4;
         const r = C * 0.28;
         const fade = ac.b ? 1 : Math.max(0, 1 - clamp((te - 0.8) / 0.2));
-        drawSprite(g, sprite, base.x + Math.cos(ang) * r, base.y - C * 0.15 + Math.sin(ang) * r * 0.5, base.size, fade);
+        drawMover(g, base, now, -Math.sin(ang), base.x + Math.cos(ang) * r, base.y - C * 0.15 + Math.sin(ang) * r * 0.5, base.size, fade);
         if (te < 0.9) chips(g, T.x + T.w / 2, T.y + T.h * 0.4, (te * 2) % 1, C * 0.5, 'honey', 2);
       } else if (ac.kind === 'weave') {
         // птица вьёт гнездо: подпрыгивает и укладывает веточки
         const T = ac.target || { x: base.x, y: base.y, w: C, h: C };
         const hop = te < 0.85 ? Math.abs(Math.sin(te * Math.PI * 5)) * C * 0.14 : 0;
-        drawSprite(g, sprite, base.x, base.y - hop, base.size);
+        drawMover(g, base, now, 1, base.x, base.y - hop, base.size);
         if (te < 0.85) chips(g, T.x + T.w / 2, T.y + T.h * 0.75, (te * 2.5) % 1, C * 0.45, 'wood', 4);
       } else if (ac.kind === 'peck') {
         // дятел долбит ствол: 5 ударов клювом, щепки летят от места удара; дупло появляется в конце
@@ -705,7 +751,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         const tp = ac.b ? te : te / 0.6;
         if (tp <= 1) {
           const hit = tp < 0.9 ? Math.pow(Math.max(0, Math.sin((tp * Math.PI * 10) / 0.9)), 3) : 0;
-          drawSprite(g, sprite, base.x + dir * hit * C * 0.16, base.y + hit * C * 0.04, base.size);
+          drawFacing(g, sprite, base.x + dir * hit * C * 0.16, base.y + hit * C * 0.04, base.size, 1, dir < 0);
           if (tp < 0.95) chips(g, Math.abs(cx - bc) > 1 ? cx - dir * C * 0.25 : cx, base.y + base.size * 0.45, tp * 1.6, C * 0.6, 'wood', 3);
         }
       } else if (ac.kind === 'nut') {
@@ -730,7 +776,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
           x = lerp(fx, t0.x, k);
           y = lerp(fy, t0.y, k) - Math.sin(k * Math.PI) * C * 0.3;
         }
-        drawSprite(g, sprite, x, y, t0.size);
+        drawFacing(g, sprite, x, y, t0.size, 1, te < 0.4 ? fx < t0.x - 1 : fx > t0.x + 1);
         if (te >= 0.45 && te < 0.95) drawSprite(g, 'nut', x + t0.size * 0.55, y + t0.size * 0.45, t0.size * 0.6);
       }
     }
@@ -756,7 +802,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     }
     if (wolfEv) drawWolf(g, te, W, C);
     if (storm) drawStorm(g, te, W, C);
-    for (const v of visitors) drawVisitor(g, te, v, W, C);
+    for (const v of visitors) drawVisitor(g, te, v, W, C, now);
     if (d.weather) drawWeather(g, d.weather, t, W, C, step.events, d);
     // 22.12.2026: тьма — тёмная надпись «−N свет» всплывает там, откуда пришла (или над стволом)
     darks.forEach((ev, i) => {
@@ -787,6 +833,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   return { caption, ms: ms * k, hold: hold * k, draw };
 }
 const TURN_PH = new Set(['end', 'grow', 'deal']);
+const REPAINT_MS = 90;
 
 // Волк: бежит по земле к стволу, садится и воет (дуги звука), убегает в другую сторону.
 function drawWolf(g, t, W, C) {
@@ -835,7 +882,7 @@ function drawWolf(g, t, W, C) {
 // Гость: прилетает (сверху) или приходит (по земле от края) к цели.
 // mode 'eat' — клюёт или ест и уходит (летун — в другую сторону, зверь — откуда пришёл);
 // 'back' — останавливается не дойдя, мнётся и поворачивает назад; 'fizzle' — проступает у ствола и тает.
-function drawVisitor(g, t, v, W, C) {
+function drawVisitor(g, t, v, W, C, now) {
   const { type, r, mode, from } = v;
   // гость со скамейки (полёвка) вырастает из маленькой иконки до обычного роста по пути к цели
   const sz = from ? Math.max(from.size, C * 0.85) : C;
@@ -894,13 +941,7 @@ function drawVisitor(g, t, v, W, C) {
   const ds = from && t < 0.35 ? lerp(from.size, sz, ease(t / 0.35)) : sz;
   const dx = x + (sz - ds) / 2;
   const dy = y + (sz - ds);
-  g.save();
-  if (face < 0) {
-    g.translate(dx + ds, 0);
-    g.scale(-1, 1);
-    drawSprite(g, type, 0, dy, ds);
-  } else drawSprite(g, type, dx, dy, ds);
-  g.restore();
+  drawMover(g, { type }, now, face, dx, dy, ds);
   if (mode === 'back' && t > 0.38 && t < 0.62) {
     // знак «нельзя» над головой
     const a = Math.sin(((t - 0.38) / 0.24) * Math.PI);

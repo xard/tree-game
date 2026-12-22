@@ -16,6 +16,19 @@ function feet(s, xs, y, c) { for (const x of xs) { sset(s, x, y, c); sset(s, x, 
 
 // положение крыла по кадрам: [cx, cy, rx, ry, поворот] — сложено / вверх / вниз
 const wingF = (w, f) => w[f] || w[0];
+// раскрытое крыло в полёте (23.12.2026): кадр 3 — поднято над спиной, 4 — опущено под брюхо; [cx, cy, rx, ry, поворот]
+function flyWing(s, f, ramp, up, down, tip) {
+  const [cx, cy, rx, ry, a] = f === 3 ? up : down;
+  const w = Spr();
+  sEl(w, cx, cy, rx, ry, ramp, 0.05, a);
+  const c = Math.cos(a), n = Math.sin(a);
+  for (const [k, d] of [[-0.75, 0.25], [-0.45, 0.45], [-0.15, 0.5]]) { // маховые перья — тёмные штрихи к концу крыла
+    const x = cx + c * rx * k - n * ry * d, y = cy + n * rx * k + c * ry * d;
+    sLine(w, x, y, x - c * 2.2, y - n * 2.2, 1, tip);
+  }
+  outline(w, 0.6);
+  for (let i = 0; i < w.px.length; i++) if (w.px[i]) s.px[i] = w.px[i];
+}
 // покачивание: ряд p0 стоит на месте, ряд p1 сдвинут на a пикселей, между ними плавно
 export function sway(s, a, p0, p1) {
   const o = Spr(s.w, s.h);
@@ -33,15 +46,19 @@ function bird(f = 0) {
   sEl(s, 14, 18.5, 8, 6.5, P.BLUE);
   sEl(s, 17.5, 20.5, 5.5, 4.8, P.YELLOW, 0.05);
   const w = wingF([[11.5, 17.5, 5.5, 3.4, 0.25], [10.5, 14.6, 5.2, 3.8, -0.55], [11.5, 19.2, 5.5, 3.3, 0.6]], f);
-  sEl(s, w[0], w[1], w[2], w[3], P.BLUE, -0.15, w[4]); // крыло
-  sLine(s, 8 + (w[0] - 11.5), 16.5 + (w[1] - 17.5), 14 + (w[0] - 11.5), 15.5 + (w[1] - 17.5), 1, P.WHITE[2]);
+  if (f < 3) {
+    sEl(s, w[0], w[1], w[2], w[3], P.BLUE, -0.15, w[4]); // крыло
+    sLine(s, 8 + (w[0] - 11.5), 16.5 + (w[1] - 17.5), 14 + (w[0] - 11.5), 15.5 + (w[1] - 17.5), 1, P.WHITE[2]);
+  }
   sEl(s, 20.5, 11, 5.5, 5, P.BLUE, 0.05);
   sEl(s, 21.8, 12.5, 3.3, 2.4, P.WHITE, 0.15);
   for (let x = 17; x <= 25; x++) sset(s, x, 10.6 + (x - 17) * 0.1, P.BLACK[1]); // полоска через глаз
   sset(s, 22.5, 10.5, DARK); sset(s, 22, 9.6, P.WHITE[3]);
   sset(s, 26, 12, BEAK); sset(s, 27, 12, BEAK); sset(s, 26, 13, BEAK);
   feet(s, [15, 19], 25, P.GREY[1]);
-  return outline(s);
+  outline(s);
+  if (f >= 3) flyWing(s, f, P.BLUE, [9.5, 10, 9, 3.6, 0.95], [10, 23, 8.5, 3.6, -0.95], P.WHITE[2]);
+  return s;
 }
 
 function eagle(f = 0) {
@@ -50,18 +67,20 @@ function eagle(f = 0) {
   sEl(s, 14.5, 19.5, 10, 8, EAGLE);
   const w = wingF([[11, 18.5, 8.5, 5.5, 0.35], [10.5, 15.2, 8.4, 5.8, -0.45], [11, 21, 8.3, 5, 0.75]], f);
   const wy = w[1] - 18.5, wx = w[0] - 11;
-  sEl(s, w[0], w[1], w[2], w[3], EAGLE, -0.12, w[4]); // крыло
-  for (let i = 0; i < 4; i++) sLine(s, 6 + i * 3 + wx, 20 + i * 0.5 + wy, 8 + i * 3 + wx, 23 + i * 0.4 + wy * (f === 1 ? 0.4 : 1), 1, EAGLE[0]);
+  if (f < 3) sEl(s, w[0], w[1], w[2], w[3], EAGLE, -0.12, w[4]); // крыло
+  if (f < 3) for (let i = 0; i < 4; i++) sLine(s, 6 + i * 3 + wx, 20 + i * 0.5 + wy, 8 + i * 3 + wx, 23 + i * 0.4 + wy * (f === 1 ? 0.4 : 1), 1, EAGLE[0]);
   sEl(s, 17.5, 9.5, 6.5, 5.8, P.WHITE, 0.05);
   sPoly(s, [[22, 8], [28, 9.5], [28.5, 13.5], [26, 12], [22, 12.5]], P.YELLOW); // крюк клюва
   sset(s, 28, 13, P.YELLOW[1]);
   sset(s, 20.5, 8, DARK); sset(s, 19.5, 7, P.WHITE[0]); sset(s, 20.5, 7, P.WHITE[0]); sset(s, 21.5, 7, P.WHITE[0]); // бровь
   feet(s, [12, 18], 27.5, P.YELLOW[2]);
   sset(s, 11, 29, DARK); sset(s, 19, 29, DARK);
-  return outline(s);
+  outline(s);
+  if (f >= 3) flyWing(s, f, EAGLE, [8.5, 10.5, 10.5, 4.4, 0.95], [9, 23, 9.5, 4.4, -0.9], EAGLE[0]);
+  return s;
 }
 
-function woodpecker() {
+function woodpecker(f = 0) {
   const s = Spr();
   sEl(s, 9.5, 25, 2.5, 5, P.BLACK, -0.05, 0.4); // хвост-подпорка
   sEl(s, 14, 18.5, 6.5, 8.5, P.BLACK);
@@ -76,7 +95,9 @@ function woodpecker() {
   sPoly(s, [[21.5, 8.5], [29, 9.6], [21.5, 10.8]], R(['#2a2622', '#4a443e', '#6a625a']));
   sset(s, 19.5, 8.5, DARK); sset(s, 19, 7.8, P.WHITE[3]);
   feet(s, [19, 20], 15, P.GREY[1]);
-  return outline(s);
+  outline(s);
+  if (f >= 3) flyWing(s, f, P.BLACK, [7.5, 11.5, 9, 3.8, 0.95], [8, 23, 8.5, 3.8, -0.95], P.WHITE[3]);
+  return s;
 }
 
 function cuckoo(f = 0) {
@@ -87,12 +108,14 @@ function cuckoo(f = 0) {
   sEl(s, 18.5, 20.5, 5.2, 4.2, P.WHITE, 0.05);
   bands(s, (x, y) => x >= 14 && y >= 18 && y % 2 === 0 && (x - 18.5) ** 2 / 30 + (y - 20.5) ** 2 / 19 < 1, P.GREY);
   const w = wingF([[12, 17, 6.5, 3.4, 0.3], [11, 14, 6.2, 3.8, -0.5], [12, 19, 6.5, 3.3, 0.65]], f);
-  sEl(s, w[0], w[1], w[2], w[3], P.GREY, -0.15, w[4]); // крыло
+  if (f < 3) sEl(s, w[0], w[1], w[2], w[3], P.GREY, -0.15, w[4]); // крыло
   sEl(s, 21, 11, 5, 4.5, P.GREY, 0.12);
   sset(s, 22.5, 10, DARK); for (const [x, y] of [[21.5, 10], [23.5, 10], [22.5, 9], [22.5, 11]]) sset(s, x, y, P.YELLOW[3]);
   sset(s, 26, 11.5, BEAK); sset(s, 27, 12, BEAK); sset(s, 26, 12.5, P.YELLOW[1]);
   feet(s, [16, 20], 23.5, P.YELLOW[2]);
-  return outline(s);
+  outline(s);
+  if (f >= 3) flyWing(s, f, P.GREY, [10, 9.5, 9.5, 3.7, 0.95], [10.5, 22.5, 9, 3.7, -0.95], P.WHITE[2]);
+  return s;
 }
 
 function crow(f = 0) {
@@ -100,13 +123,15 @@ function crow(f = 0) {
   sPoly(s, [[2, 22], [9, 18], [11, 23], [4, 26]], CROW); // хвост
   sEl(s, 14, 19, 9, 6, CROW, 0.05);
   const w = wingF([[12, 18, 7.5, 4.3, 0.25], [11, 14.8, 7.2, 4.6, -0.5], [12, 20, 7.5, 4.1, 0.6]], f);
-  sEl(s, w[0], w[1], w[2], w[3], CROW, -0.1, w[4]);
-  sLine(s, 8, 16.5 + (w[1] - 18) + 1.5, 16, 15.2 + (w[1] - 18) + 1.5, 1, CROW[4]); // синий отлив
+  if (f < 3) sEl(s, w[0], w[1], w[2], w[3], CROW, -0.1, w[4]);
+  if (f < 3) sLine(s, 8, 16.5 + (w[1] - 18) + 1.5, 16, 15.2 + (w[1] - 18) + 1.5, 1, CROW[4]); // синий отлив
   sEl(s, 21.5, 11.5, 5.2, 4.6, CROW, 0.08);
   sPoly(s, [[25, 10], [31, 12.5], [25, 14.5]], R(['#1e1e22', '#3a3a40', '#56565e']));
   sset(s, 22.5, 10.5, P.GREY[2]); sset(s, 22.5, 9.5, CROW[4]);
   feet(s, [13, 17], 25, CROW[1]);
-  return outline(s);
+  outline(s);
+  if (f >= 3) flyWing(s, f, CROW, [9.5, 10.5, 10, 4, 0.95], [10, 23, 9, 4, -0.95], CROW[4]);
+  return s;
 }
 
 function owl(f = 0) {
@@ -124,7 +149,10 @@ function owl(f = 0) {
     else { sEl(s, cx, 12, 2.4, 2.4, P.YELLOW, 0.2); sEl(s, cx, 12, 1.2, 1.2, [DARK]); sset(s, cx - 1, 11, P.WHITE[3]); }
   }
   sset(s, 16, 15, P.YELLOW[0]); sset(s, 16, 16, P.YELLOW[0]); sset(s, 15, 15, P.YELLOW[1]);
-  sEl(s, 8.5, 20, 2.5, 6.5, OWL, -0.15); sEl(s, 23.5, 20, 2.5, 6.5, OWL, -0.2); // крылья
+  if (f >= 3) { // в полёте: крылья в стороны — вверх (3) или вниз (4)
+    const up = f === 3;
+    sEl(s, 5, up ? 14 : 22, 3.2, 7, OWL, -0.1, up ? -0.75 : 0.75); sEl(s, 27, up ? 14 : 22, 3.2, 7, OWL, -0.15, up ? 0.75 : -0.75);
+  } else { sEl(s, 8.5, 20, 2.5, 6.5, OWL, -0.15); sEl(s, 23.5, 20, 2.5, 6.5, OWL, -0.2); } // крылья
   feet(s, [13, 19], 29.5, P.YELLOW[2]);
   return outline(s);
 }
@@ -288,12 +316,12 @@ const KOPEN = [1, 0.66, 0.42];
 const frames = (name, make, n) => { const o = {}; for (let i = 0; i < n; i++) o[i ? `${name}~${i}` : name] = () => make(i); return o; };
 
 register({
-  ...frames('bird', bird, 3),
-  ...frames('eagle', eagle, 3),
-  woodpecker,
-  ...frames('cuckoo', cuckoo, 3),
-  ...frames('crow', crow, 3),
-  ...frames('owl', owl, 3),
+  ...frames('bird', bird, 5),
+  ...frames('eagle', eagle, 5),
+  ...frames('woodpecker', woodpecker, 5),
+  ...frames('cuckoo', cuckoo, 5),
+  ...frames('crow', crow, 5),
+  ...frames('owl', owl, 5),
   ...frames('bee', bee, 3),
   ...frames('chick', (f) => chickArt(CHICK[0], CHICK[1], DARK, f), 3),
   ...frames('crowChick', (f) => chickArt(CROWCH[0], CROWCH[1], DARK, f), 3),

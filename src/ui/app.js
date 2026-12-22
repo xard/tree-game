@@ -146,6 +146,8 @@ function act(action, fly = null) {
   if (cancelAnim) cancelAnim();
   closePop();
   const before = game.log.length;
+  const old = game;
+  const live = liveUi(action.type !== 'end'); // прогноз и метки — до хода, чтобы не пропадали во время анимации
   const frames = animSpeed ? [snap(game)] : null;
   if (frames) setTracer((st) => frames.push(snap(st)));
   try {
@@ -162,11 +164,11 @@ function act(action, fly = null) {
   selected = null;
   info = null;
   message = '';
-  if (frames && fly) flyCard(fly, () => animate(frames, before), () => {
+  if (frames && fly) flyCard(fly, () => animate(frames, before, live), () => {
     flashEvents(game.log.slice(before));
     renderAll();
-  });
-  else if (frames) animate(frames, before);
+  }, () => paintBoard(old, live(old, performance.now())));
+  else if (frames) animate(frames, before, live);
   else {
     flashEvents(game.log.slice(before));
     renderAll();
@@ -174,7 +176,7 @@ function act(action, fly = null) {
 }
 
 // Карта летит из руки на своё место на поле (решение владельца 07.12.2026), потом — анимация хода.
-function flyCard({ type, from, to }, then, skip) {
+function flyCard({ type, from, to }, then, skip, repaint) {
   if (!from || !to) {
     then();
     return;
@@ -199,6 +201,7 @@ function flyCard({ type, from, to }, then, skip) {
   const finish = (skipped) => {
     if (over) return;
     over = true;
+    flyPaint = null;
     el.remove();
     cancelAnim = null;
     if (skipped) {
@@ -207,6 +210,7 @@ function flyCard({ type, from, to }, then, skip) {
     } else then();
   };
   cancelAnim = () => finish(true);
+  flyPaint = repaint; // пока карта летит, поле живёт
   anim.onfinish = () => finish(false);
   // страховка: если браузер не сообщил о конце полёта (вкладка в фоне и т. п.), ход не зависает
   setTimeout(() => finish(false), (480 * SLOW) / animSpeed + 200);
@@ -214,7 +218,7 @@ function flyCard({ type, from, to }, then, skip) {
 }
 
 // Проигрывает ход на поле, потом показывает итог. Нажатие на поле — сразу к итогу.
-function animate(frames, before) {
+function animate(frames, before, live) {
   const steps = buildSteps(frames, game.log);
   const dpr = window.devicePixelRatio || 1;
   const g = $('board').getContext('2d');
@@ -223,10 +227,10 @@ function animate(frames, before) {
   renderLog();
   cancelAnim = playSteps(steps, {
     g, C, dpr, lang, speed: animSpeed / SLOW,
-    uiFor: (st) => ({ seasonName: cap(S.seasons[seasonOf(Math.min(st.turn, 32))]), waitLabel: S.waitShort }),
+    uiFor: live,
     onCaption: (text) => {
-      $('overlay').textContent = text;
       $('overlay').className = '';
+      fitOverlay([[text, []]]);
       $('status').textContent = text;
     },
     done: () => {
@@ -292,11 +296,13 @@ function layout() {
 function fitPhone(vh = window.innerHeight, vw = document.documentElement.clientWidth || window.innerWidth, dpr = window.devicePixelRatio || 1) {
   for (let k = 0; k < 4; k++) {
     const over = $('controls').getBoundingClientRect().bottom + window.scrollY - vh;
-    if (Math.abs(over) <= 1) return;
+    if (over <= 0 && over > -1) return;
     const c = snapCell(Math.max(16, Math.min(vw / COLS, C - over / (ROWS + 0.5))), dpr, false);
-    if (c === C) return;
+    if (c === C) break;
     applySize(c, false, vw, dpr);
   }
+  // клетка меняется шагами в пиксель: если кнопки всё же ниже края экрана — ещё на шаг меньше
+  if ($('controls').getBoundingClientRect().bottom + window.scrollY > vh) applySize(snapCell(Math.max(16, C - 1 / dpr + 0.001), dpr, false), false, vw, dpr);
 }
 
 function applySize(c, wide, vw, dpr) {
@@ -330,27 +336,49 @@ function currentTargets() {
   return legalTargets(game, selected).map((t) => ({ t, r: targetRect(game, type, t, C) }));
 }
 
-function drawAll() {
-  if (cancelAnim) return; // идёт анимация — поле рисует она
+// Общее для поля и анимации: сезон, движение, метки потерь и прогноз — кто ещё не пришёл, виден бледно.
+function baseUi(st, now) {
+  return {
+    seasonName: cap(S.seasons[seasonOf(Math.min(st.turn, 32))]),
+    waitLabel: S.waitShort,
+    time: animSpeed && !stillMotion.matches ? now : 0, // огонь, дым, снег, дождь и существа двигаются
+  };
+}
+function ghostItems() {
+  const pp = pestPreview();
+  if (!pp || !pp.after) return [];
+  const card = new Map(B.ents(pp.after).filter((e) => pp.cards.includes(e.card)).map((e) => [e.id, e.card]));
+  return entPlacements($('board').getContext('2d'), pp.after, C).items.filter((it) => card.has(it.id)).map((it) => ({ ...it, card: card.get(it.id) }));
+}
+function liveUi(keepLost) {
+  const items = ghostItems();
+  const lost = keepLost ? recentLosses() : [];
+  return (st, now = performance.now()) => {
+    const left = new Set((st.fc && st.fc.debuffs) || []);
+    return { ...baseUi(st, now), lost, ghosts: items.filter((it) => left.has(it.card)).map((it) => ({ ...it })) };
+  };
+}
+let flyPaint = null;
+function paintBoard(st, ui) {
   const dpr = window.devicePixelRatio || 1;
   const bg = $('board').getContext('2d');
   bg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawBoard(bg, st, C, ui);
+}
+
+function drawAll() {
+  if (cancelAnim) return; // идёт анимация — поле рисует она
+  const dpr = window.devicePixelRatio || 1;
   const ui = {
+    ...baseUi(game, performance.now()),
     targets: currentTargets().map((x) => x.r),
     options: game.phase === 'choice' ? game.pending.options.map((id) => cellRect(game, id, C)) : [],
     flash,
     info: info && info.cell ? cellRect(game, info.cell, C) : null,
     lost: recentLosses(),
-    seasonName: cap(S.seasons[seasonOf(Math.min(game.turn, 32))]),
-    waitLabel: S.waitShort,
-    time: animSpeed && !stillMotion.matches ? performance.now() : 0, // огонь, дым, снег и дождь двигаются
+    ghosts: ghostItems(),
   };
-  const pp = pestPreview();
-  if (pp && pp.after) {
-    const ids = new Set(B.ents(pp.after).filter((e) => pp.cards.includes(e.card)).map((e) => e.id));
-    ui.ghosts = entPlacements(bg, pp.after, C).items.filter((it) => ids.has(it.id));
-  }
-  drawBoard(bg, game, C, ui);
+  paintBoard(game, ui);
   const tg = $('track').getContext('2d');
   tg.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawTrack(tg, game, COLS * C, info && info.track != null ? info.track : null);
@@ -391,6 +419,7 @@ function renderAll(resized = false) {
   $('seed').textContent = `${S.seed}: ${seed}`;
   renderStatus();
   renderHand();
+  if (resized && !document.body.classList.contains('wide')) fitPhone(); // ещё раз, когда строки света и карты уже заполнены
   renderLog();
   // tree-v29 (решение владельца 22.12.2026): на телефоне размер поля зависит только от экрана — подгонка
   // идёт в layout() при смене размера окна, а не каждый ход (раньше поле прыгало, когда появлялись строки прогноза)
@@ -444,7 +473,23 @@ function renderStatus() {
   // на телефоне подсказка и эффекты — поверх верхнего ряда неба
   const ov = $('overlay');
   ov.className = st.className;
-  const fill = (t) => {
+  const popOpen = !$('pop').hidden;
+  // 23.12.2026 (владелец: «текст ходит за рамку внизу»): плашка растёт под текст; если места мало — сначала
+  // убираются строки эффектов, потом остаётся короткая строка, а полный текст — под картами
+  const used = popOpen ? fitOverlay([['', fx], ['', []]]) : fitOverlay([[text, fx], [text, []], ...(short ? [[`${short} ${S.moreBelow}`, []]] : [])]);
+  st.classList.toggle('full-hidden', popOpen || used < 2);
+  $('banner').hidden = game.phase !== 'over';
+  $('banner-text').textContent = game.result === 'win' ? S.win : game.reason === 'noTrunk' ? S.loseNoTrunk : S.lose;
+  $('banner-new').textContent = S.newGame;
+}
+
+// Плашка над полем: берёт первый вариант [текст, эффекты], который помещается целиком; возвращает его номер.
+// Последний вариант показывается полностью в любом случае — рамка растёт вместе с ним.
+function fitOverlay(variants) {
+  const ov = $('overlay');
+  const max = C * 3;
+  for (let i = 0; i < variants.length; i++) {
+    const [t, fx] = variants[i];
     ov.textContent = '';
     if (t) richText(ov, t, lang);
     if (fx.length) {
@@ -453,16 +498,9 @@ function renderStatus() {
       f.textContent = fx.join(' · ');
       ov.appendChild(f);
     }
-  };
-  const popOpen = !$('pop').hidden;
-  fill(popOpen ? '' : text);
-  // не влезло в плашку над полем — там короткая строка, полный текст под картами
-  const cut = !popOpen && !!text && ov.scrollHeight > ov.clientHeight;
-  if (cut) fill(`${short || text.slice(0, 80)} ${S.moreBelow}`);
-  st.classList.toggle('full-hidden', !cut);
-  $('banner').hidden = game.phase !== 'over';
-  $('banner-text').textContent = game.result === 'win' ? S.win : game.reason === 'noTrunk' ? S.loseNoTrunk : S.lose;
-  $('banner-new').textContent = S.newGame;
+    if (ov.offsetHeight <= max) return i;
+  }
+  return variants.length - 1;
 }
 
 // Свет: сколько есть, сколько придёт, хватит ли на рост ствола
@@ -802,7 +840,8 @@ function openPop(cellId, strip, px, py) {
   const W = $('board').clientWidth;
   const w = Math.min(W - 8, 340);
   p.style.width = `${w}px`;
-  p.style.maxHeight = `${Math.round(H * 0.5)}px`;
+  // окно растёт под весь текст; прокрутка — только если текст выше самого поля
+  p.style.maxHeight = `${Math.round(H - 8)}px`;
   p.style.left = `${Math.round(Math.max(4, Math.min(W - w - 4, px - w / 2)))}px`;
   const r = cellRect(game, cellId, C) || { y: py, h: C };
   if (r.y + r.h / 2 > H / 2) {
@@ -913,6 +952,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 // 12-й круг: и всегда — падает снег, идёт дождь, летят листья (погода и сезон на фоне).
 // Анимации выключены (⏸) или система просит меньше движения — фон стоит на месте.
 setInterval(() => {
+  if (flyPaint && !document.hidden) flyPaint();
   if (cancelAnim || document.hidden || !game || game.phase === 'over') return;
   if (!animSpeed || stillMotion.matches) {
     if (game.fx.wildfire || game.fx.fireRing || game.fx.smoke) drawAll();

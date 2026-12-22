@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildLog } from '../src/ui/log.js';
 import { blank, addBranch, ent, nextDraw, endTurn, row, events } from './helpers.js';
+import { createGame, applyAction } from '../src/engine/engine.js';
+import { greedyBot } from '../sim/bot.js';
 
 const lines = (s, turn, ph) =>
   buildLog(s, 'ru', 40)
@@ -131,4 +133,21 @@ test('журнал 8-го круга: «уже на дереве» объясн�
   s = endTurn(s);
   const d = lines(s, 10, 'debuff').map((l) => l.text);
   assert.ok(d.some((t) => t.startsWith('Уже на дереве: полёвка — второй такой не приходит')), d.join('\n'));
+});
+
+test('журнал (tree-v34): кто бы ни ушёл с дерева — он назван в журнале этого хода; видны все ходы', () => {
+  for (let g = 0; g < 12; g++) {
+    let s = createGame(`log-left-${g}`, { cfg: { debuffs: [5, 5, 6, 6], beeBush: true } });
+    const bot = greedyBot(`l${g}`);
+    while (s.phase !== 'over') {
+      s = s.phase === 'player' ? applyAction(bot.turn(s), { type: 'end' }) : applyAction(s, { type: 'choose', target: bot.choose(s, s.pending.options) });
+    }
+    const lg = buildLog(s, 'ru');
+    assert.equal(lg[0].turn, 1);
+    const stem = { moose: 'лос', beaver: 'боб', snake: 'зме', cuckoo: 'кукуш' };
+    for (const e of s.log.filter((x) => x.type === 'removed' && stem[x.what])) {
+      const txt = lg.find((t) => t.turn === e.turn).secs.filter((x) => x.ph === (e.ph || 'grow')).flatMap((x) => x.lines.filter((l) => !l.head && !l.note).map((l) => l.text)).join('\n').toLowerCase();
+      assert.ok(txt.includes(stem[e.what]), `ход ${e.turn}: ${e.what} (${e.cause}) не назван\n${txt}`);
+    }
+  }
 });

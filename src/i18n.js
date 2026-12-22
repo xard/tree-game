@@ -259,7 +259,7 @@ export const STRINGS = {
       thunder: 'гроза', bird: 'птица склевала', wolfChase: 'волк прогнал', wolf: 'волк спугнул', fox: 'лиса съела', foxScare: 'лиса спугнула', foxChase: 'лиса прогнала', boar: 'кабан съел', cuckooSteal: 'кукушка украла', hurricane: 'ветер унёс', hedgehog: 'ёж съел',
       hedgehogChase: 'ёж прогнал', fire: 'пожар', bark: 'на клетке кора', wind: 'ураган сдул', noBark: 'кора кончилась', rain: 'дождь',
       woodpecker: 'дятел склевал', bearChase: 'медведь прогнал', bear: 'медведь смёл', owl: 'сова поймала', anthill: 'муравейник прогнал',
-      hive: 'улей отпугнул', done: 'дело сделано', flewAway: 'дело сделано', nothingToEat: 'нечего есть', grows: 'вырос', nuts: 'упал орех',
+      hive: 'улей отпугнул', beeBush: 'пчела на кусте прогнала', done: 'дело сделано', flewAway: 'дело сделано', nothingToEat: 'нечего есть', grows: 'вырос', nuts: 'упал орех',
       lightning: 'молния', sun: 'срезана ветка', noTrunk: 'нет ствола', cuckoo: 'кукушка прогнала', butterfly: 'вылетела бабочкой', caterpillar: 'гусеница съела',
       'with:trunk': 'пропала клетка ствола', 'with:branch': 'пропала клетка ветки', 'with:bush': 'пропал куст',
     },
@@ -374,7 +374,12 @@ export const STRINGS = {
       mooseEatsBush: 'Лось объел куст ({n} из 2; на втором разе куст пропадает)',
       squirrelEatsFungus: 'Белка съела трутовик',
       squirrelLeaves: 'Белка убежала',
-      beeScaresBush: 'Пчела на кусте отпугнула зверя',
+      beeScaresBush: 'Пчела на кусте прогнала: {what}',
+      'beeScaresBush:moose': 'Пчела на кусте прогнала лося — он ушёл',
+      'beeScaresBush:beaver': 'Пчела на кусте прогнала бобра — он ушёл',
+      nutsFall: 'Орех выпал из дупла и лежит у корня',
+      left: 'Ушёл с дерева: {what} ({why})',
+      leftNoWhy: 'Ушёл с дерева: {what}',
       beeLeavesBush: 'Пчела улетела с куста',
       birdScared: 'Змея спугнула птицу — птица перелетела',
       'birdScared:away': 'Змея спугнула птицу — птица улетела',
@@ -759,7 +764,7 @@ export const STRINGS = {
       thunder: 'thunderstorm', bird: 'pecked by a bird', wolfChase: 'chased off by the wolf', wolf: 'scared by the wolf', fox: 'eaten by the fox', foxScare: 'scared off by the fox', foxChase: 'chased off by the fox', boar: 'eaten by the boar', cuckooSteal: 'stolen by the cuckoo', hurricane: 'carried off by the wind', hedgehog: 'eaten by the hedgehog',
       hedgehogChase: 'chased off by the hedgehog', fire: 'fire', bark: 'bark on the cell', wind: 'blown off by the hurricane', noBark: 'no bark left', rain: 'rain',
       woodpecker: 'pecked by the woodpecker', bearChase: 'chased off by the bear', bear: 'swept off by the bear', owl: 'caught by the owl', anthill: 'chased off by the anthill',
-      hive: 'scared off by the hive', done: 'job done', flewAway: 'job done', nothingToEat: 'nothing to eat', grows: 'grew up', nuts: 'a nut fell',
+      hive: 'scared off by the hive', beeBush: 'driven off by the bee on the bush', done: 'job done', flewAway: 'job done', nothingToEat: 'nothing to eat', grows: 'grew up', nuts: 'a nut fell',
       lightning: 'lightning', sun: 'branch cut', noTrunk: 'no trunk', cuckoo: 'chased off by the cuckoo', butterfly: 'flew off as a butterfly', caterpillar: 'eaten by a caterpillar',
       'with:trunk': 'trunk cell lost', 'with:branch': 'branch cell lost', 'with:bush': 'bush lost',
     },
@@ -873,7 +878,12 @@ export const STRINGS = {
       mooseEatsBush: 'The moose browses the bush ({n} of 2; the bush is gone after the second)',
       squirrelEatsFungus: 'The squirrel ate the bracket fungus',
       squirrelLeaves: 'The squirrel ran off',
-      beeScaresBush: 'The bee on the bush scared an animal off',
+      beeScaresBush: 'The bee on the bush drove off: {what}',
+      'beeScaresBush:moose': 'The bee on the bush drove the moose off',
+      'beeScaresBush:beaver': 'The bee on the bush drove the beaver off',
+      nutsFall: 'A nut fell out of the hollow and lies at the root',
+      left: 'Left the tree: {what} ({why})',
+      leftNoWhy: 'Left the tree: {what}',
       beeLeavesBush: 'The bee flew off the bush',
       birdScared: 'A snake scared a bird — it moved to another spot',
       'birdScared:away': 'A snake scared a bird — it flew away',
@@ -1043,7 +1053,7 @@ export function fmt(template, params) {
 }
 
 // события, у которых текст зависит от того, «что» (ворона украла яйцо / орех)
-const SUB_WHAT = new Set(['foxEats', 'boarEats', 'owlEats', 'wormsEaten', 'crowSteals', 'crowTearsLeaves', 'woodpeckerEats', 'hedgehogEats', 'birdEats', 'eggsGone', 'eggsStay', 'eggIdle', 'birdLaysEgg', 'chickOut', 'youngGrows', 'butterflyOut', 'butterflyOutFull', 'appleEaten']);
+const SUB_WHAT = new Set(['beeScaresBush', 'foxEats', 'boarEats', 'owlEats', 'wormsEaten', 'crowSteals', 'crowTearsLeaves', 'woodpeckerEats', 'hedgehogEats', 'birdEats', 'eggsGone', 'eggsStay', 'eggIdle', 'birdLaysEgg', 'chickOut', 'youngGrows', 'butterflyOut', 'butterflyOutFull', 'appleEaten']);
 const SUB_CAUSE = new Set(['beaverScared', 'eggsWashed', 'bushGrown', 'hiveAppears', 'bearBlown', 'applesBlown']);
 
 // Текст события лога или null, если событие в лог не выводится.

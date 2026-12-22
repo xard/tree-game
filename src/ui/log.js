@@ -2,7 +2,7 @@
 // разбит на части хода. У каждой строки — иконка, место на дереве и пометка «плохо/хорошо».
 
 import { STRINGS, eventText, fmt, countPhrase } from '../i18n.js';
-import { seasonOf } from '../engine/cards.js';
+import { seasonOf, LIVING } from '../engine/cards.js';
 import { spriteCanvas, CARD_ICON } from './render.js';
 
 // вредители (их уход — хорошо); рост ствола держат только бобр и короед (8-й круг)
@@ -112,7 +112,8 @@ export function iconOf(e) {
 }
 
 // Разбор журнала в ходы → части → строки.
-export function buildLog(game, lang, maxTurns = 12) {
+// Игра — 32 хода, журнал показывает все (23.12.2026: раньше — только последние 12, и начало партии терялось).
+export function buildLog(game, lang, maxTurns = 32) {
   const S = STRINGS[lang];
   const N = (t) => S.names[t] || t;
   // список «Птица, 2 пчелы»: первое слово с большой буквы, остальные — с маленькой
@@ -128,7 +129,7 @@ export function buildLog(game, lang, maxTurns = 12) {
   let T = null;
   let sec = null;
   const newSec = (ph) => {
-    sec = { ph, lines: [], mass: new Map(), weatherKey: null };
+    sec = { ph, lines: [], mass: new Map(), weatherKey: null, left: [] };
     T.secs.push(sec);
   };
   const push = (line) => sec.lines.push({ icons: [], where: [], tone: '', sub: false, n: 1, ...line });
@@ -159,7 +160,10 @@ export function buildLog(game, lang, maxTurns = 12) {
       case 'removed': {
         if (e.via === 'eaten') continue; // съеденный куст — уже есть строка «бобр грызёт куст»
         const byVia = e.via && S.viaLine[e.via] && !OWN_CAUSE.has(e.cause);
-        if (!byVia && !MASS.has(e.cause)) continue;
+        if (!byVia && !MASS.has(e.cause)) {
+          if (LIVING.has(e.what)) sec.left.push(e);
+          continue;
+        }
         const key = byVia ? `via:${e.via}` : e.cause;
         let l = sec.mass.get(key);
         if (!l) {
@@ -252,6 +256,18 @@ export function buildLog(game, lang, maxTurns = 12) {
     if (m.gone.size) parts.push(fmt(S.sum.gone, { list: [...m.gone.values()].map((g) => countPhrase(lang, g.what, g.n).toLowerCase() + (g.why ? ` (${g.why})` : '')).join(', ') }));
     turns[i].sum = { text: parts.join(' · '), tone: b > a ? 'good' : b < a ? 'bad' : '' };
   }
+  // Кто ушёл, должен быть назван: если ни одна строка этой части хода не упоминает зверя — отдельная строка
+  // «Ушёл с дерева: лось (на кусте пчела)» (владелец 23.12.2026: «лось пришёл, ушёл, а в истории ни слова»)
+  for (const t of turns) {
+    for (const s of t.secs) {
+      for (const e of s.left) {
+        if (s.lines.some((l) => !l.head && !l.note && namesIn(lang, l.text).has(e.what))) continue;
+        const why = e.via ? S.goneWhy[`with:${e.via}`] : S.goneWhy[e.cause];
+        const what = countPhrase(lang, e.what, 1).toLowerCase();
+        s.lines.push({ icons: [CARD_ICON[e.what] || e.what], text: fmt(why ? S.ev.left : S.ev.leftNoWhy, { what, why }), where: [], tone: PESTS.has(e.what) ? 'good' : '', sub: s.ph === 'weather' || s.ph === 'debuff', n: 1 });
+      }
+    }
+  }
   // «никого не задело» после грома и зимнего ветра
   for (const t of turns) {
     for (const s of t.secs) {
@@ -287,8 +303,10 @@ export function buildLog(game, lang, maxTurns = 12) {
 // --- DOM
 
 const urls = new Map();
+const turnNodes = new Map(); // готовые строки хода: прошлые ходы не меняются — незачем собирать их заново
 export function clearIconCache() {
   urls.clear();
+  turnNodes.clear();
 }
 function iconUrl(name) {
   if (urls.has(name)) return urls.get(name);
@@ -314,6 +332,12 @@ function iconWordsOf(lang) {
   const r = { map, re: new RegExp(`(?<![\\p{L}])(${alts.join('|')})(?![\\p{L}])`, 'giu') };
   wordRe.set(lang, r);
   return r;
+}
+
+// какие существа и предметы названы в тексте
+function namesIn(lang, text) {
+  const { map, re } = iconWordsOf(lang);
+  return new Set([...(text || '').matchAll(re)].map((m) => map.get(m[1].toLowerCase())));
 }
 
 export function iconImg(name, px, cls) {
@@ -360,9 +384,17 @@ export function renderLogInto(box, game, lang) {
   const S = STRINGS[lang];
   const turns = buildLog(game, lang).reverse();
   const px = iconSize();
-  box.innerHTML = '';
-  const frag = document.createDocumentFragment();
+  const all = [];
   for (const t of turns) {
+    const key = JSON.stringify([lang, px, t], (k, v) => (v instanceof Map ? [...v] : v));
+    const had = turnNodes.get(t.turn);
+    if (had && had.key === key) {
+      all.push(had.el);
+      continue;
+    }
+    const frag = document.createElement('div');
+    turnNodes.set(t.turn, { key, el: frag });
+    all.push(frag);
     const head = document.createElement('div');
     head.className = 'lt';
     head.textContent = `${S.turn} ${t.turn} · ${S.seasons[seasonOf(Math.min(t.turn, 32))]}`;
@@ -410,5 +442,5 @@ export function renderLogInto(box, game, lang) {
       }
     }
   }
-  box.appendChild(frag);
+  box.replaceChildren(...all);
 }

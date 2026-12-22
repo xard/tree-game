@@ -153,13 +153,27 @@ export const CARD_ICON = { branch: 'cardBranch', leaf: 'cardLeaf', bark: 'cardBa
 
 // Существа на поле рисуются с обводкой (решение 03.12.2026: бобр и медведь сливались со стволом).
 export function drawSprite(g, name, x, y, size, alpha = 1) {
-  const c = spriteCanvas(name, LIVING.has(name));
+  const c = spriteCanvas(name, LIVING.has(name.split('~')[0]));
   if (!c) return;
   if (alpha !== 1) g.globalAlpha = alpha;
   // координаты — по физическим пикселям экрана, чтобы пиксели спрайта не «плыли»
   const k = g.getTransform ? g.getTransform().a || 1 : 1;
   g.drawImage(c, Math.round(x * k) / k, Math.round(y * k) / k, size, size);
   if (alpha !== 1) g.globalAlpha = 1;
+}
+
+// То же, но с поворотом: flip — рисунок смотрит влево (все рисунки сделаны лицом вправо)
+export function drawFacing(g, name, x, y, size, alpha = 1, flip = false) {
+  if (!flip) return drawSprite(g, name, x, y, size, alpha);
+  const k = g.getTransform ? g.getTransform().a || 1 : 1;
+  g.save();
+  g.translate(Math.round(x * k) / k + size, 0);
+  g.scale(-1, 1);
+  const c = spriteCanvas(name, LIVING.has(name.split('~')[0]));
+  if (alpha !== 1) g.globalAlpha = alpha;
+  if (c) g.drawImage(c, 0, Math.round(y * k) / k, size, size);
+  g.restore();
+  return undefined;
 }
 
 // Размер спрайта, кратный 16 физическим пикселям, не больше px.
@@ -356,7 +370,7 @@ export function drawBoard(g, s, C, ui = {}) {
   let sx = Math.max(0, ...pl.items.filter((it) => it.y >= ROWS * C && !(hide && hide.has(it.id))).map((it) => it.x + it.size + (it.twin || 0))) + 4;
   for (const it of ui.ghosts || []) if (it.y >= ROWS * C) { it.x = sx; sx += it.size + 4; }
   for (const it of ui.ghosts || []) {
-    drawSprite(g, it.sprite, it.x, it.y, it.size, 0.55);
+    drawFacing(g, liveSprite(it.sprite, ui.time, it.id), it.x, it.y, it.size, 0.55, it.flip);
     g.strokeStyle = '#ff8a00';
     g.lineWidth = Math.max(2, C / 18);
     g.setLineDash([C / 10, C / 12]);
@@ -446,6 +460,18 @@ function badge(g, text, x, y, C) {
 // Где нарисовано каждое существо и предмет (одно место на id) — общий расчёт для поля и анимации.
 // grp — одинаковые на одном месте рисуются одной картинкой с числом.
 // рост существ относительно клетки (решение владельца 22.12.2026)
+// где верх ветки в клетке (доля высоты) и нижний ряд ног в рисунке существа
+const PERCH = 14.5 / 32;
+const feetCache = new Map();
+function footRow(type) {
+  if (!feetCache.has(type)) {
+    const s = artSprite(type);
+    let low = ART_SIZE - 1;
+    if (s) while (low > 0 && !s.px.slice(low * s.w, (low + 1) * s.w).some(Boolean)) low--;
+    feetCache.set(type, low);
+  }
+  return feetCache.get(type);
+}
 export const CREATURE_SCALE = {
   moose: 1.4, bear: 1.3, beaver: 1.15, wolf: 1.1, boar: 1.15, fox: 1.0, eagle: 1.05, owl: 0.9, snake: 0.9, crow: 0.85,
   bird: 0.8, woodpecker: 0.8, cuckoo: 0.8, hedgehog: 0.75, squirrel: 0.75, vole: 0.5,
@@ -468,6 +494,7 @@ export function entPlacements(g, s, C, waitLabel) {
       y += full ? size - ns : (size - ns) / 2;
       size = ns;
     }
+    if (extra.perch != null) y = extra.perch - (size * (footRow(e.type) + 1)) / ART_SIZE;
     items.push({ id: e.id, type: e.type, sprite: e.type, x, y, size, ...extra });
   };
   // ствол: белка в дупле по центру, остальные — стопкой (кроме нижней клетки)
@@ -535,9 +562,9 @@ export function entPlacements(g, s, C, waitLabel) {
     if (i === 0 && ge > 1) it.tag = { text: `×${ge}`, x: ex + Math.min(ge - 1, 2) * step + small - C, y: ey - Math.max(9, Math.floor(C / 4)) - 3 };
     items.push(it);
   }
-  // бобры у куста: сидят слева внизу у куста и едят его
+  // бобры у куста: сидят справа от куста вплотную, мордой к нему (рисунок зеркальный)
   const bb = C; // 22.12.2026: бобр у куста — в полный рост (размер задаёт CREATURE_SCALE)
-  for (const e of bushBeavers(s)) put(e, (TRUNK_COL + 2) * C - bb * 0.2, 10 * C + C - bb, bb, { grp: 'bushBeaver', cnt: 'small' });
+  for (const e of bushBeavers(s)) put(e, (TRUNK_COL + 2) * C - bb * 0.3, 10 * C + C - bb, bb, { grp: 'bushBeaver', cnt: 'small', flip: true });
   // полоса под деревом: кто сходит, когда вы закончите ход
   const waiting = waitingEnts(s);
   let stripLabel = null;
@@ -597,7 +624,10 @@ function branchPlacements(g, s, b, x, y, C, small, put) {
     else if (e.type === 'leafBeetle') put(e, x + C - small, y + (b.leafTop ? 0 : C - small), small); // листоед — на листе
     else if (e.slot === 'leafTop') put(e, x + C - small, y, small);
     else if (e.slot === 'leafBottom') put(e, x + C - small, y + C - small, small);
-    else put(e, x, y, C);
+    else {
+      // 23.12.2026 (владелец: «птица сидит под веткой»): ноги стоят на ветке, а не на дне клетки
+      put(e, x, y, C, { perch: y + C * PERCH });
+    }
   }
 }
 
@@ -624,7 +654,7 @@ export function drawPlacements(g, items, hide, C, time = 0) {
       seen.set(it.grp, { it, n: 1 });
     }
     const sp = liveSprite(it.sprite, time, it.id);
-    drawSprite(g, sp, it.x, it.y, it.size);
+    drawFacing(g, sp, it.x, it.y, it.size, 1, it.flip);
     if (it.twin) drawSprite(g, sp, it.x + it.twin, it.y, it.size);
     if (it.badge) badge(g, it.badge, it.x, it.y, C);
     if (it.tag) badge(g, it.tag.text, it.tag.x, it.tag.y, C);
