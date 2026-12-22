@@ -1,5 +1,5 @@
 // Офлайн-кеш. При изменении файлов игры поднимайте VERSION.
-const VERSION = 'tree-v29';
+const VERSION = 'tree-v30';
 const FILES = [
   './',
   'index.html',

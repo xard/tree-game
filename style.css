@@ -190,3 +190,11 @@ body:not(.wide) #hand { flex-wrap: nowrap; overflow: hidden; }
 body:not(.wide) #light { height: 2.6em; overflow: hidden; align-content: flex-start; }
 body:not(.wide) #hand.tight .card { padding: 3px 1px; }
 body:not(.wide) #hand.tight .card span { font-size: 8px; line-height: 1.05; letter-spacing: -0.02em; overflow-wrap: anywhere; } /* больше 5 карт — пока не сбросите лишние */
+
+/* 22.12.2026: прогноз вредителей — колонками под клетками погоды, без надписей */
+#pests, body:not(.wide) #pests { display: block; position: relative; flex: none; padding: 0; min-height: 0; overflow: visible; gap: 0; }
+#pests:empty, body:not(.wide) #pests:empty { display: block; visibility: visible; }
+#pests .chip, body:not(.wide) #pests .chip { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 1px; gap: 0; border-radius: 3px; }
+#pests .chip img, body:not(.wide) #pests .chip img { width: 100%; height: 100%; }
+#pests .chip.next { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 207, 122, 0.45); opacity: 0.8; }
+#pests .chip.no { text-decoration: none; }

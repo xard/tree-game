@@ -445,10 +445,31 @@ function badge(g, text, x, y, C) {
 
 // Где нарисовано каждое существо и предмет (одно место на id) — общий расчёт для поля и анимации.
 // grp — одинаковые на одном месте рисуются одной картинкой с числом.
+// рост существ относительно клетки (решение владельца 22.12.2026)
+export const CREATURE_SCALE = {
+  moose: 1.4, bear: 1.3, beaver: 1.15, wolf: 1.1, eagle: 1.05, owl: 0.9, snake: 0.9, crow: 0.85,
+  bird: 0.8, woodpecker: 0.8, cuckoo: 0.8, hedgehog: 0.75, squirrel: 0.75, vole: 0.5,
+  caterpillarGreen: 0.5, caterpillarBlack: 0.5, butterflyGreen: 0.5, butterflyBlack: 0.5,
+  bee: 0.45, leafBeetle: 0.4, beetle: 0.33,
+};
+
 export function entPlacements(g, s, C, waitLabel) {
   const small = spriteSize(g, C / 2);
   const items = [];
-  const put = (e, x, y, size, extra = {}) => items.push({ id: e.id, type: e.type, sprite: e.type, x, y, size, ...extra });
+  // 22.12.2026 (владелец): размеры существ соразмерны друг другу — лось и медведь крупнее клетки,
+  // короед втрое мельче прежнего. Клетка (или угол клетки) — место; рост задаёт CREATURE_SCALE.
+  const k = g.getTransform ? g.getTransform().a || 1 : 1;
+  const put = (e, x, y, size, extra = {}) => {
+    const sc = extra.noScale || extra.sprite && extra.sprite !== e.type ? null : CREATURE_SCALE[e.type];
+    if (sc) {
+      const full = size >= C * 0.9;
+      const ns = Math.max(Math.round(10 * k), Math.round((full ? C * sc : Math.min(C * sc, size)) * k)) / k;
+      x += (size - ns) / 2;
+      y += full ? size - ns : (size - ns) / 2;
+      size = ns;
+    }
+    items.push({ id: e.id, type: e.type, sprite: e.type, x, y, size, ...extra });
+  };
   // ствол: белка в дупле по центру, остальные — стопкой (кроме нижней клетки)
   const away = new Set([...waitingEnts(s), ...bushBeavers(s)].map((e) => e.id));
   s.trunk.forEach((t, i) => {
@@ -514,7 +535,7 @@ export function entPlacements(g, s, C, waitLabel) {
     items.push(it);
   }
   // бобры у куста: сидят слева внизу у куста и едят его
-  const bb = spriteSize(g, C * 0.75);
+  const bb = C; // 22.12.2026: бобр у куста — в полный рост (размер задаёт CREATURE_SCALE)
   for (const e of bushBeavers(s)) put(e, (TRUNK_COL + 2) * C - bb * 0.2, 10 * C + C - bb, bb, { grp: 'bushBeaver', cnt: 'small' });
   // полоса под деревом: кто сходит, когда вы закончите ход
   const waiting = waitingEnts(s);
@@ -536,7 +557,7 @@ export function entPlacements(g, s, C, waitLabel) {
       groups.get(k).push(e);
     }
     for (const [k, list] of groups) {
-      for (const e of list) put(e, x, y0 + (sh - ic) / 2, ic, { grp: `w${k}`, cnt: 'strip', hungry: !!e.hungry });
+      for (const e of list) put(e, x, y0 + (sh - ic) / 2, ic, { grp: `w${k}`, cnt: 'strip', hungry: !!e.hungry, noScale: true });
       const n = list.length;
       const lbl = `${list[0].hungry ? '!' : ''}${n > 1 ? `×${n}` : ''}`;
       x += ic + 1 + (lbl ? g.measureText(lbl).width : 0) + 6;

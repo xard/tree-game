@@ -93,6 +93,36 @@ const snap = (st) => {
 
 // 14-й круг (решение владельца 16.12.2026): где сядут вредители этого хода, если закончить ход сейчас
 let pestCache = null;
+const PEST_ROWS = 5; // высота колонки — 5 клеток шкалы (5 дебафов за ход)
+function renderPests() {
+  const pb = $('pests');
+  pb.textContent = '';
+  if (!game || game.phase === 'over') return;
+  const tg = trackGeom(COLS * C);
+  const pp = pestPreview();
+  const cols = [];
+  if (pp) cols.push({ turn: game.turn, list: pp.cards.map((c) => ({ c, no: game.cards[c].type !== 'hurricane' && !pp.sat.has(c) })), cls: '' });
+  if (game.phase === 'player' && game.fc && game.fc.next && game.fc.next.length && game.turn < 32) cols.push({ turn: game.turn + 1, list: game.fc.next.map((c) => ({ c, no: false })), cls: ' next' });
+  const rows = Math.max(PEST_ROWS, ...cols.map((x) => x.list.length));
+  const step = Math.floor((PEST_ROWS * tg.cw) / rows);
+  for (const col of cols) {
+    const i = col.turn - 1;
+    const x = tg.colX(i % 16);
+    col.list.forEach(({ c, no }, k) => {
+      const ty = game.cards[c].type;
+      const chip = document.createElement('span');
+      chip.className = 'chip' + col.cls + (no ? ' no' : '');
+      chip.title = S.names[ty] + (no ? ` — ${S.effects.pestNoSit}` : '');
+      chip.style.left = `${x}px`;
+      chip.style.top = `${k * step}px`;
+      chip.style.width = chip.style.height = `${step - 1}px`;
+      const im = iconImg(ty, 20);
+      if (im) chip.append(im);
+      pb.append(chip);
+    });
+  }
+}
+
 function pestPreview() {
   if (!game || game.phase !== 'player' || !game.fc || !game.fc.debuffs || !game.fc.debuffs.length) return null;
   if (pestCache && pestCache.game === game) return pestCache.v;
@@ -239,7 +269,7 @@ function layout() {
   const root = document.documentElement.style;
   let cell;
   if (wide) {
-    cell = (vh - 130) / (ROWS + 0.5);
+    cell = (vh - 130) / (ROWS + 0.5 + (PEST_ROWS * COLS) / 16); // + колонки прогноза вредителей под шкалой
   } else {
     // Телефон: всё окно — игра. Поле во всю ширину, если по высоте хватает места под карты.
     const cardW = Math.floor((vw - 8 - 4 * 4) / 5); // 5 карт в ряд, лишняя переносится
@@ -248,7 +278,7 @@ function layout() {
     root.setProperty('--act-h', `${ACT_H}px`);
     const headerH = document.querySelector('header').offsetHeight;
     const controlsH = CARD_H + 4 + 4 + ACT_H;
-    const rest = headerH + 9 + 7 + controlsH + trackGeom(vw).h + 2;
+    const rest = headerH + 9 + 7 + controlsH + trackGeom(vw).h + trackGeom(vw).cw * PEST_ROWS + 2;
     cell = Math.min(vw / COLS, (vh - rest) / (ROWS + 0.5));
   }
   applySize(snapCell(Math.max(16, cell), dpr, wide), wide, vw, dpr);
@@ -282,6 +312,9 @@ function applySize(c, wide, vw, dpr) {
   track.style.height = `${th}px`;
   track.width = Math.round(W * dpr);
   track.height = Math.round(th * dpr);
+  const pe = $('pests');
+  pe.style.width = `${W}px`;
+  pe.style.height = `${trackGeom(W).cw * PEST_ROWS}px`;
   $('overlay').style.left = `${Math.round(C * 2)}px`;
   root.setProperty('--board-w', `${wide ? W : vw}px`);
 }
@@ -378,50 +411,9 @@ function renderStatus() {
   if (holders.length && game.phase !== 'over') fx.push(fmt(E.noGrow, { what: holders.map((t) => S.counts[t][0]).join(', ') }));
   if (game.phase !== 'over' && game.fc && game.fc.weather) fx.push(fmt(E.forecast, { what: S.names[weatherShown(game.cards[game.fc.weather].type, seasonOf(Math.min(game.turn, 32)))] }));
   $('effects').textContent = fx.join(' · ');
-  // 14-й круг: полоска «придут в конце хода» над полем — видна и на телефоне
-  const pp = pestPreview();
-  const pb = $('pests');
-  pb.textContent = '';
-  if (pp) {
-    const lab = document.createElement('span');
-    lab.className = 'lab';
-    lab.textContent = E.pestsComing;
-    pb.append(lab);
-    for (const c of pp.cards) {
-      const ty = game.cards[c].type;
-      const no = ty !== 'hurricane' && !pp.sat.has(c);
-      const chip = document.createElement('span');
-      chip.className = 'chip' + (no ? ' no' : '');
-      chip.title = S.names[ty] + (no ? ` — ${E.pestNoSit}` : '');
-      const im = iconImg(ty, 20);
-      if (im) chip.append(im);
-      const nm = document.createElement('span');
-      nm.textContent = S.names[ty].toLowerCase();
-      chip.append(nm);
-      pb.append(chip);
-    }
-  }
-  // вторая полоса прогноза — вредители следующего хода
-  const pb2 = $('pests2');
-  pb2.textContent = '';
-  if (game.phase === 'player' && game.fc && game.fc.next && game.fc.next.length) {
-    const lab = document.createElement('span');
-    lab.className = 'lab';
-    lab.textContent = E.pestsNext;
-    pb2.append(lab);
-    for (const c of game.fc.next) {
-      const ty = game.cards[c].type;
-      const chip = document.createElement('span');
-      chip.className = 'chip';
-      chip.title = S.names[ty];
-      const im = iconImg(ty, 20);
-      if (im) chip.append(im);
-      const nm = document.createElement('span');
-      nm.textContent = S.names[ty].toLowerCase();
-      chip.append(nm);
-      pb2.append(chip);
-    }
-  }
+  // 22.12.2026 (владелец): прогноз вредителей — без надписей, колонками под клетками погоды:
+  // кто придёт в конце этого хода — под клеткой текущего хода, кто через ход — под следующей
+  renderPests();
   renderLight();
   const d = game.decks;
   $('decks').textContent = `${S.decks}: ${S.deckNames.buff} ${d.buff.length} · ${S.deckNames.debuff} ${d.debuff.length} · ${S.deckNames.leaf} ${d.leaf.length} · ${S.deckNames.branch} ${d.branch.length}`;
