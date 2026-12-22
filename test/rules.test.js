@@ -647,7 +647,7 @@ test('тихое начало (Q-37, с 03.12.2026 — 2 хода): на 1–2 �
   assert.equal(s.fx.wildfire, true);
 });
 
-test('дебафы (17.12.2026): по 5 за ход во все сезоны, вытягиваются в начале хода', () => {
+test('дебафы (17.12.2026): 4-4-5-5 (tree-v33): весной и летом по 4, осенью и зимой по 5, вытягиваются в начале хода', () => {
   const kinds = ['cuckoo', 'beetle', 'crow', 'vole', 'mistletoe', 'fungus'];
   for (const turn of [5, 10, 18, 28]) {
     let s = blank({ trunk: 5, turn: turn - 1 });
@@ -655,12 +655,13 @@ test('дебафы (17.12.2026): по 5 за ход во все сезоны, в
     s.fc.debuffs = [];
     for (const k of kinds) s.decks.debuff.push(card(s, k, 'sink'));
     s = endTurn(s);
-    assert.equal(s.fc.debuffs.length, 5, `ход ${turn}: в прогнозе 5`);
-    assert.equal(new Set(s.fc.debuffs.map((c) => s.cards[c].type)).size, 5, 'без повторов');
-    assert.equal(s.decks.debuff.length, 1, 'шестой остался в колоде');
+    const n = turn <= 16 ? 5 : 6;
+    assert.equal(s.fc.debuffs.length, n, `ход ${turn}: в прогнозе ${n}`);
+    assert.equal(new Set(s.fc.debuffs.map((c) => s.cards[c].type)).size, n, 'без повторов');
+    assert.equal(s.decks.debuff.length, 6 - n, 'остальные остались в колоде');
     const shown = s.fc.debuffs.slice();
     s = endTurn(s);
-    assert.deepEqual(events(s, 'debuff').slice(-5).map((e) => e.what), shown.map((c) => s.cards[c].type), 'пришли те, что были в прогнозе');
+    assert.deepEqual(events(s, 'debuff').slice(-n).map((e) => e.what), shown.map((c) => s.cards[c].type), 'пришли те, что были в прогнозе');
   }
 });
 
@@ -1411,7 +1412,7 @@ test('прогноз погоды: виден заранее, приходит �
   assert.equal(s.log.find((e) => e.type === 'weather').what, s.cards[w].type);
 });
 
-test('колоды 6-го круга: лось 3, волк 2, ураган 2, ёж 2, муравейник 2; орлов 3, кукушек 4, дебафов 5-5-5-5 (17.12.2026)', () => {
+test('колоды 6-го круга: лось 3, волк 2, ураган 2, ёж 2, муравейник 2; орлов 3, кукушек 4, дебафов 4-4-5-5 (tree-v33)', () => {
   const s = createGame('decks6');
   const count = (deck, type) => Object.values(s.cards).filter((c) => c.deck === deck && c.type === type).length;
   assert.equal(count('debuff', 'moose'), 3);
@@ -1421,7 +1422,9 @@ test('колоды 6-го круга: лось 3, волк 2, ураган 2, ё
   assert.equal(count('buff', 'anthill'), 2);
   assert.equal(count('debuff', 'beaver'), 8);
   for (const x of ['vole', 'crow', 'leafBeetle', 'fungus']) assert.equal(count('debuff', x), 3, x);
-  assert.deepEqual(s.cfg.debuffs, [5, 5, 5, 5]);
+  assert.deepEqual(s.cfg.debuffs, [5, 5, 6, 6]);
+  assert.equal(count('debuff', 'fox'), 1, 'лиса 1 (tree-v33)');
+  assert.equal(count('debuff', 'boar'), 1, 'кабан 1 (tree-v33)');
   assert.equal(count('debuff', 'eagle'), 3, 'орлов 3 (10-й круг)');
   assert.equal(count('debuff', 'cuckoo'), 4, 'кукушек 4 (10-й круг)');
 });
@@ -1931,4 +1934,57 @@ test('тьма (tree-v29): дым −1 за ход, трутовик −1 за �
   nextDraw(l, 'lightning');
   l = endTurn(l);
   assert.ok(events(l, 'dark').some((e) => e.cause === 'storm' && e.lost === 2), 'гроза');
+});
+
+// ---------------------------------------------------------------- tree-v33 (решения владельца 22.12.2026)
+
+test('лиса (tree-v33): съедает полёвку и упавшие яйца, пугает ежа, прогоняет одного бобра — и уходит', () => {
+  let s = blank({ trunk: 4, turn: 10 });
+  s.moveBonus = -1;
+  ent(s, 'vole', 'root');
+  ent(s, 'hedgehog', 'root', { born: s.turn });
+  ent(s, 'beaver', row(s, 1).id);
+  ent(s, 'beaver', row(s, 1).id);
+  s.groundEggs = 2;
+  nextDraw(s, 'fox');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'vole').length, 0, 'полёвку съела');
+  assert.equal(ofType(s, 'hedgehog').length, 0, 'ёж убежал');
+  assert.equal(ofType(s, 'beaver').length, 1, 'одного бобра прогнала');
+  assert.equal(s.groundEggs, 0, 'яйца съела');
+  assert.equal(ofType(s, 'fox').length, 0, 'лиса ушла');
+  assert.equal(events(s, 'foxVisits')[0].n, 5, 'полёвка, 2 яйца, ёж, бобр');
+  assert.deepEqual(events(s, 'foxEats').map((e) => e.what), ['vole', 'egg']);
+  assert.equal(events(s, 'foxScaresHog').length, 1);
+  assert.equal(events(s, 'foxChases').length, 1);
+});
+
+test('кабан (tree-v33): у корня съедает полёвку, упавшие яблоки и орехи, червей и траву — и уходит', () => {
+  let s = blank({ trunk: 4, turn: 10 });
+  s.moveBonus = -1;
+  ent(s, 'vole', 'root');
+  ent(s, 'worm', 'root');
+  ent(s, 'bush', 'root', { eaten: 0 }); // куст есть — трава ждёт и не вырастает
+  ent(s, 'grass', 'root');
+  ent(s, 'applesFallen', 'root', { t: [s.turn, s.turn] });
+  ent(s, 'nutsFallen', 'root', { n: 2 });
+  nextDraw(s, 'boar');
+  s = endTurn(s);
+  for (const t of ['vole', 'worm', 'grass', 'applesFallen', 'nutsFallen', 'boar']) assert.equal(ofType(s, t).length, 0, t);
+  assert.equal(ofType(s, 'bush').length, 1, 'куст кабан не трогает');
+  const got = Object.fromEntries(events(s, 'boarEats').map((e) => [e.what, e.n]));
+  assert.deepEqual(got, { vole: 1, applesFallen: 2, nutsFallen: 2, worm: 1, grass: 1 });
+});
+
+test('кукушка (tree-v33): нет пустого гнезда и дупла — крадёт яйцо из гнезда и улетает', () => {
+  let s = blank({ trunk: 4, turn: 3 });
+  s.moveBonus = -1;
+  const [b] = addBranch(s, 2, 'L', 1);
+  const nest = ent(s, 'nest', b.id, { laid: true });
+  ent(s, 'egg', b.id, { in: nest.id, born: 999 });
+  nextDraw(s, 'cuckoo');
+  s = endTurn(s);
+  assert.equal(ofType(s, 'egg').length, 0, 'яйцо украдено');
+  assert.equal(ofType(s, 'cuckoo').length, 0, 'кукушка улетела');
+  assert.equal(events(s, 'cuckooStealsEgg').length, 1);
 });

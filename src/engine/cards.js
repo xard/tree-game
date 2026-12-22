@@ -11,7 +11,7 @@ export const DECKS = {
   debuff: {
     snake: 3, cuckoo: 4, beaver: 8, beetle: 3, // бобров 8 вместо 4 — баланс Q-37, 03.12.2026
     caterpillarGreen: 2, caterpillarBlack: 2, bear: 3, eagle: 3,
-    moose: 3, wolf: 2, hurricane: 2, // лось, волк, ураган — решение владельца 08.12.2026
+    moose: 3, wolf: 2, hurricane: 2, fox: 1, boar: 1, // лиса и кабан — нейтральные, по одной (решение владельца 23.12.2026, tree-v33) // лось, волк, ураган — решение владельца 08.12.2026
     vole: 3, crow: 3, leafBeetle: 3, fungus: 3, // полёвка, ворона, трутовик — 8-й круг; листоед вместо омелы — tree-v29, 22.12.2026
   },
   weather: { rain: 8, sun: 8, wind: 8, lightning: 4, wildfire: 4 }, // пожаров 4: было 8 (Q-37), вернули 4 по выбору владельца 07.12.2026
@@ -22,11 +22,11 @@ export const DECKS = {
 export const LIVING = new Set([
   'bird', 'eagle', 'woodpecker', 'bee', 'snake', 'cuckoo', 'chick',
   'caterpillarGreen', 'caterpillarBlack', 'bear', 'squirrel', 'crowChick', 'eagleChick',
-  'beaver', 'beetle', 'moose', 'hedgehog', 'vole', 'crow', 'owl', 'leafBeetle', // полёвка и ворона — 8-й круг; листоед — tree-v29
+  'beaver', 'beetle', 'moose', 'hedgehog', 'vole', 'crow', 'owl', 'leafBeetle', 'fox', 'boar', // полёвка и ворона — 8-й круг; листоед — tree-v29
 ]);
 
 // tree-v32 (решение владельца 22.12.2026): нейтральные — и помогают, и мешают; приходят вместе с дебафами
-export const NEUTRAL = new Set(['wolf', 'eagle']);
+export const NEUTRAL = new Set(['wolf', 'eagle', 'fox', 'boar']); // tree-v33: лиса и кабан
 
 export const CATERPILLARS = new Set(['caterpillarGreen', 'caterpillarBlack']);
 

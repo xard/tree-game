@@ -43,15 +43,17 @@ const ICON = {
   appleGrows: 'apple', appleFalls: 'appleFallen', applesRot: 'appleFallen', appleEaten: 'appleFallen', crowTakesApple: 'crow',
   applesBlown: 'appleFallen', bearHive: 'bear', beesScare: 'hive', leafBeetleEats: 'leafBeetle', leafBeetleLeaves: 'leafBeetle',
   butterflyDark: 'butterflyBlack', dark: 'smoke',
+  // tree-v33
+  foxVisits: 'fox', foxEats: 'fox', foxScaresHog: 'fox', foxChases: 'fox', boarDigs: 'boar', boarEats: 'boar', cuckooStealsEgg: 'cuckoo',
 };
 const CAUSE_ICON = {
   thunder: 'lightning', wind: 'wind', downpour: 'rain', fire: 'fire', lightning: 'lightning', sun: 'sun', bear: 'bear',
   beaver: 'beaver', beetle: 'beetle', caterpillarGreen: 'caterpillarGreen', caterpillarBlack: 'caterpillarBlack',
-  wolf: 'wolf', scared: 'snake', ants: 'anthill', anthill: 'anthill', crow: 'crow', mistletoe: 'mistletoeDry', fungus: 'fungus', bees: 'hive', leafBeetle: 'leafBeetle',
+  wolf: 'wolf', fox: 'fox', foxScare: 'fox', foxChase: 'fox', boar: 'boar', cuckooSteal: 'cuckoo', scared: 'snake', ants: 'anthill', anthill: 'anthill', crow: 'crow', mistletoe: 'mistletoeDry', fungus: 'fungus', bees: 'hive', leafBeetle: 'leafBeetle',
 };
 
 const GOOD = new Set([
-  'squirrelEatsFungus', 'beeScaresBush', 'bearAnthill',
+  'squirrelEatsFungus', 'beeScaresBush', 'bearAnthill', 'foxChases',
   'grow', 'barkShield', 'leafShield', 'branchShield', 'beaverScared', 'birdEats', 'woodpeckerEats', 'eagleRepels',
   'fireOut', 'debuffBack', 'bushGrown', 'birdHatched', 'nestBuilt', 'hiveAppears', 'beeAppears', 'pollinate', 'eggLaid',
   'metamorph', 'butterflyOut', 'butterflyOutFull', 'butterflyPollinates', 'bearLeaves', 'hungryDone', 'bearKilled', 'eagleGuards', 'nut', 'nutsFall', 'hollowMade',
@@ -68,6 +70,7 @@ const BAD = new Set([
   'fungusRots', 'mistletoeEatsLeaf', 'mistletoeDrying', 'mistletoeDries', 'voleGnaws', 'crowSteals', 'crowBreaks', 'crowTearsLeaves',
   'eggsWashed', 'crowTakesNest', 'eagleTakesNest', 'birdLaysEgg', 'chickOut', 'youngGrows', 'cuckooTakesHollow', 'cuckooEatsNut',
   'nutsBlown', 'lightningTop', 'thawNoGrow', 'wormsEaten', 'wormsGone',
+  'foxScaresHog', 'cuckooStealsEgg',
   'applesRot', 'crowTakesApple', 'applesBlown', 'bearHive', 'beesScare', 'leafBeetleEats', 'butterflyDark', 'dark',
 ]);
 // причины ухода, которые показываются сводной строкой «кто ушёл»

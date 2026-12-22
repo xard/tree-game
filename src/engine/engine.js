@@ -48,7 +48,7 @@ export function createGame(seed, opts = {}) {
     // дебафов 1 за ход весной и 2 — с лета. Симулятор может подставить другие настройки для опытов.
     cfg: {
       // дебафов за ход (весна, лето, осень, зима): 5-5-5-5 — 10-й круг, решение владельца 12.12.2026 (было 4-4-5-5)
-      growthBlock: ['pest', 'fire'], debuffs: [5, 5, 5, 5], // 5-5-5-5 — решение владельца 17.12.2026 (в 14-м круге было 6-6-6-6)
+      growthBlock: ['pest', 'fire'], debuffs: [5, 5, 6, 6], beeBush: true, // tree-v33 (решение владельца 23.12.2026): 5-5-6-6 и пчела на кусте; было 5-5-5-5 (17.12.2026)
       calmTurns: 2, hungry: true,
       // Яйца на землю (решение владельца 10.12.2026): птица, сидящая в гнезде, каждый ход несёт яйцо, оно падает.
       // Полёвка и змея съедают одно и уходят; бобр и медведь — два и уходят, при одном съедают его и ход стоят.
@@ -1916,6 +1916,10 @@ function placeDebuff(s, c, type) {
     }
     case 'wolf':
       return wolf(s, c);
+    case 'fox':
+      return fox(s, c);
+    case 'boar':
+      return boar(s, c);
     case 'eagle':
       return eagleArrive(s, c);
     case 'cuckoo':
@@ -1951,6 +1955,37 @@ function wolf(s, c) {
   }
   log(s, 'wolfHowls', { n: gone.length });
   for (const x of gone) removeEnt(s, x.id, 'deck', 'wolf');
+}
+
+// Лиса (tree-v33, решение владельца 22.12.2026) — нейтральная гостья: у корня съедает полёвку и упавшие яйца,
+// пугает ежа, прогоняет бобра (того, кто пришёл раньше всех) — и уходит. На дерево не садится.
+function fox(s, c) {
+  const f = addEnt(s, 'fox', 'root', { card: c });
+  cp(s);
+  const voles = B.entsOfType(s, 'vole'), hogs = B.entsOfType(s, 'hedgehog');
+  const bv = B.entsOfType(s, 'beaver').sort((p, q) => p.seq - q.seq)[0];
+  const eggs = s.groundEggs || 0;
+  log(s, 'foxVisits', { n: voles.length + hogs.length + eggs + (bv ? 1 : 0), cell: 'root' });
+  for (const v of voles) { removeEnt(s, v.id, 'deck', 'fox'); log(s, 'foxEats', { what: 'vole', cell: 'root' }); }
+  if (eggs) { s.groundEggs = 0; log(s, 'foxEats', { what: 'egg', n: eggs, cell: 'root' }); }
+  for (const h of hogs) { removeEnt(s, h.id, 'deck', 'foxScare'); log(s, 'foxScaresHog', { cell: 'root' }); }
+  if (bv) { const cell = bv.at; removeEnt(s, bv.id, 'deck', 'foxChase'); log(s, 'foxChases', { cell }); }
+  removeEnt(s, f.id, 'deck', 'leaves');
+}
+
+// Кабан (tree-v33, решение владельца 22.12.2026) — нейтральный гость: роет у корня и съедает всё, что там есть:
+// полёвку, упавшие яблоки и орехи, червей и траву — и уходит. На дерево не садится.
+function boar(s, c) {
+  const b = addEnt(s, 'boar', 'root', { card: c });
+  cp(s);
+  const food = B.entsOfType(s, 'vole', 'applesFallen', 'nutsFallen', 'worm', 'grass');
+  log(s, 'boarDigs', { n: food.length, cell: 'root' });
+  for (const x of food) {
+    const n = x.type === 'applesFallen' ? x.t.length : x.type === 'nutsFallen' ? x.n ?? 2 : 1;
+    removeEnt(s, x.id, 'deck', 'boar');
+    log(s, 'boarEats', { what: x.type, n, cell: 'root' });
+  }
+  removeEnt(s, b.id, 'deck', 'leaves');
 }
 
 // Ураган (решение владельца 08.12.2026): сдувает все листья.
@@ -2085,6 +2120,15 @@ function cuckooArrives(s, c, back) {
     const t = hol[0];
     addEnt(s, 'cuckoo', t.id, { card: c, slot: 'hollow' });
     log(s, 'cuckooTakesHollow', { cell: t.id });
+    return undefined;
+  }
+  // tree-v33 (решение владельца 22.12.2026): нет ни пустого гнезда, ни дупла — крадёт яйцо из гнезда и улетает
+  const egg = B.nearest(s, 'root', B.entsOfType(s, 'egg').filter((x) => x.in), (x) => x.at);
+  if (egg) {
+    const cell = egg.at;
+    removeEnt(s, egg.id, 'deck', 'cuckooSteal');
+    log(s, 'cuckooStealsEgg', { cell });
+    cardTo(s, c, 'deck');
     return undefined;
   }
   return back('noNest'); // tree-v32: орехи кукушка не ест

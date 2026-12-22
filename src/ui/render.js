@@ -447,7 +447,7 @@ function badge(g, text, x, y, C) {
 // grp — одинаковые на одном месте рисуются одной картинкой с числом.
 // рост существ относительно клетки (решение владельца 22.12.2026)
 export const CREATURE_SCALE = {
-  moose: 1.4, bear: 1.3, beaver: 1.15, wolf: 1.1, eagle: 1.05, owl: 0.9, snake: 0.9, crow: 0.85,
+  moose: 1.4, bear: 1.3, beaver: 1.15, wolf: 1.1, boar: 1.15, fox: 1.0, eagle: 1.05, owl: 0.9, snake: 0.9, crow: 0.85,
   bird: 0.8, woodpecker: 0.8, cuckoo: 0.8, hedgehog: 0.75, squirrel: 0.75, vole: 0.5,
   caterpillarGreen: 0.5, caterpillarBlack: 0.5, butterflyGreen: 0.5, butterflyBlack: 0.5,
   bee: 0.45, leafBeetle: 0.4, beetle: 0.33,

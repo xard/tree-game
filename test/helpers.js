@@ -34,7 +34,7 @@ function deckOf(type) {
     rain: 'weather', sun: 'weather', wind: 'weather', lightning: 'weather', wildfire: 'weather',
     snake: 'debuff', cuckoo: 'debuff', beaver: 'debuff', beetle: 'debuff',
     caterpillarGreen: 'debuff', caterpillarBlack: 'debuff', bear: 'debuff', eagle: 'debuff',
-    moose: 'debuff', wolf: 'debuff', hurricane: 'debuff',
+    moose: 'debuff', wolf: 'debuff', hurricane: 'debuff', fox: 'debuff', boar: 'debuff',
     vole: 'debuff', crow: 'debuff', mistletoe: 'debuff', leafBeetle: 'debuff', fungus: 'debuff',
   };
   return map[type] || 'buff';

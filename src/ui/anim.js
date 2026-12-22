@@ -342,6 +342,8 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
       visitors.push({ type: ev.what, r: FLYERS.has(ev.what) ? { x: TRUNK_COL * C, y: 8 * C, w: C, h: C } : cellR(TRUNK_COL), mode: still ? 'fizzle' : 'back' });
     } else if (ev.type === 'eggsGone') visitors.push({ type: ev.what, r: cellR(1), mode: 'eat' });
     else if (ev.type === 'cuckooEatsNut') visitors.push({ type: 'cuckoo', r: hitRect(ev, d, C) || cellR(2), mode: 'eat' });
+    else if (ev.type === 'foxVisits' || ev.type === 'boarDigs') visitors.push({ type: ev.type === 'foxVisits' ? 'fox' : 'boar', r: cellR(TRUNK_COL), mode: ev.n ? 'eat' : 'back' }); // tree-v33: лиса и кабан у корня
+    else if (ev.type === 'cuckooStealsEgg') visitors.push({ type: 'cuckoo', r: hitRect(ev, d, C) || cellR(2), mode: 'eat' });
     else if (ev.type === 'wormsEaten') {
       const from = ev.by ? d.pp.get(ev.by) : null;
       visitors.push({ type: ev.what, r: cellR(COLS - 1), mode: 'eat', from: from || null, hideId: from ? from.id : null });
