@@ -41,7 +41,7 @@ export function randomBot(seed) {
 
 // Бот с простыми эвристиками: защищает низ ствола, строит полные ветки снизу,
 // кладёт листья, держит кусты и ульи против бобра.
-const PRIORITY = ['bark', 'worm', 'owl', 'branch', 'grass', 'bush', 'hedgehog', 'anthill', 'leaf', 'flower', 'bee', 'hive', 'nest', 'bird', 'woodpecker', 'squirrel'];
+const PRIORITY = ['bark', 'worm', 'owl', 'branch', 'grass', 'bush', 'hedgehog', 'anthill', 'leaf', 'flower', 'bee', 'nest', 'bird', 'woodpecker', 'squirrel'];
 
 // «Без карт»: ничего не кладёт, только сбрасывает лишнее.
 export const idleBot = {
@@ -59,9 +59,9 @@ function holdSet(s) {
   const w = s.fc && s.fc.weather && s.cards[s.fc.weather].type;
   const key = w ? `${w}:${seasonOf(s.turn)}` : '';
   const LIVE = ['bird', 'bee', 'woodpecker', 'squirrel', 'hedgehog'];
-  if (key === 'wind:autumn') ['leaf', 'nest', 'hive', 'flower'].forEach((x) => hold.add(x));
+  if (key === 'wind:autumn') ['leaf', 'nest', 'flower'].forEach((x) => hold.add(x));
   if (key === 'wind:winter' || key === 'lightning:spring') LIVE.forEach((x) => hold.add(x));
-  if (key === 'rain:autumn') [...LIVE, 'nest', 'flower', 'hive', 'bush', 'grass', 'anthill'].forEach((x) => hold.add(x));
+  if (key === 'rain:autumn') [...LIVE, 'nest', 'flower', 'bush', 'grass', 'anthill'].forEach((x) => hold.add(x));
   if (key === 'lightning:winter') hold.add('bark');
   return hold;
 }

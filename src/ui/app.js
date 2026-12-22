@@ -15,11 +15,11 @@ import {
 const $ = (id) => document.getElementById(id);
 // 15-й круг (решение владельца 17.12.2026, вариант Б): свет, цены карт, прогноз вредителей на 2 хода.
 const PLAY_CFG = {
-  sap: { start: 2, base: 4, perLeaf: 1, grow: 2, cap: 10, price: { branch: 1, leaf: 0, bark: 1, grass: 1, bush: 3, flower: 1, bee: 1, hive: 1, nest: 1, bird: 3, woodpecker: 3, squirrel: 3, hedgehog: 3, anthill: 3, owl: 4, worm: 4 } },
+  sap: { start: 2, base: 4, winterBase: 3, perLeaf: 1, grow: 2, cap: 10, price: { branch: 1, leaf: 0, bark: 1, grass: 1, bush: 3, flower: 1, bee: 1, nest: 1, bird: 3, woodpecker: 3, squirrel: 3, hedgehog: 3, anthill: 3, owl: 4, worm: 4 } },
   forecast2: true,
 };
 const newGame = (sd) => createGame(sd, { cfg: PLAY_CFG });
-const SAVE_KEY = 'tree-save-v17'; // v17 — дятел делает дело и улетает (21.12.2026); v16 — гусеницы: омела, кокон, бабочка (18.12.2026); v15 — кукушка не трогает белку // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
+const SAVE_KEY = 'tree-save-v18'; // v18 — яблоки, улей в дупле, листоед, тьма (22.12.2026); v17 — дятел делает дело и улетает (21.12.2026); v16 — гусеницы: омела, кокон, бабочка (18.12.2026); v15 — кукушка не трогает белку // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -356,7 +356,8 @@ function renderAll(resized = false) {
   renderStatus();
   renderHand();
   renderLog();
-  if (!document.body.classList.contains('wide')) fitPhone();
+  // tree-v29 (решение владельца 22.12.2026): на телефоне размер поля зависит только от экрана — подгонка
+  // идёт в layout() при смене размера окна, а не каждый ход (раньше поле прыгало, когда появлялись строки прогноза)
   drawAll();
 }
 
@@ -510,6 +511,13 @@ function renderHand() {
   const hand = $('hand');
   hand.innerHTML = '';
   const playerPhase = game.phase === 'player';
+  // tree-v29: на телефоне карты всегда в один ряд — больше пяти сжимаются, высота блока не меняется
+  if (!document.body.classList.contains('wide')) {
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const n = Math.max(5, game.hand.length);
+    document.documentElement.style.setProperty('--card-w', `${Math.floor((vw - 8 - 4 * (n - 1)) / n)}px`);
+    hand.classList.toggle('tight', n > 5);
+  }
   for (const id of game.hand) {
     const type = game.cards[id].type;
     const btn = document.createElement('button');
@@ -612,17 +620,16 @@ function entNote(e) {
   const W = S.entNow;
   if (e.idle) return W.idle;
   if (e.type === 'fungus') return W.fungus;
-  if (e.type === 'mistletoe') {
-    if (e.dryAt != null) return W.mistletoeDry;
-    const b = B.branchCell(game, e.at);
-    return b && (b.leafTop || b.leafBottom) ? W.mistletoeLeaf : W.mistletoeBare;
-  }
+  if (e.type === 'leafBeetle') return W.leafBeetle;
+  if (e.type === 'apple') return W.apple;
+  if (e.type === 'hive') return W.hive;
+  if (e.type === 'bee' && e.slot === 'hollow') return W.beeHollow;
   if (e.type === 'crow') return W.crow;
   if (e.type === 'eagle') return e.in ? W.eagleNest : e.guard ? W.eagleGuard : '';
   if (e.type === 'cuckoo' && e.slot === 'hollow') return W.cuckooHollow;
   if (e.type === 'crowChick' || e.type === 'eagleChick') return W[e.type];
   if (e.type === 'crowEgg' || e.type === 'eagleEgg') return W.youngEgg;
-  if (e.type === 'caterpillarGreen' || e.type === 'caterpillarBlack') return `${S.pestDoing[e.hang != null ? (e.cocoon ? 'cocoon' : 'caterpillarHang') : e.mist ? 'caterpillarMist' : e.hungry ? 'hungry' : e.type]}; ${W.caterpillar}`;
+  if (e.type === 'caterpillarGreen' || e.type === 'caterpillarBlack') return `${S.pestDoing[e.hang != null ? (e.cocoon ? 'cocoon' : 'caterpillarHang')   : e.hungry ? 'hungry' : e.type]}; ${W.caterpillar}`;
   if (e.type === 'beaver' || e.type === 'beetle') return S.pestDoing[e.hungry ? 'hungry' : e.type === 'beaver' && B.bush(game) ? 'beaverBush' : e.type];
   if (e.type === 'vole' || e.type === 'snake' || e.type === 'moose' || e.type === 'bear') return S.waitDoes[e.type];
   return '';
@@ -689,7 +696,7 @@ function popRows(cellId, strip) {
   const rows = [];
   const about = (t) => S.desc[t] || S.debuffDo[t] || S.about[t] || '';
   const entRow = (e, n = 1) => ({
-    icon: CARD_ICON[e.type] || (e.type === 'mistletoe' && e.dryAt != null ? 'mistletoeDry' : e.type === 'nutsFallen' ? 'nut' : e.type),
+    icon: CARD_ICON[e.type] || (e.type === 'nutsFallen' ? 'nut' : e.type === 'applesFallen' ? 'appleFallen' : e.type),
     name: n > 1 ? countPhrase(lang, e.type, n) : N[e.type] || e.type,
     now: e.hungry ? S.debuffDo.hungry : entNote(e),
     about: e.hungry ? '' : about(e.type),

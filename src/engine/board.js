@@ -168,7 +168,7 @@ export function entsAt(s, cellId) {
 
 // Объект клетки ветки (гнездо / цветок / улей), не вложенный в другой объект.
 export function cellObject(s, cellId) {
-  return ents(s).find((e) => e.at === cellId && !e.in && ['nest', 'flower', 'hive'].includes(e.type)) || null;
+  return ents(s).find((e) => e.at === cellId && !e.in && ['nest', 'flower', 'hive', 'apple'].includes(e.type)) || null;
 }
 
 // Существо, занимающее клетку ветки «само по себе» (не в своём объекте и не на листе).

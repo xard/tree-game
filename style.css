@@ -1,3 +1,5 @@
+/* tree-v29: шрифт подсказок — Rubik (SIL Open Font License, fonts/OFL-Rubik.txt) */
+@font-face { font-family: 'Rubik'; src: url('fonts/Rubik.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
@@ -104,8 +106,9 @@ body:not(.wide) #side { gap: 4px; padding: 0 4px; }
 body:not(.wide) { overflow-x: hidden; }
 body:not(.wide) #overlay {
   display: block; top: 3px; right: 3px; max-height: calc(var(--cell) * 2.2); overflow: hidden;
-  background: rgba(255, 249, 232, 0.9); color: #2a1d10; border-radius: 5px; padding: 3px 6px;
-  font-size: 12px; line-height: 1.3; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  background: rgba(255, 249, 232, 0.5); color: #1f150a; border-radius: 5px; padding: 3px 6px;
+  font: 500 12px/1.3 'Rubik', system-ui, sans-serif; letter-spacing: 0.01em; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  text-shadow: 0 0 2px rgba(255, 249, 232, 0.9); /* 22.12.2026: подложка прозрачна наполовину — буквы обведены, чтобы читались на небе */
 }
 body:not(.wide) #overlay:empty { display: none; }
 body:not(.wide) #overlay .fx { color: #8a4b0b; font-size: 11px; }
@@ -177,3 +180,13 @@ body:not(.wide) #pests .lab, body:not(.wide) #pests2 .lab { white-space: nowrap;
 body:not(.wide) #pests .chip, body:not(.wide) #pests2 .chip { padding: 0 1px; flex: none; }
 body:not(.wide) #pests .chip > span, body:not(.wide) #pests2 .chip > span { display: none; }
 body:not(.wide) #light { font-size: 11px; gap: 0 6px; line-height: 1.25; }
+
+/* tree-v29 (22.12.2026): на телефоне поле одного размера весь матч — строки прогноза и света занимают
+   постоянное место (пустые — невидимы), карты всегда в один ряд */
+body:not(.wide) #pests, body:not(.wide) #pests2 { height: 22px; box-sizing: border-box; }
+body:not(.wide) #pests:empty, body:not(.wide) #pests2:empty { display: flex; visibility: hidden; }
+body:not(.wide) #pests .chip img, body:not(.wide) #pests2 .chip img { width: 18px; height: 18px; }
+body:not(.wide) #hand { flex-wrap: nowrap; overflow: hidden; }
+body:not(.wide) #light { height: 2.6em; overflow: hidden; align-content: flex-start; }
+body:not(.wide) #hand.tight .card { padding: 3px 1px; }
+body:not(.wide) #hand.tight .card span { font-size: 8px; line-height: 1.05; letter-spacing: -0.02em; overflow-wrap: anywhere; } /* больше 5 карт — пока не сбросите лишние */

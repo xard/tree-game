@@ -6,8 +6,8 @@ import { seasonOf } from '../engine/cards.js';
 import { spriteCanvas, CARD_ICON } from './render.js';
 
 // вредители (их уход — хорошо); рост ствола держат только бобр и короед (8-й круг)
-const PESTS = new Set(['beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack', 'vole', 'crow', 'mistletoe', 'fungus']);
-const NO_GROW = new Set(['beaver', 'beetle']);
+const PESTS = new Set(['beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack', 'vole', 'crow', 'mistletoe', 'leafBeetle', 'fungus']);
+const NO_GROW = new Set(['beaver', 'beetle', 'fungus', 'leafBeetle']); // tree-v29: и трутовик с листоедом
 // в итоге хода «ушли» — вредители и опасные звери
 const GONE = new Set([...PESTS, 'snake', 'bear', 'moose', 'cuckoo', 'chick', 'crowChick', 'eagleChick']);
 
@@ -38,11 +38,15 @@ const ICON = {
   thawNoGrow: 'sun',
   // 13-й круг
   owlEats: 'owl', owlLeaves: 'owl', wormDone: 'worm', wormsEaten: 'worm', wormsGone: 'worm',
+  // tree-v29
+  appleGrows: 'apple', appleFalls: 'appleFallen', applesRot: 'appleFallen', appleEaten: 'appleFallen', crowTakesApple: 'crow',
+  applesBlown: 'appleFallen', bearHive: 'bear', beesScare: 'hive', leafBeetleEats: 'leafBeetle', leafBeetleLeaves: 'leafBeetle',
+  butterflyDark: 'butterflyBlack', dark: 'smoke',
 };
 const CAUSE_ICON = {
   thunder: 'lightning', wind: 'wind', downpour: 'rain', fire: 'fire', lightning: 'lightning', sun: 'sun', bear: 'bear',
   beaver: 'beaver', beetle: 'beetle', caterpillarGreen: 'caterpillarGreen', caterpillarBlack: 'caterpillarBlack',
-  wolf: 'wolf', scared: 'snake', ants: 'anthill', anthill: 'anthill', crow: 'crow', mistletoe: 'mistletoeDry', fungus: 'fungus',
+  wolf: 'wolf', scared: 'snake', ants: 'anthill', anthill: 'anthill', crow: 'crow', mistletoe: 'mistletoeDry', fungus: 'fungus', bees: 'hive', leafBeetle: 'leafBeetle',
 };
 
 const GOOD = new Set([
@@ -51,6 +55,7 @@ const GOOD = new Set([
   'metamorph', 'butterflyOut', 'butterflyOutFull', 'butterflyPollinates', 'bearLeaves', 'hungryDone', 'bearKilled', 'eagleGuards', 'nut', 'nutsFall', 'hollowMade',
   'wolfChases', 'hedgehogEats', 'hedgehogChases', 'snakeFed', 'mooseLeaves', 'fungusDies',
   'eggFalls', 'eggsGone', 'eggsStay', 'eggIdle', 'caterpillarLeaves', 'bearBlown', 'iceStarts', 'owlEats',
+  'appleGrows', 'appleFalls', 'appleEaten', 'leafBeetleLeaves',
 ]);
 const BAD = new Set([
   'trunkLost', 'branchCellLost', 'burn', 'barkBurnt', 'fireStarts', 'fireBranches', 'lightningBranch', 'barkStripped', 'hungryBites',
@@ -61,6 +66,7 @@ const BAD = new Set([
   'fungusRots', 'mistletoeEatsLeaf', 'mistletoeDrying', 'mistletoeDries', 'voleGnaws', 'crowSteals', 'crowBreaks', 'crowTearsLeaves',
   'eggsWashed', 'crowTakesNest', 'eagleTakesNest', 'birdLaysEgg', 'chickOut', 'youngGrows', 'cuckooTakesHollow', 'cuckooEatsNut',
   'nutsBlown', 'lightningTop', 'thawNoGrow', 'wormsEaten', 'wormsGone',
+  'applesRot', 'crowTakesApple', 'applesBlown', 'bearHive', 'beesScare', 'leafBeetleEats', 'butterflyDark', 'dark',
 ]);
 // причины ухода, которые показываются сводной строкой «кто ушёл»
 const MASS = new Set([

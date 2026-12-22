@@ -5,7 +5,7 @@ import { HAND_MAX } from '../src/engine/cards.js';
 import * as B from '../src/engine/board.js';
 import { greedyBot } from './bot.js';
 
-const PESTS = ['snake', 'cuckoo', 'beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack', 'bear', 'eagle', 'moose', 'wolf', 'vole', 'crow', 'mistletoe', 'fungus', 'chick', 'crowChick', 'eagleChick'];
+const PESTS = ['snake', 'cuckoo', 'beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack', 'bear', 'eagle', 'moose', 'wolf', 'vole', 'crow', 'leafBeetle', 'fungus', 'chick', 'crowChick', 'eagleChick'];
 
 export function evalState(s) {
   if (s.phase === 'over') return s.result === 'win' ? 1e6 - s.turn * 100 : -1e6 + s.trunk.length * 1000 + s.turn * 100;

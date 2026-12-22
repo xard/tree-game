@@ -1,5 +1,5 @@
 // Офлайн-кеш. При изменении файлов игры поднимайте VERSION.
-const VERSION = 'tree-v28';
+const VERSION = 'tree-v29';
 const FILES = [
   './',
   'index.html',
@@ -22,6 +22,7 @@ const FILES = [
   'src/ui/art-beasts.js',
   'src/ui/art-icons.js',
   'src/ui/ambience.js',
+  'fonts/Rubik.ttf',
 ];
 
 self.addEventListener('install', (e) => {

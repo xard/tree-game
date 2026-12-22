@@ -5,7 +5,7 @@ import { SIZE, PALETTE, SPRITES } from './sprites.js';
 import * as B from '../engine/board.js';
 import { LIVING, seasonOf, weatherShown } from '../engine/cards.js';
 import { drawAmbience } from './ambience.js';
-import { artSprite, sceneCanvas, clearArtCache, A as ART_SIZE } from './art.js';
+import { artSprite, sceneCanvas, clearArtCache, idleFrame, hasArt, A as ART_SIZE } from './art.js';
 import './art-birds.js';
 import './art-beasts.js';
 import './art-icons.js';
@@ -53,7 +53,7 @@ export function clearSpriteCache() {
   clearArtCache();
 }
 // Новая графика (22.12.2026): рисунок 32×32 из art.js; старые клетки 16×16 — только если нового рисунка нет.
-const ALIAS = { trunk: 'trunk5', branch: 'branchR0', trunkBark: 'trunkBark5' };
+const ALIAS = { trunk: 'trunk5', branch: 'branchR0', trunkBark: 'trunkBark5', wind: 'hurricane', hurricane: 'wind' }; // 22.12.2026: ветер и ураган поменялись названиями — и значками
 function artCanvas(name, outline) {
   const s = artSprite(ALIAS[name] || name);
   if (!s) return null;
@@ -235,10 +235,6 @@ export function threatCells(s) {
       const t = B.trunkCell(s, e.at);
       if (t && !t.bark) out.push(e.at);
     } else if (e.type === 'crow') out.push(e.at);
-    else if (e.type === 'mistletoe' && e.dryAt != null) {
-      const loc = B.locate(s, e.at);
-      if (loc && loc.kind === 'branch') for (const b of s.trunk[loc.i][loc.side].slice(loc.k)) out.push(b.id);
-    }
   }
   return out;
 }
@@ -354,7 +350,7 @@ export function drawBoard(g, s, C, ui = {}) {
     g.fillStyle = '#f3e2c4';
     g.fillText(pl.stripLabel, 4, ROWS * C + sh / 2);
   }
-  drawPlacements(g, pl.items, hide, C);
+  drawPlacements(g, pl.items, hide, C, ui.time);
   // 14-й круг (решение владельца 16.12.2026): вредители этого хода — бледно, в оранжевой пунктирной рамке, там, где сядут
   // кто будет ждать у ствола — правее тех, кто там уже стоит
   let sx = Math.max(0, ...pl.items.filter((it) => it.y >= ROWS * C && !(hide && hide.has(it.id))).map((it) => it.x + it.size + (it.twin || 0))) + 4;
@@ -498,7 +494,12 @@ export function entPlacements(g, s, C, waitLabel) {
     }
     else if (e.type === 'bush') put(e, (TRUNK_COL + 1) * C, 10 * C, C, { sprite: e.eaten ? 'bushBitten' : 'bush', badge: e.eaten ? `${e.eaten}/2` : null });
     else if (e.type === 'flower' && e.at === 'bush') put(e, (TRUNK_COL + 2 + (e.slot || 0)) * C, 10 * C, C);
-    else if (e.type === 'hive' && e.at === 'bush') put(e, (TRUNK_COL + 1) * C + C - small, 10 * C, small);
+    else if (e.type === 'applesFallen') {
+      // 22.12.2026: упавшие яблоки — кучкой у корня, число над кучей
+      const n = e.t ? e.t.length : 1;
+      const ax = TRUNK_COL * C + C - small * 1.3; // у корня справа (ёж и орехи — слева)
+      put(e, ax, 10 * C + C - small, small, { sprite: 'appleFallen', twin: n > 1 ? small / 2 : 0, tag: n > 1 ? { text: `×${n}`, x: ax + small * 1.5 - C, y: 10 * C + C - small - Math.max(9, Math.floor(C / 4)) - 3 } : null });
+    }
   }
   // упавшие яйца — кучкой справа внизу во 2-й клетке земли (решение владельца 10.12.2026)
   // до трёх яиц рядом, остальные — под третьим; число — над кучкой
@@ -545,8 +546,9 @@ export function entPlacements(g, s, C, waitLabel) {
 }
 
 function branchPlacements(g, s, b, x, y, C, small, put) {
+  const bird = spriteSize(g, C * 0.72);
   const here = B.entsAt(s, b.id);
-  const obj = here.find((e) => !e.in && ['nest', 'flower', 'hive'].includes(e.type));
+  const obj = here.find((e) => !e.in && ['nest', 'flower', 'apple'].includes(e.type));
   // Решение 03.12.2026: при листьях предмет рисуется меньше и по центру, чтобы были видны и лист, и предмет.
   const os = b.leafTop || b.leafBottom ? spriteSize(g, (C * 2) / 3) : C;
   if (obj) {
@@ -563,22 +565,32 @@ function branchPlacements(g, s, b, x, y, C, small, put) {
     for (const e of inside) {
       if (eggs.includes(e)) continue;
       if (['egg', 'redEgg', 'crowEgg', 'eagleEgg'].includes(e.type)) put(e, x + C - small, y + C - small, small);
-      else if (LIVING.has(e.type)) put(e, x + (C - small) / 2, y, small);
+      else if (LIVING.has(e.type)) put(e, x + (C - bird) / 2, y - bird * 0.12, bird); // 22.12.2026: птица в гнезде крупнее
     }
   }
-  for (const e of here) if (e.type === 'mistletoe') put(e, x, y + C - small, small, { sprite: e.dryAt != null ? 'mistletoeDry' : 'mistletoe' }); // омела — слева внизу
   for (const e of here) {
     if (e.in || !LIVING.has(e.type)) continue;
     // 18.12.2026: гусеница висит под веткой (потом кокон); гусеница на омеле — справа внизу, рядом с омелой
     if (e.hang != null) put(e, x + (C - small) / 2, y + C - small, small, { sprite: e.cocoon ? 'cocoon' : `${e.type}Hang` });
-    else if (e.mist) put(e, x + C - small, y + C - small, small);
+    else if (e.type === 'leafBeetle') put(e, x + C - small, y + (b.leafTop ? 0 : C - small), small); // листоед — на листе
     else if (e.slot === 'leafTop') put(e, x + C - small, y, small);
     else if (e.slot === 'leafBottom') put(e, x + C - small, y + C - small, small);
     else put(e, x, y, C);
   }
 }
 
-export function drawPlacements(g, items, hide, C) {
+// 22.12.2026: существа шевелятся — кадр по времени, у каждого свой сдвиг (по id), чтобы не двигались хором
+function idSeed(id) {
+  let h = 0;
+  for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return Math.abs(h % 1000) / 1000;
+}
+function liveSprite(name, time, id) {
+  if (!time) return name;
+  const f = idleFrame(name, time, idSeed(id));
+  return f !== name && hasArt(f) ? f : name;
+}
+export function drawPlacements(g, items, hide, C, time = 0) {
   const seen = new Map();
   for (const it of items) {
     if (hide && hide.has(it.id)) continue;
@@ -589,8 +601,9 @@ export function drawPlacements(g, items, hide, C) {
       }
       seen.set(it.grp, { it, n: 1 });
     }
-    drawSprite(g, it.sprite, it.x, it.y, it.size);
-    if (it.twin) drawSprite(g, it.sprite, it.x + it.twin, it.y, it.size);
+    const sp = liveSprite(it.sprite, time, it.id);
+    drawSprite(g, sp, it.x, it.y, it.size);
+    if (it.twin) drawSprite(g, sp, it.x + it.twin, it.y, it.size);
     if (it.badge) badge(g, it.badge, it.x, it.y, C);
     if (it.tag) badge(g, it.tag.text, it.tag.x, it.tag.y, C);
   }

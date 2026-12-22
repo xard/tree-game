@@ -1,5 +1,6 @@
 // Рисунки зверей и вредителей 32×32 (22.12.2026): объём эллипсами, свет слева сверху, мордой вправо
-import { register, Spr, sEl, sPoly, sLine, sset, outline, over, P, R, hex, rng } from './art.js';
+import { register, registerIdle, artSprite, Spr, sEl, sPoly, sLine, sset, sget, outline, over, P, R, hex, rng } from './art.js';
+import { sway } from './art-birds.js';
 
 const OLIVE = R(['#1c2a12', '#2f4419', '#4c6a24', '#729236', '#9cba52', '#c8dc86']);
 const CAT_G = R(['#24461a', '#3d6e22', '#5f9a2e', '#86c040', '#b4e06e', '#dcf4a6']);
@@ -41,7 +42,7 @@ function path(ctrl, step = 0.7) {
   return out;
 }
 
-function snake() {
+function snake(f = 0) {
   const s = Spr();
   // хвост снизу слева → петли → голова сверху справа
   const pts = path([[3, 26], [10, 26.5], [18, 26], [23, 23.5], [21, 19.5], [14, 17], [8.5, 14.5], [8, 9.5], [13, 7], [20, 7], [24, 6.5]]);
@@ -53,24 +54,27 @@ function snake() {
   sset(s, 26, 5, EYE); sset(s, 25, 5, OLIVE[5]);
   outline(s);
   // язык
-  sset(s, 30, 7, P.RED[3]); sset(s, 31, 6, P.RED[2]); sset(s, 31, 8, P.RED[2]);
+  if (f === 0) sset(s, 30, 7, P.RED[3]);
+  else if (f === 1) { sset(s, 30, 7, P.RED[3]); sset(s, 31, 7, P.RED[3]); sset(s, 31, 6, P.RED[2]); sset(s, 31, 8, P.RED[2]); }
+  else { sset(s, 30, 7, P.RED[3]); sset(s, 31, 7, P.RED[2]); }
   return s;
 }
 
 // гусеница лёжа: голова справа
-function caterpillar(ramp, hairy) {
+function caterpillar(ramp, hairy, f = 0) {
   const s = Spr();
-  for (let i = 0; i < 7; i++) sEl(s, 5 + i * 3.1, 22 - (i === 2 || i === 3 ? 2 : 0), 2.5, 2.6, ramp, 0.03);
+  const hump = (i) => i === 2 + f || i === 3 + f;
+  for (let i = 0; i < 7; i++) sEl(s, 5 + i * 3.1, 22 - (hump(i) ? 2 : 0), 2.5, 2.6, ramp, 0.03);
   // ножки
-  for (let i = 0; i < 7; i++) if (i !== 2 && i !== 3) sset(s, 5 + i * 3.1, 25, ramp[0]);
+  for (let i = 0; i < 7; i++) if (!hump(i)) sset(s, 5 + i * 3.1, 25, ramp[0]);
   // голова
-  sEl(s, 27, 20.5, 3, 3, ramp, 0.12);
-  sset(s, 28, 19.5, EYE); sset(s, 28, 18.5, ramp[ramp.length - 1]);
+  sEl(s, 27, 20.5 - (f === 2 ? 0.6 : 0), 3, 3, ramp, 0.12);
+  sset(s, 28, 19.5 - (f === 2 ? 0.6 : 0), EYE); sset(s, 28, 18.5 - (f === 2 ? 0.6 : 0), ramp[ramp.length - 1]);
   if (hairy) {
-    for (let i = 0; i < 7; i++) { const x = 5 + i * 3.1, y = 19.4 - (i === 2 || i === 3 ? 2 : 0); sset(s, x, y - 1, P.CREAM[2]); sset(s, x - 0.6, y - 2, P.CREAM[3]); }
-    for (let i = 0; i < 7; i += 2) sset(s, 5 + i * 3.1, 22 - (i === 2 ? 2 : 0), P.ORANGE[2]);
+    for (let i = 0; i < 7; i++) { const x = 5 + i * 3.1, y = 19.4 - (hump(i) ? 2 : 0); sset(s, x, y - 1, P.CREAM[2]); sset(s, x - 0.6, y - 2, P.CREAM[3]); }
+    for (let i = 0; i < 7; i += 2) sset(s, 5 + i * 3.1, 22 - (i === 2 + f ? 2 : 0), P.ORANGE[2]);
   } else {
-    for (let i = 0; i < 7; i++) sset(s, 5 + i * 3.1 + 0.5, 23 - (i === 2 || i === 3 ? 2 : 0), P.YELLOW[3]);
+    for (let i = 0; i < 7; i++) sset(s, 5 + i * 3.1 + 0.5, 23 - (hump(i) ? 2 : 0), P.YELLOW[3]);
   }
   outline(s);
   // усики
@@ -80,7 +84,7 @@ function caterpillar(ramp, hairy) {
 // гусеница на нитке: голова внизу
 function caterpillarHang(ramp, hairy) {
   const s = Spr();
-  for (let y = 0; y < 8; y++) sset(s, 14, y, SILK[3]);
+  for (let y = 0; y < 9; y++) { sset(s, 14, y, SILK[4]); sset(s, 15, y, SILK[2]); }
   for (let i = 0; i < 6; i++) sEl(s, 14 + (i % 2 ? 0.6 : -0.6) * (i > 0 ? 1 : 0), 9 + i * 3.1, 2.6, 2.4, ramp, 0.03);
   sEl(s, 14, 28, 3, 2.8, ramp, 0.12);
   sset(s, 15, 28.5, EYE); sset(s, 13, 28.5, EYE);
@@ -93,7 +97,7 @@ function caterpillarHang(ramp, hairy) {
 
 function cocoon() {
   const s = Spr();
-  for (let y = 0; y < 6; y++) sset(s, 15, y, SILK[3]);
+  for (let y = 0; y < 8; y++) { sset(s, 15, y, SILK[4]); sset(s, 16, y, SILK[2]); }
   for (let y = 0; y < 24; y++) {
     const t = y / 23, w = Math.sin(Math.PI * Math.pow(t, 0.85)) * 5.5 + 0.6;
     sEl(s, 15.5 + Math.sin(t * 2) * 0.4, 6.5 + y, w, 1.1, SILK, 0.0);
@@ -104,20 +108,21 @@ function cocoon() {
   return s;
 }
 
-function bear() {
+function bear(f = 0) {
   const s = Spr();
+  const hy = f === 1 ? 1 : 0, ey = f === 2 ? -1 : 0, by = f === 1 ? -0.5 : 0; // кивок головой / ушки / дыхание
   // тело анфас, чуть повёрнуто вправо
-  sEl(s, 16, 21, 10, 8.5, BEAR, 0.0);
+  sEl(s, 16, 21 + by, 10, 8.5 - by, BEAR, 0.0);
   sEl(s, 9, 28, 3.6, 2.4, BEAR, -0.05); sEl(s, 22.5, 28, 3.6, 2.4, BEAR, -0.05);
   // голова
-  sEl(s, 9.5, 5, 2.8, 2.6, BEAR, 0.05); sEl(s, 22.5, 5, 2.8, 2.6, BEAR, 0.0);
-  sEl(s, 16, 10.5, 7.8, 6.6, BEAR, 0.08);
-  sEl(s, 9.5, 5, 1.2, 1.1, BEAR, -0.25); sEl(s, 22.5, 5, 1.2, 1.1, BEAR, -0.3);
+  sEl(s, 9.5, 5 + hy + ey, 2.8, 2.6, BEAR, 0.05); sEl(s, 22.5, 5 + hy + (f === 2 ? 0 : 0), 2.8, 2.6, BEAR, 0.0);
+  sEl(s, 16, 10.5 + hy, 7.8, 6.6, BEAR, 0.08);
+  sEl(s, 9.5, 5 + hy + ey, 1.2, 1.1, BEAR, -0.25); sEl(s, 22.5, 5 + hy, 1.2, 1.1, BEAR, -0.3);
   // морда
-  sEl(s, 17, 13.5, 3.8, 2.8, R(['#6a4a32', '#9a7650', '#c09a70', '#dcbc92']), 0.05);
-  sEl(s, 17, 12.2, 1.6, 1.1, R(['#100a08', '#2a1c14', '#4a3628']), 0.1);
-  sset(s, 16, 11.8, SHINE);
-  sset(s, 12.5, 9, EYE); sset(s, 20.5, 9, EYE); sset(s, 12, 8.5, BEAR[5]); sset(s, 20, 8.5, BEAR[5]);
+  sEl(s, 17, 13.5 + hy, 3.8, 2.8, R(['#6a4a32', '#9a7650', '#c09a70', '#dcbc92']), 0.05);
+  sEl(s, 17, 12.2 + hy, 1.6, 1.1, R(['#100a08', '#2a1c14', '#4a3628']), 0.1);
+  sset(s, 16, 11.8 + hy, SHINE);
+  sset(s, 12.5, 9 + hy, EYE); sset(s, 20.5, 9 + hy, EYE); sset(s, 12, 8.5 + hy, BEAR[5]); sset(s, 20, 8.5 + hy, BEAR[5]);
   // светлое пятно на груди
   sEl(s, 16, 19.5, 4, 2.4, BEAR, 0.18);
   // лапы с когтями
@@ -128,16 +133,17 @@ function bear() {
   return s;
 }
 
-function beaver() {
+function beaver(f = 0) {
   const t = Spr();
+  const ty = [0, -3.2, 1.2][f], tr = [-0.15, -0.65, 0.1][f]; // хвост хлопает
   // плоский хвост слева, с сеткой
-  sEl(t, 6.5, 24, 5.5, 3.2, PADDLE, 0.05, -0.15);
-  for (let x = 3; x <= 10; x += 2) for (let y = 22; y <= 26; y += 2) sset(t, x + ((y / 2) % 2), y, PADDLE[1]);
+  sEl(t, 6.5, 24 + ty, 5.5, 3.2, PADDLE, 0.05, tr);
+  for (let x = 3; x <= 10; x += 2) for (let y = 22; y <= 26; y += 2) if (sget(t, x + ((y / 2) % 2), y + ty) ) sset(t, x + ((y / 2) % 2), y + ty, PADDLE[1]);
   outline(t);
   const s = Spr();
   sEl(s, 16, 21.5, 8, 6.5, BEAVER, 0.0);
   sEl(s, 24, 15.5, 5, 4.4, BEAVER, 0.08);
-  sEl(s, 27.5, 17, 2.6, 2.2, BEAVER, 0.18);
+  sEl(s, 27.5, 17 + (f === 2 ? 0.8 : 0), 2.6, 2.2, BEAVER, 0.18);
   sEl(s, 21.5, 11.8, 1.4, 1.2, BEAVER, -0.05);
   sset(s, 25, 14, EYE); sset(s, 24.5, 13.5, BEAVER[4]);
   sset(s, 30, 16, hex('#1a1210'));
@@ -150,10 +156,11 @@ function beaver() {
   return over(t, s);
 }
 
-function beetle() {
+function beetle(f = 0) {
   const s = Spr();
-  // лапки
-  for (const [y, dx] of [[13, 1], [18, 0], [23, -1]]) { sLine(s, 10, y, 5 + dx, y + 2, 1, BEETLE[1]); sLine(s, 22, y, 27 - dx, y + 2, 1, BEETLE[1]); }
+  // лапки: по очереди двигаются тройками
+  const leg = (i, side) => (f === 0 ? 0 : (i + side + f) % 2 ? 1.5 : -1);
+  [[13, 1], [18, 0], [23, -1]].forEach(([y, dx], i) => { sLine(s, 10, y, 5 + dx, y + 2 + leg(i, 0), 1, BEETLE[1]); sLine(s, 22, y, 27 - dx, y + 2 + leg(i, 1), 1, BEETLE[1]); });
   // голова, переднеспинка, надкрылья (смотрит вверх, как в старом)
   sEl(s, 16, 7.5, 3, 2.6, BEETLE, 0.05);
   sEl(s, 16, 11.5, 5, 3, BEETLE, 0.1);
@@ -163,14 +170,45 @@ function beetle() {
   sset(s, 15, 10.5, BEETLE[4]);
   outline(s);
   // усики
-  sLine(s, 14.5, 5, 12, 2, 1, BEETLE[1]); sLine(s, 17.5, 5, 20, 2, 1, BEETLE[1]);
+  sLine(s, 14.5, 5, 12 - (f === 1 ? 1 : 0), 2 + (f === 1 ? 1 : 0), 1, BEETLE[1]); sLine(s, 17.5, 5, 20 + (f === 2 ? 1 : 0), 2 + (f === 2 ? 1 : 0), 1, BEETLE[1]);
   return s;
 }
 
+// листоед (колорадский жук): жёлто-оранжевые надкрылья в чёрную полоску, смотрит вверх; рисуется крупно, на поле — вдвое меньше
+const LB_Y = R(['#7a4a10', '#c07818', '#e8a826', '#f6cc48', '#fcec98']);
+const LB_K = R(['#08080a', '#14121a', '#26222c', '#3c3844']);
+function leafBeetle(f = 0) {
+  const s = Spr();
+  const leg = (i, side) => (f === 0 ? 0 : (i + side + f) % 2 ? 1.5 : -1);
+  [[12, 1.5], [17.5, 0], [23, -1.5]].forEach(([y, dx], i) => {
+    sLine(s, 9.5, y, 3.5 + dx, y + 2.5 + leg(i, 0), 1, LB_K[1]); sLine(s, 22.5, y, 28.5 - dx, y + 2.5 + leg(i, 1), 1, LB_K[1]);
+  });
+  sEl(s, 16, 5.6, 3.1, 2.7, LB_K, 0.1); // голова
+  sEl(s, 16, 10.4, 6.4, 3.2, LB_Y, 0.0); // переднеспинка
+  for (const [x, y] of [[13, 9.5], [16, 9.2], [19, 9.5], [14.5, 11.5], [17.5, 11.5]]) sset(s, x, y, LB_K[1]);
+  sEl(s, 16, 20, 9, 10.4, LB_Y, 0.08); // надкрылья
+  // чёрные продольные полосы, следуют за выпуклостью
+  for (let y = 12; y < 31; y++) for (let x = 5; x < 28; x++) {
+    const c = s.px[y * 32 + x]; if (!c) continue;
+    const X = (x + 0.5 - 16) / 9, Y = (y + 0.5 - 20) / 10.4;
+    if (X * X + Y * Y > 0.97) continue;
+    const u = Math.abs(X) * 9;
+    const band = [0.5, 3.4, 6.4].some((c0) => Math.abs(u - c0) < 0.55 + (c0 === 0.5 ? 0.2 : 0));
+    if (band && y > 12.5) sset(s, x, y, rampF2(LB_K, 0.35 - X * 0.2));
+  }
+  sset(s, 11, 14, LB_Y[4]); sset(s, 11, 15, LB_Y[4]); sset(s, 10.5, 16, LB_Y[3]);
+  sset(s, 15, 4.6, LB_Y[4]);
+  outline(s);
+  sLine(s, 14.5, 3.2, 12 - (f === 1 ? 1 : 0), 0.5 + (f === 1 ? 1 : 0), 1, LB_K[1]); sLine(s, 17.5, 3.2, 20 + (f === 2 ? 1 : 0), 0.5 + (f === 2 ? 1 : 0), 1, LB_K[1]);
+  return s;
+}
+const rampF2 = (r, t) => r[Math.max(0, Math.min(r.length - 1, Math.round(t * (r.length - 1))))];
+
 // белка как в пробном экране, увеличена до 32
-function squirrel() {
+function squirrel(f = 0) {
   const t = Spr();
-  const pts = [[11, 27], [8.6, 24], [7.4, 20], [7, 15.5], [6.4, 11], [4.6, 7.4], [2.6, 5.8], [1.8, 8.2]];
+  const sw = [0, 2.2, -1.8][f]; // взмах хвоста
+  const pts = [[11, 27], [8.6, 24], [7.4, 20], [7, 15.5], [6.4, 11], [4.6, 7.4], [2.6, 5.8], [1.8, 8.2]].map(([x, y], i) => [x + sw * (i / 7) ** 2, y + Math.abs(sw) * 0.25 * (i / 7) ** 2]);
   pts.forEach(([x, y], i) => sEl(t, x, y, 4.4 - i * 0.25, 4.1 - i * 0.25, P.TAIL, 0.12));
   outline(t);
   const b = Spr();
@@ -187,8 +225,9 @@ function squirrel() {
   return over(t, b);
 }
 
-function moose() {
+function moose(f = 0) {
   const s = Spr();
+  const hd = f === 1 ? 1 : 0, tl = f === 2 ? -1.2 : 0; // кивок / хвост
   // рога-лопаты над головой, в пределах клетки
   const a = Spr();
   sEl(a, 20, 5.5, 3.8, 1.9, ANTLER, 0.05, 0.35);
@@ -204,14 +243,15 @@ function moose() {
   sEl(s, 17.5, 14.5, 5, 3.5, MOOSE, 0.06);
   // шея и голова: длинная горбатая морда вниз-вправо
   sEl(s, 21.5, 14, 2.8, 3.6, MOOSE, 0.05, 0.6);
-  sEl(s, 24.5, 11.5, 3, 2.6, MOOSE, 0.08);
-  sEl(s, 27.5, 14, 2.4, 3.4, MOOSE, 0.1, -0.5);
+  sEl(s, 24.5, 11.5 + hd, 3, 2.6, MOOSE, 0.08);
+  sEl(s, 27.5, 14 + hd, 2.4, 3.4, MOOSE, 0.1, -0.5);
   // бородка
-  sEl(s, 23.5, 16.5, 0.9, 2, MOOSE, -0.1);
-  sset(s, 25, 10.6, EYE); sset(s, 29, 16.2, hex('#1a1210'));
-  sEl(s, 4, 15.5, 1, 1.4, MOOSE, 0);
+  sEl(s, 23.5, 16.5 + hd, 0.9, 2, MOOSE, -0.1);
+  sset(s, 25, 10.6 + hd, EYE); sset(s, 29, 16.2 + hd, hex('#1a1210'));
+  sEl(s, 4 + tl * 0.4, 15.5 + tl, 1, 1.4, MOOSE, 0);
   outline(s);
   for (const x of [6, 9.5, 17, 20]) sset(s, x, 31, hex('#1a1210'));
+  if (hd) { const o = Spr(); over(o, a, 0, 1); return over(s, o); }
   return over(s, a);
 }
 
@@ -242,50 +282,54 @@ function wolf() {
   return over(t, s);
 }
 
-function hedgehog() {
+function hedgehog(f = 0) {
   const s = Spr();
+  const ny = [0, -1, 0.7][f], qs = [0, 0.8, -0.5][f]; // носик и иглы
   const r = rng(7);
   sEl(s, 15, 21, 9, 6, SPINE, -0.1);
   // иглы: тёмные лучи из спины наружу со светлыми кончиками, ряды внахлёст
   for (let row = 0; row < 3; row++) for (let i = 0; i < 13; i++) {
     const a = Math.PI * (1.05 + (i + (row % 2) * 0.5) / 13 * 0.95);
     const ox = 15 + Math.cos(a) * (4 + row * 1.6), oy = 22 + Math.sin(a) * (3 + row * 1.2);
-    const len = 5 + r() * 2.5;
+    const len = 5 + r() * 2.5 + (row === 2 ? qs : 0) + (i % 3 === 0 ? qs * 0.6 : 0);
     const ex = ox + Math.cos(a) * len * 1.15, ey = oy + Math.sin(a) * len * 0.95;
     sLine(s, ox, oy, ex, ey, 1, SPINE[row === 2 ? 1 : 0]);
     sset(s, ex, ey, SPINE[4]);
   }
   // мордочка вправо
-  sEl(s, 24.5, 23, 4.4, 3.2, R(['#6a5040', '#9a7a60', '#c0a080', '#dcc0a0']), 0.08);
-  sEl(s, 28.6, 23.7, 1.4, 1.2, R(['#100a08', '#2a1c14']), 0.1);
-  sset(s, 24.5, 21.5, EYE); sset(s, 22.5, 20.5, hex('#a08070'));
+  sEl(s, 24.5, 23 + ny * 0.5, 4.4, 3.2, R(['#6a5040', '#9a7a60', '#c0a080', '#dcc0a0']), 0.08);
+  sEl(s, 28.6, 23.7 + ny, 1.4, 1.2, R(['#100a08', '#2a1c14']), 0.1);
+  sset(s, 24.5, 21.5 + ny * 0.5, EYE); sset(s, 22.5, 20.5, hex('#a08070'));
   sEl(s, 12, 27, 2, 1.3, R(['#4a3628', '#6a5040']), 0); sEl(s, 21, 27, 2, 1.3, R(['#4a3628', '#6a5040']), 0);
   outline(s);
   return s;
 }
 function rampPick(ramp, t) { return ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(t * ramp.length)))]; }
 
-function vole() {
+function vole(f = 0) {
   const s = Spr();
+  const ew = [0, -1, 0][f]; // ушко
   // хвостик
   sLine(s, 9, 25.5, 3, 24, 1, hex('#8a7668'));
   sEl(s, 15, 22.5, 6.5, 5, VOLE, 0.02);
   sEl(s, 21.5, 21.5, 4, 3.5, VOLE, 0.07);
-  sEl(s, 19, 18.2, 1.6, 1.5, VOLE, 0.1);
-  sEl(s, 19, 18.2, 0.8, 0.7, R(['#a07870', '#c49a90']), 0);
+  sEl(s, 19 + (f === 1 ? 0.6 : 0), 18.2 + ew, 1.6, 1.5, VOLE, 0.1);
+  sEl(s, 19 + (f === 1 ? 0.6 : 0), 18.2 + ew, 0.8, 0.7, R(['#a07870', '#c49a90']), 0);
   sset(s, 22.5, 20.5, EYE); sset(s, 22, 20, VOLE[4]);
   sset(s, 25.6, 22.2, hex('#c08a88'));
   sEl(s, 13, 27.3, 1.8, 0.9, VOLE, -0.1); sEl(s, 19, 27.3, 1.8, 0.9, VOLE, -0.1);
   outline(s);
-  sset(s, 27, 21, VOLE[1]); sset(s, 27, 23, VOLE[1]);
+  if (f === 2) { sset(s, 27, 20, VOLE[1]); sset(s, 28, 19.5, VOLE[1]); sset(s, 27, 24, VOLE[1]); sset(s, 28, 24.5, VOLE[1]); }
+  else { sset(s, 27, 21, VOLE[1]); sset(s, 27, 23, VOLE[1]); if (f === 1) { sset(s, 28, 21, VOLE[1]); sset(s, 28, 23, VOLE[1]); } }
   return s;
 }
 
-function worm() {
+function worm(f = 0) {
   const s = Spr();
+  const wv = (i) => (f ? Math.sin(i * 1.7 + f * 2.1) * 1.3 : 0); // извивается
   // земля внизу
   sEl(s, 16, 30.5, 15.5, 2.6, P.SOIL, 0.1);
-  const pts = path([[2, 27], [4, 19], [7, 15], [10.5, 19], [11, 25], [14, 27.5], [18, 24], [19, 17], [22.5, 12], [26, 15], [27, 20], [29.5, 23]]);
+  const pts = path([[2, 27], [4, 19], [7, 15], [10.5, 19], [11, 25], [14, 27.5], [18, 24], [19, 17], [22.5, 12], [26, 15], [27, 20], [29.5, 23]].map(([x, y], i) => [x + wv(i) * 0.8, Math.min(28, y + wv(i + 3))]));
   pts.forEach(([x, y], i) => { const t = i / (pts.length - 1); const r = 1.6 + Math.sin(t * Math.PI) * 0.5; sEl(s, x, y, r, r, P.PINK, 0.02); });
   // кольца
   pts.forEach(([x, y], i) => { if (i % 4 === 2) sset(s, x, y, P.PINK[1]); });
@@ -296,7 +340,7 @@ function worm() {
   return s;
 }
 
-function anthill() {
+function anthill(f = 0) {
   const s = Spr();
   const r = rng(11);
   // куча хвои — высокий купол
@@ -320,11 +364,12 @@ function anthill() {
     sset(s, x, y, k); sset(s, x + 1, y, m); sset(s, x + 2, y, k); sset(s, x + 3, y, k);
     sset(s, x + 1, y + 1, k); sset(s, x + 2, y - 1, k);
   };
-  ant(7, 23); ant(19, 17); ant(13, 27); ant(23, 21.5); ant(14, 15); ant(26, 30); ant(2, 30);
+  const mv = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 0, -1, 1, -1, 0, 1, 0, 1, 1, 0, 0, 0, 0], [2, 0, -2, 1, -1, 1, 0, 1, 1, 1, 1, -1, 0, 0]][f];
+  [[7, 23], [19, 17], [13, 27], [23, 21.5], [14, 15], [26, 30], [2, 30]].forEach(([x, y], i) => ant(x + mv[i * 2], y + mv[i * 2 + 1]));
   return s;
 }
 
-function fungus() {
+function fungus(f = 0) {
   const s = Spr();
   // две полки трутовика слева (растут из ствола)
   const shelf = (y, w) => {
@@ -336,6 +381,11 @@ function fungus() {
   shelf(12, 12);
   shelf(22, 10);
   outline(s);
+  if (f) { // облачко спор
+    const SP = [hex('#f2e6c4'), hex('#d8c89a')];
+    const pts = f === 1 ? [[13, 17], [15, 16], [14, 18], [17, 18]] : [[15, 14], [17, 13], [14, 15], [19, 15], [12, 16], [18, 12]];
+    pts.forEach(([x, y], i) => sset(s, x, y, SP[i % 2]));
+  }
   return s;
 }
 
@@ -362,24 +412,53 @@ function mistletoe(dry) {
   return s;
 }
 
+const frames = (name, make, n) => { const o = {}; for (let i = 0; i < n; i++) o[i ? `${name}~${i}` : name] = () => make(i); return o; };
+const hangSway = (make, a) => (f) => (f ? sway(make(), [0, a, -a][f], 0, 31) : make());
+const grounded = (make, a) => (f) => (f ? sway(make(), [0, a, -a][f], 31, 4) : make());
+const cg = () => caterpillarHang(CAT_G, false), cb = () => caterpillarHang(CAT_B, true);
+const bushBase = (n) => () => artSprite(n);
+
 register({
-  snake,
-  caterpillarGreen: () => caterpillar(CAT_G, false),
-  caterpillarBlack: () => caterpillar(CAT_B, true),
-  caterpillarGreenHang: () => caterpillarHang(CAT_G, false),
-  caterpillarBlackHang: () => caterpillarHang(CAT_B, true),
-  cocoon,
-  bear,
-  beaver,
-  beetle,
-  squirrel,
-  moose,
+  ...frames('snake', snake, 3),
+  ...frames('caterpillarGreen', (f) => caterpillar(CAT_G, false, f), 3),
+  ...frames('caterpillarBlack', (f) => caterpillar(CAT_B, true, f), 3),
+  ...frames('caterpillarGreenHang', hangSway(cg, 1.6), 3),
+  ...frames('caterpillarBlackHang', hangSway(cb, 1.6), 3),
+  ...frames('cocoon', hangSway(cocoon, 1.6), 3),
+  ...frames('bear', bear, 3),
+  ...frames('beaver', beaver, 3),
+  ...frames('beetle', beetle, 3),
+  ...frames('leafBeetle', leafBeetle, 3),
+  ...frames('squirrel', squirrel, 3),
+  ...frames('moose', moose, 3),
   wolf,
-  hedgehog,
-  vole,
-  worm,
-  anthill,
-  fungus,
+  ...frames('hedgehog', hedgehog, 3),
+  ...frames('vole', vole, 3),
+  ...frames('worm', worm, 3),
+  ...frames('anthill', anthill, 3),
+  ...frames('fungus', fungus, 3),
   mistletoe: () => mistletoe(false),
   mistletoeDry: () => mistletoe(true),
+});
+void bushBase; void grounded;
+
+const REST = (n) => new Array(n).fill(0);
+registerIdle({
+  snake: { seq: [0, 0, 0, 0, 1, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0], ms: 150 },
+  caterpillarGreen: { seq: [0, 1, 2, 1], ms: 240 },
+  caterpillarBlack: { seq: [0, 1, 2, 1], ms: 240 },
+  caterpillarGreenHang: { seq: [0, 1, 0, 2], ms: 420 },
+  caterpillarBlackHang: { seq: [0, 2, 0, 1], ms: 420 },
+  cocoon: { seq: [0, 1, 0, 2], ms: 520 },
+  bear: { seq: [...REST(7), 1, 1, ...REST(5), 2, 0, 2, ...REST(6)], ms: 220 },
+  beaver: { seq: [...REST(8), 1, 2, 0, 1, 2, ...REST(10)], ms: 150 },
+  beetle: { seq: [0, 1, 2, 1, 0, 2, 1, 2], ms: 170 },
+  leafBeetle: { seq: [0, 1, 2, 1, 0, 2, 1, 2], ms: 170 },
+  squirrel: { seq: [...REST(7), 1, 2, 1, 2, 0, ...REST(6)], ms: 130 },
+  moose: { seq: [...REST(8), 1, 1, 1, ...REST(5), 2, 2, ...REST(6)], ms: 260 },
+  hedgehog: { seq: [...REST(5), 1, 2, 1, 0, 1, ...REST(6), 2, 0], ms: 190 },
+  vole: { seq: [...REST(4), 1, 2, 1, 0, 2, 1, ...REST(5)], ms: 140 },
+  worm: { seq: [0, 1, 2, 1], ms: 260 },
+  anthill: { seq: [0, 1, 2, 1], ms: 260 },
+  fungus: { seq: [...REST(10), 1, 2, 0, 0, ...REST(10)], ms: 330 },
 });

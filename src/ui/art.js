@@ -152,6 +152,16 @@ export function artSprite(name) {
   if (!f) return null;
   return f();
 }
+// Шевеление на поле (tree-v29): рисунок name~1, name~2… — кадры; IDLE[name] = { seq: [0,1,0,2…], ms } — порядок кадров
+// и длительность кадра. Кадр 0 — сам рисунок. Нет записи — существо стоит.
+const IDLE = {};
+export function registerIdle(obj) { Object.assign(IDLE, obj); }
+export function idleFrame(name, time, seed = 0) {
+  const d = IDLE[name];
+  if (!d || !time) return name;
+  const k = d.seq[Math.floor(time / d.ms + seed * 7.31) % d.seq.length];
+  return k ? `${name}~${k}` : name;
+}
 export function hasArt(name) { return !!ART[name] || /^(trunk\d|trunkBark\d|branch[LR]\d|leaf(Top|Bottom))/.test(name); }
 
 // ---------- дерево ----------
@@ -191,10 +201,12 @@ function trunkTile(row, L, R_) {
 // кора поверх ствола: крупные пластины с глубокими трещинами
 function barkTile(row) {
   const s = Spr();
-  const hwB = halfW(row) + 1, hwT = halfW(row + 1) + 1;
+  const hwB = halfW(row), hwT = halfW(row + 1); // как у ствола: та же сужающаяся линия, кора шире не больше чем на пол-пикселя
   for (let y = 0; y < 32; y++) {
-    const hw = hwT + (hwB - hwT) * ((y + 0.5) / 32);
+    const hwTrunk = hwT + (hwB - hwT) * ((y + 0.5) / 32);
     for (let x = 0; x < 32; x++) {
+      const side = x + 0.5 < 16 ? 0 : 1;
+      const hw = hwTrunk + 0.12 + vn2(y * 0.45 + side * 7.3, row * 3 + side * 5) * 0.36; // чуть неровный край
       const u = (x + 0.5 - 16) / hw;
       if (Math.abs(u) > 1) continue;
       const plate = vn2(x * 0.32 + 3, y * 0.18 + row * 5);

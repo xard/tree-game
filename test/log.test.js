@@ -112,14 +112,15 @@ test('журнал: три бобра на одной клетке — «3 бо�
 test('журнал 8-го круга: полёвка держит рост, итог хода считает ствол и пришедших', () => {
   let s = blank({ turn: 10 });
   ent(s, 'vole', 'root', { born: 9 });
-  nextDraw(s, 'fungus');
+  nextDraw(s, 'moose');
   s = endTurn(s);
   const g = lines(s, 11, 'grow');
+  // tree-v29: трутовик тоже держит рост — здесь лось, чтобы проверить строку полёвки
   assert.match(g[0].text, /у корня полёвка грызёт корни/);
   assert.deepEqual(g[0].icons, ['vole']);
   const t10 = buildLog(s, 'ru', 40).find((t) => t.turn === 10);
   assert.match(t10.sum.text, /^Ствол 3 из 10, без изменений/);
-  assert.match(t10.sum.text, /пришли: трутовик/);
+  assert.match(t10.sum.text, /пришли: лось/);
 });
 
 test('журнал 8-го круга: «уже на дереве» объясняет замену карты', () => {

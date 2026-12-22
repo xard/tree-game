@@ -1,6 +1,6 @@
 // Значки: огонь, дым, лёд, погода, сезоны, карты, замок (новая графика 22.12.2026).
 // Всё 32×32, свет слева сверху, тёмный контур. Значки должны читаться и на 16–24 пикселях — крупный силуэт.
-import { register, hasArt, Spr, sset, sget, sEl, sPoly, sLine, outline, over, rampF, R, P, hex, mix, rng, clump, LEAF } from './art.js';
+import { register, registerIdle, artSprite, hasArt, Spr, sset, sget, sEl, sPoly, sLine, outline, over, rampF, R, P, hex, mix, rng, clump, LEAF } from './art.js';
 
 // язык пламени: снизу шире, кверху сужается и клонится; ramp — от тёмного края к светлому центру
 function flame(s, cx, base, h, w, lean, ramp) {
@@ -321,3 +321,102 @@ const EXTRA = {
   },
 };
 for (const k of Object.keys(EXTRA)) if (!hasArt(k)) register({ [k]: EXTRA[k] });
+
+// ---------- цветущая ветка, яблоки, покачивание травы и куста ----------
+import { sway } from './art-birds.js';
+const PETAL = R(['#d49aae', '#ecb8c8', '#f8d8e2', '#fff1f4', '#ffffff']);
+const BLEAF = R(['#1f3a14', '#2f5a1e', '#4a8a2a', '#76b43a', '#a6d85a']);
+function blossom5(s, cx, cy, r, rot, open = 1) {
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + rot;
+    sEl(s, cx + Math.cos(a) * r * 0.55 * open, cy + Math.sin(a) * r * 0.55 * open, r * 0.5, r * 0.4, PETAL, 0.12, a);
+  }
+  sEl(s, cx, cy, r * 0.2, r * 0.2, P.YELLOW, 0.1);
+}
+// цветущая веточка: растёт из ветки (ряды 14–17), выше — гроздь белоро-розовых цветков с листочками
+function blossomBranch(f = 0) {
+  const s = Spr();
+  const j = (k) => [0, Math.sin(k * 2.3 + 1) * 0.8, Math.cos(k * 1.7 + 2) * 0.8][f] || 0; // дрожание лепестков
+  const tw = Spr();
+  sLine(tw, 16, 18, 16, 12.5, 2, P.TWIG, 0.15);
+  sLine(tw, 16, 14.5, 10.5, 11, 1.4, P.TWIG, 0.1);
+  sLine(tw, 16, 13.5, 22, 10.5, 1.4, P.TWIG, 0.1);
+  sLine(tw, 16, 12.5, 17, 7, 1.2, P.TWIG, 0.2);
+  outline(tw, 0.6);
+  over(s, tw);
+  const lv = Spr();
+  for (const [x, y, rot] of [[8, 15.5, 0.5], [24, 15, -0.5], [13, 15.5, 0.2], [19.5, 15.5, -0.3], [16, 4.2, 0.1], [3.8, 9, 0.8], [28, 9, -0.8], [5.5, 14, 0.2], [26.5, 13.5, -0.2]]) sEl(lv, x + j(x) * 0.5, y, 2.6, 1.2, BLEAF, 0.1, rot);
+  outline(lv, 0.6);
+  over(s, lv);
+  const spots = [[9.5, 12, 3.4], [22.5, 12, 3.2], [16, 9.2, 3.8], [11, 4.8, 2.9], [21.5, 5.2, 2.8]];
+  spots.forEach(([x, y, r], i) => {
+    const fl = Spr();
+    blossom5(fl, x + j(i), y + (f ? j(i + 3) * 0.7 : 0), r * 1.2, i * 0.9 + f * 0.25 * (i % 2 ? 1 : -1), 1);
+    outline(fl, 0.42);
+    over(s, fl);
+  });
+  for (const [x, y] of [[8.5, 8], [15, 3], [25, 8.5]]) { sEl(s, x, y, 1.3, 1.6, PETAL, -0.1); sset(s, x, y + 1.6, BLEAF[2]); } // бутоны
+  return s;
+}
+// яблоко на ветке: черенок с ряда 16 (середина ветки), яблоко под ним, листочек
+function appleArt() {
+  const s = Spr();
+  const A = R(['#4a0c10', '#8a1418', '#c42a22', '#e8503e', '#f6866e']);
+  sEl(s, 16, 24.4, 7.2, 6.6, A, 0.02);
+  sEl(s, 12.6, 24.8, 3.8, 5.6, A, 0.12);
+  sEl(s, 19.6, 24.8, 3.8, 5.6, A, -0.12);
+  sEl(s, 16, 19, 2.6, 1.5, R(['#2a0608', '#4a0c10']), 0); // ямка у черенка
+  for (const [x, y] of [[12, 21], [11.5, 22], [12.5, 20.5]]) sset(s, x, y, A[4]);
+  sset(s, 11, 23, hex('#fbd8d0'));
+  sLine(s, 16, 16, 16.4, 19.5, 1.3, P.TWIG, 0.2);
+  const lf = Spr();
+  sEl(lf, 20.5, 17.4, 3.2, 1.5, BLEAF, 0.15, -0.35);
+  sset(lf, 18.5, 17.8, BLEAF[1]); sset(lf, 20, 17.2, BLEAF[1]);
+  outline(lf, 0.6);
+  outline(s, 0.65);
+  return over(s, lf);
+}
+// яблоко на земле (рисуется вдвое меньше, у корня)
+function appleFallenArt() {
+  const s = Spr();
+  const A = R(['#4a0c10', '#8a1418', '#c42a22', '#e8503e', '#f6866e']);
+  sEl(s, 16, 20, 11, 10, A, 0.0);
+  sEl(s, 11, 20, 6, 8.6, A, 0.14);
+  sEl(s, 21.5, 20.5, 6, 8.6, A, -0.14);
+  sEl(s, 16, 11.6, 3.2, 1.8, R(['#2a0608', '#4a0c10']), 0);
+  for (let x = 6; x < 27; x++) for (let y = 24; y < 31; y++) { // тень снизу
+    const c = s.px[y * 32 + x]; if (!c) continue;
+    const t = (y - 23.5) / 7; if (t > 0 && ((x + y) % 2 === 0 || t > 0.55)) sset(s, x, y, c.map((v) => v * (1 - 0.35 * t)));
+  }
+  for (const [x, y] of [[9, 15], [8.5, 17], [10, 14], [9, 16]]) sset(s, x, y, A[4]);
+  sset(s, 8, 18, hex('#fbd8d0')); sset(s, 9, 14.5, hex('#fbd8d0'));
+  sLine(s, 16, 11, 17, 6.5, 1.5, P.TWIG, 0.2);
+  const lf = Spr();
+  sEl(lf, 21, 8.6, 4.2, 1.9, BLEAF, 0.15, -0.4);
+  outline(lf, 0.6);
+  outline(s, 0.65);
+  return over(s, lf);
+}
+const frames3 = (name, make) => ({ [name]: () => make(0), [`${name}~1`]: () => make(1), [`${name}~2`]: () => make(2) });
+const baseOf = (name) => () => artSprite(name);
+register({
+  ...frames3('flower', blossomBranch),
+  apple: appleArt,
+  appleFallen: appleFallenArt,
+  'apple~1': () => sway(appleArt(), 1, 16, 31),
+  'apple~2': () => sway(appleArt(), -1, 16, 31),
+  'grass~1': () => sway(artSprite('grass'), 1.6, 31, 8),
+  'grass~2': () => sway(artSprite('grass'), -1.6, 31, 8),
+  'bush~1': () => sway(artSprite('bush'), 1.4, 31, 4),
+  'bush~2': () => sway(artSprite('bush'), -1.4, 31, 4),
+  'bushBitten~1': () => sway(artSprite('bushBitten'), 1.4, 31, 4),
+  'bushBitten~2': () => sway(artSprite('bushBitten'), -1.4, 31, 4),
+});
+void baseOf;
+registerIdle({
+  flower: { seq: [0, 0, 1, 0, 0, 2, 0, 1, 2, 0, 0, 0], ms: 260 },
+  apple: { seq: [0, 1, 0, 2], ms: 600 },
+  grass: { seq: [0, 1, 0, 2], ms: 520 },
+  bush: { seq: [0, 1, 0, 2], ms: 700 },
+  bushBitten: { seq: [0, 1, 0, 2], ms: 700 },
+});

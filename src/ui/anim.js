@@ -107,19 +107,19 @@ function diff(g, step, C, waitLabel) {
 
 const FLYERS = new Set(['bird', 'woodpecker', 'bee', 'cuckoo', 'eagle', 'butterfly', 'chick', 'crow', 'crowChick', 'eagleChick', 'owl']);
 const WALKERS = new Set(['beaver', 'bear', 'moose', 'hedgehog', 'vole']);
-const CRAWLERS = new Set(['beetle', 'caterpillarGreen', 'caterpillarBlack']);
+const CRAWLERS = new Set(['beetle', 'caterpillarGreen', 'caterpillarBlack', 'leafBeetle']);
 const LIVING_T = new Set([...FLYERS, ...WALKERS, ...CRAWLERS, 'snake', 'squirrel']);
 // съеден тем, кто указан в причине
 const EATEN = new Set(['snake', 'bird', 'woodpecker', 'cuckoo', 'chick', 'caterpillar', 'hedgehog', 'moose', 'vole', 'crow', 'owl']);
 // превращается на месте
 const MORPH = new Set(['hatch', 'grow', 'grows', 'metamorph', 'bushPlanted']);
 // какие события делают «появление на месте», а не приход издалека
-const POP_EVENTS = new Set(['birdHatched', 'chickHatched', 'metamorph', 'chickGrows', 'beeAppears', 'hiveAppears', 'chickOut', 'birdLaysEgg']);
+const POP_EVENTS = new Set(['birdHatched', 'chickHatched', 'metamorph', 'chickGrows', 'beeAppears', 'hiveAppears', 'chickOut', 'birdLaysEgg', 'appleGrows']);
 // действия: кто их делает — в поле by
 const CHEW = { beaverGnaws: 'wood', beaverEatsBush: 'leaf', beetleEats: 'wood', hungryBites: 'wood', caterpillarEats: 'leaf', bearEatsHoney: 'honey', mooseBark: 'wood', mooseNuts: 'nut',
-  voleGnaws: 'wood', voleEatsNuts: 'nut', mistletoeEatsLeaf: 'leaf', fungusRots: 'wood', // 8-й круг
-  caterpillarEatsMistletoe: 'leaf' }; // 18.12.2026
-const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats', 'hedgehogEats', 'hedgehogChases', 'crowSteals', 'crowBreaks', 'cuckooEatsNut', 'owlEats']);
+  voleGnaws: 'wood', voleEatsNuts: 'nut', fungusRots: 'wood', // 8-й круг
+  leafBeetleEats: 'leaf', bearHive: 'honey' }; // 22.12.2026
+const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats', 'hedgehogEats', 'hedgehogChases', 'crowSteals', 'crowBreaks', 'cuckooEatsNut', 'owlEats', 'crowTakesApple']);
 // долбит клювом: несколько быстрых ударов в ствол, летят щепки (18.12.2026)
 const PECK = new Set(['hollowMade']);
 // 18.12.2026: пчела кружит над цветком (опыляет), птица вьёт гнездо — подпрыгивает, летят веточки
@@ -131,7 +131,7 @@ const CHIPS = { wood: ['#8a5a2b', '#c89b5a'], leaf: ['#4f9a3a', '#9ccc65'], hone
 const HIT = new Set([
   'beaverGnaws', 'beetleEats', 'caterpillarEats', 'hungryBites', 'burn', 'snakeBites', 'bearSweeps', 'beaverEatsBush',
   'woodpeckerEats', 'birdEats', 'snakeEatsEgg', 'bearEatsHoney', 'mooseBark', 'mooseNuts', 'hedgehogEats', 'fireBranches', 'lightningBranch', 'trunkLost', 'branchCellLost',
-  'fungusRots', 'crowBreaks', 'crowTearsLeaves', 'crowSteals', 'mistletoeDries', 'mistletoeEatsLeaf', 'voleGnaws', 'voleEatsNuts', 'lightningTop', 'cuckooEatsNut', 'owlEats', 'caterpillarEatsMistletoe',
+  'fungusRots', 'crowBreaks', 'crowTearsLeaves', 'crowSteals', 'voleGnaws', 'voleEatsNuts', 'lightningTop', 'cuckooEatsNut', 'owlEats', 'leafBeetleEats', 'bearHive',
 ]);
 
 // Как уходит с поля: по причине и по виду.
@@ -147,7 +147,7 @@ function leaveKind(it, ev) {
   if (c === 'bear' || c === 'fire' || c === 'lightning' || c === 'thunder' && !LIVING_T.has(it.type)) return 'fall';
   if (c === 'cuckoo' && LIVING_T.has(it.type)) return 'leave'; // белку прогнали
   if (EATEN.has(c)) return 'eaten';
-  if (MORPH.has(c) || (c === 'hive' && !LIVING_T.has(it.type))) return 'morph';
+  if (MORPH.has(c) || c === 'hive') return 'morph'; // 22.12.2026: пчела в дупле становится ульем
   return LIVING_T.has(it.type) ? 'leave' : 'fade';
 }
 
@@ -288,9 +288,9 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const visiting = step.events.some((e) => e.type === 'debuffBack' && e.what && e.what !== 'hurricane');
   if (!d.changes && !d.weather && !hits.length && !visiting) {
     if (!caption) return null;
-    const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut', 'hurricane', 'wolfHowls', 'voleGnaws', 'mistletoeDrying', 'debuffSwap', 'fungusDies', 'iceStarts', 'thawNoGrow', 'nutsBlown', 'bearBlown'].includes(e.type));
+    const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut', 'hurricane', 'wolfHowls', 'voleGnaws', 'debuffSwap', 'dark', 'applesRot', 'applesBlown', 'fungusDies', 'iceStarts', 'thawNoGrow', 'nutsBlown', 'bearBlown'].includes(e.type));
     if (!show) return null;
-    const scene = step.events.some((e) => e.type === 'wolfHowls' || e.type === 'hurricane');
+    const scene = step.events.some((e) => e.type === 'wolfHowls' || e.type === 'hurricane' || (e.type === 'dark' && e.lost));
     if (!fire && !scene) return { caption, ms: TURN_PH.has(step.cur.ph) ? 900 : 1200, hold: 0, draw: null };
   }
   const W = COLS * C;
@@ -321,23 +321,24 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const nutFall = step.events.find((e) => e.type === 'nutsFall');
   const trample = step.events.some((e) => e.type === 'mooseTramples');
   // 18.12.2026: бабочка из кокона
-  const bfEv = step.events.find((e) => e.type === 'butterflyOut' || e.type === 'butterflyOutFull');
+  const bfEv = step.events.find((e) => e.type === 'butterflyOut' || e.type === 'butterflyOutFull' || e.type === 'butterflyDark');
   const butterflyKind = bfEv ? bfEv.what : null;
   const butterflyGain = bfEv ? bfEv.type === 'butterflyOut' : false;
   const lightWord = lang === 'en' ? 'light' : 'свет';
+  const darks = step.events.filter((e) => e.type === 'dark' && e.lost);
   // волк: прибегает, воет, убегает; бобр убегает сразу, птицы — после воя
   const wolfEv = step.events.find((e) => e.type === 'wolfHowls');
   // ураган: вихрь проходит по полю слева направо и уносит листья
   const storm = step.events.find((e) => e.type === 'hurricane');
   // ворона-гостья (13-й круг): прилетает к краю ветки (или к ореху), клюёт и улетает — сама на поле не остаётся
-  const crowEv = step.events.find((e) => e.type === 'crowBreaks' || e.type === 'crowTearsLeaves' || e.type === 'crowSteals');
+  const crowEv = step.events.find((e) => e.type === 'crowBreaks' || e.type === 'crowTearsLeaves' || e.type === 'crowSteals' || e.type === 'crowTakesApple');
   // гости (13-й круг): звери, которые на поле не садятся — приходят, едят или поворачивают назад, уходят
   const visitors = [];
   const cellR = (col) => ({ x: col * C, y: 10 * C, w: C, h: C });
   if (crowEv) visitors.push({ type: 'crow', r: hitRect(crowEv, d, C) || cellR(TRUNK_COL), mode: 'eat' });
   for (const ev of step.events) {
     if (ev.type === 'debuffBack' && ev.what && ev.what !== 'hurricane') {
-      const still = ev.what === 'mistletoe' || ev.what === 'fungus';
+      const still = ev.what === 'fungus';
       visitors.push({ type: ev.what, r: FLYERS.has(ev.what) ? { x: TRUNK_COL * C, y: 8 * C, w: C, h: C } : cellR(TRUNK_COL), mode: still ? 'fizzle' : 'back' });
     } else if (ev.type === 'eggsGone') visitors.push({ type: ev.what, r: cellR(1), mode: 'eat' });
     else if (ev.type === 'cuckooEatsNut') visitors.push({ type: 'cuckoo', r: hitRect(ev, d, C) || cellR(2), mode: 'eat' });
@@ -755,6 +756,26 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     if (storm) drawStorm(g, te, W, C);
     for (const v of visitors) drawVisitor(g, te, v, W, C);
     if (d.weather) drawWeather(g, d.weather, t, W, C, step.events, d);
+    // 22.12.2026: тьма — тёмная надпись «−N свет» всплывает там, откуда пришла (или над стволом)
+    darks.forEach((ev, i) => {
+      const r = (ev.pos && posRect(ev.pos, C)) || { x: 3 * C, y: 4 * C, w: C, h: C };
+      const k = clamp(t * 1.15 - i * 0.12);
+      if (k <= 0 || k >= 1) return;
+      g.globalAlpha = Math.min(1, (1 - k) * 2.2);
+      g.font = `bold ${Math.max(12, Math.floor(C * 0.4))}px monospace`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.lineWidth = 3;
+      g.strokeStyle = '#d9cdf2';
+      g.fillStyle = '#2a1840';
+      const txt = `−${ev.lost} ${lightWord}`;
+      const tx = Math.min(W - C, Math.max(C, r.x + r.w / 2));
+      const ty = r.y + r.h * 0.3 - k * C * 0.9;
+      g.strokeText(txt, tx, ty);
+      g.fillText(txt, tx, ty);
+      g.globalAlpha = 1;
+      g.textAlign = 'start';
+    });
   };
   // время шага: погода медленнее и с задержкой, чтобы успеть прочитать (решение 07.12.2026)
   const ms = isWeather ? 2500 : wolfEv || storm || visitors.length ? 2200 : d.changes || actors.size || eagle ? 900 : hits.length ? 900 : 1200;
@@ -926,7 +947,10 @@ function drawWeather(g, ev, t, W, C, events, d) {
   const H = 10 * C;
   const a = Math.sin(Math.min(1, t) * Math.PI);
   const big = C * 2;
-  drawSprite(g, ev.what, W / 2 - big / 2, H * 0.28 - big / 2, big, Math.min(1, a * 1.4));
+  // 22.12.2026 (п. 13 владельца): знак погоды — в небе слева вверху, а не на стволе посреди дерева
+  const sx = C * 1.25;
+  const sy = C * 1.7;
+  drawSprite(g, ev.what, sx - big / 2, sy - big / 2, big, Math.min(1, a * 1.4));
   g.save();
   g.globalAlpha = a * 0.8;
   if (ev.what === 'rain') {
@@ -962,12 +986,12 @@ function drawWeather(g, ev, t, W, C, events, d) {
     const hit = events.find((e) => e.type === 'lightningBranch' || e.type === 'lightningTop');
     if (hit && t > 0.28 && t < 0.6) {
       const r = hitRect(hit, d, C);
-      if (r) bolt(g, W / 2, r.x + r.w / 2, r.y + r.h / 2, C, 1);
-    } else if (t > 0.28 && t < 0.5) bolt(g, W * 0.3, W * 0.55, H * 0.7, C, 0.9);
+      if (r) bolt(g, sx, r.x + r.w / 2, r.y + r.h / 2, C, 1);
+    } else if (t > 0.28 && t < 0.5) bolt(g, sx, W * 0.55, H * 0.7, C, 0.9);
   } else if (ev.what === 'sun') {
     g.fillStyle = 'rgba(255,220,90,0.25)';
     g.beginPath();
-    g.arc(W / 2, H * 0.28, C * (1.2 + t * 1.5), 0, Math.PI * 2);
+    g.arc(sx, sy, C * (1.2 + t * 1.5), 0, Math.PI * 2);
     g.fill();
   } else if (ev.what === 'wildfire') {
     for (let k = 0; k < 7; k++) drawFire(g, k * C, H - C * 0.6 - Math.abs(Math.sin(t * 9 + k)) * C * 0.2, C * 0.8, t * 2500 + k * 150, a);
