@@ -25,6 +25,9 @@ export const LIVING = new Set([
   'beaver', 'beetle', 'moose', 'hedgehog', 'vole', 'crow', 'owl', 'leafBeetle', // полёвка и ворона — 8-й круг; листоед — tree-v29
 ]);
 
+// tree-v32 (решение владельца 22.12.2026): нейтральные — и помогают, и мешают; приходят вместе с дебафами
+export const NEUTRAL = new Set(['wolf', 'eagle']);
+
 export const CATERPILLARS = new Set(['caterpillarGreen', 'caterpillarBlack']);
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];

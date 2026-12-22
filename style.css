@@ -198,3 +198,5 @@ body:not(.wide) #hand.tight .card span { font-size: 8px; line-height: 1.05; lett
 #pests .chip img, body:not(.wide) #pests .chip img { width: 100%; height: 100%; }
 #pests .chip.next { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 207, 122, 0.45); opacity: 0.8; }
 #pests .chip.no { text-decoration: none; }
+#pests .chip.neu { background: rgba(120, 190, 255, 0.16); border: 1px dashed #7cc4ff; }
+#pests .chip.next.neu { background: rgba(120, 190, 255, 0.06); border: 1px solid rgba(124, 196, 255, 0.5); }

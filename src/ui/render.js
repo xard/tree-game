@@ -515,6 +515,7 @@ export function entPlacements(g, s, C, waitLabel) {
     }
     else if (e.type === 'bush') put(e, (TRUNK_COL + 1) * C, 10 * C, C, { sprite: e.eaten ? 'bushBitten' : 'bush', badge: e.eaten ? `${e.eaten}/2` : null });
     else if (e.type === 'flower' && e.at === 'bush') put(e, (TRUNK_COL + 2 + (e.slot || 0)) * C, 10 * C, C);
+    else if (e.type === 'bee' && e.at === 'bush') put(e, (TRUNK_COL + 1) * C + C - small, 10 * C, small); // пчела на кусте (опыт tree-v32)
     else if (e.type === 'applesFallen') {
       // 22.12.2026: упавшие яблоки — кучкой у корня, число над кучей
       const n = e.t ? e.t.length : 1;

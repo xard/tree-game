@@ -19,6 +19,7 @@ const ICON = {
   chickHatched: 'chick', bushGrown: 'bush', hiveExpired: 'hive', beeAppears: 'bee', birdHatched: 'bird',
   birdLost: 'bird', nestBuilt: 'nest', birdEats: 'bird', woodpeckerEats: 'woodpecker', pollinate: 'bee',
   hiveAppears: 'hive', snakeEatsEgg: 'snake', snakeBites: 'snake', eagleRepels: 'eagle', snakeRests: 'snake',
+  mooseEatsBush: 'moose', bearAnthill: 'bear', squirrelEatsFungus: 'squirrel', squirrelLeaves: 'squirrel', beeScaresBush: 'bee', beeLeavesBush: 'bee',
   beaverScared: 'beaver', beaverEatsBush: 'beaver', beaverGnaws: 'beaver', beetleEats: 'beetle', metamorph: 'butterfly',
   butterflyPollinates: 'butterfly', bearLeaves: 'bear', hungryDone: null, bearKilled: 'snake', bearEatsHoney: 'bear', bearSweeps: 'bear',
   eagleLeaves: 'eagle', redEggLaid: 'redEgg', chickReplacesEgg: 'chick', chickTakesNest: 'chick', chickGrows: 'cuckoo',
@@ -50,6 +51,7 @@ const CAUSE_ICON = {
 };
 
 const GOOD = new Set([
+  'squirrelEatsFungus', 'beeScaresBush', 'bearAnthill',
   'grow', 'barkShield', 'leafShield', 'branchShield', 'beaverScared', 'birdEats', 'woodpeckerEats', 'eagleRepels',
   'fireOut', 'debuffBack', 'bushGrown', 'birdHatched', 'nestBuilt', 'hiveAppears', 'beeAppears', 'pollinate', 'eggLaid',
   'metamorph', 'butterflyOut', 'butterflyOutFull', 'butterflyPollinates', 'bearLeaves', 'hungryDone', 'bearKilled', 'eagleGuards', 'nut', 'nutsFall', 'hollowMade',
@@ -62,7 +64,7 @@ const BAD = new Set([
   'beaverGnaws', 'beaverEatsBush', 'beetleEats', 'caterpillarEats', 'snakeEatsEgg', 'bearSweeps', 'bearEatsHoney',
   'redEggLaid', 'cuckooKicksEgg', 'cuckooTakesNest', 'chickReplacesEgg', 'chickTakesNest', 'chickGrows',
   'squirrelRepelled', 'birdLost', 'sunPrune', 'hiveExpired',
-  'mooseBark', 'mooseNuts', 'mooseTramples', 'hurricane',
+  'mooseBark', 'mooseNuts', 'mooseTramples', 'hurricane', 'mooseEatsBush',
   'fungusRots', 'mistletoeEatsLeaf', 'mistletoeDrying', 'mistletoeDries', 'voleGnaws', 'crowSteals', 'crowBreaks', 'crowTearsLeaves',
   'eggsWashed', 'crowTakesNest', 'eagleTakesNest', 'birdLaysEgg', 'chickOut', 'youngGrows', 'cuckooTakesHollow', 'cuckooEatsNut',
   'nutsBlown', 'lightningTop', 'thawNoGrow', 'wormsEaten', 'wormsGone',

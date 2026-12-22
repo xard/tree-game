@@ -116,14 +116,14 @@ const MORPH = new Set(['hatch', 'grow', 'grows', 'metamorph', 'bushPlanted']);
 // какие события делают «появление на месте», а не приход издалека
 const POP_EVENTS = new Set(['birdHatched', 'chickHatched', 'metamorph', 'chickGrows', 'beeAppears', 'hiveAppears', 'chickOut', 'birdLaysEgg', 'appleGrows']);
 // действия: кто их делает — в поле by
-const CHEW = { beaverGnaws: 'wood', beaverEatsBush: 'leaf', beetleEats: 'wood', hungryBites: 'wood', caterpillarEats: 'leaf', bearEatsHoney: 'honey', mooseBark: 'wood', mooseNuts: 'nut',
+const CHEW = { beaverGnaws: 'wood', beaverEatsBush: 'leaf', mooseEatsBush: 'leaf', squirrelEatsFungus: 'wood', beetleEats: 'wood', hungryBites: 'wood', caterpillarEats: 'leaf', bearEatsHoney: 'honey', mooseBark: 'wood', mooseNuts: 'nut',
   voleGnaws: 'wood', voleEatsNuts: 'nut', fungusRots: 'wood', // 8-й круг
   leafBeetleEats: 'leaf', bearHive: 'honey' }; // 22.12.2026
 const LUNGE = new Set(['snakeBites', 'snakeEatsEgg', 'birdEats', 'woodpeckerEats', 'hedgehogEats', 'hedgehogChases', 'crowSteals', 'crowBreaks', 'cuckooEatsNut', 'owlEats', 'crowTakesApple']);
 // долбит клювом: несколько быстрых ударов в ствол, летят щепки (18.12.2026)
 const PECK = new Set(['hollowMade']);
 // 18.12.2026: пчела кружит над цветком (опыляет), птица вьёт гнездо — подпрыгивает, летят веточки
-const BUZZ = new Set(['pollinate']);
+const BUZZ = new Set(['pollinate', 'beeScaresBush']);
 const WEAVE = new Set(['nestBuilt']);
 const CHIPS = { wood: ['#8a5a2b', '#c89b5a'], leaf: ['#4f9a3a', '#9ccc65'], honey: ['#f2c14e', '#e0a800'], nut: ['#7a4a1e', '#b07a3a'],
   silk: ['#f6f0dc', '#e6c98a'], light: ['#fff3a0', '#f4c430'] }; // 18.12.2026: шёлк кокона, искры света от бабочки
@@ -220,7 +220,7 @@ function blit(g, img, dpr, r, dx = r.x, dy = r.y, alpha = 1) {
 }
 
 function hitRect(e, d, C) {
-  if (e.type === 'beaverEatsBush') {
+  if (e.type === 'beaverEatsBush' || e.type === 'mooseEatsBush') {
     const bush = [...d.pp.values()].find((x) => x.type === 'bush');
     return bush ? { x: bush.x, y: bush.y, w: C, h: C } : null;
   }

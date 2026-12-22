@@ -3,7 +3,7 @@
 
 import { createGame, applyAction, legalTargets, canEnd, noTargetReason, setTracer, cardPrice, bigCrown } from '../engine/engine.js';
 import { buildSteps, playSteps } from './anim.js';
-import { HAND_MAX, seasonOf, LIVING, weatherShown } from '../engine/cards.js';
+import { HAND_MAX, seasonOf, LIVING, weatherShown, NEUTRAL } from '../engine/cards.js';
 import * as B from '../engine/board.js';
 import { STRINGS, detectLang, fmt, countPhrase } from '../i18n.js';
 import { renderLogInto, richText, iconImg, placeText, clearIconCache } from './log.js';
@@ -19,7 +19,7 @@ const PLAY_CFG = {
   forecast2: true,
 };
 const newGame = (sd) => createGame(sd, { cfg: PLAY_CFG });
-const SAVE_KEY = 'tree-save-v18'; // v18 — яблоки, улей в дупле, листоед, тьма (22.12.2026); v17 — дятел делает дело и улетает (21.12.2026); v16 — гусеницы: омела, кокон, бабочка (18.12.2026); v15 — кукушка не трогает белку // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
+const SAVE_KEY = 'tree-save-v19'; // v19 — цепочки исправлены, белка ест трутовик, лось ест куст, нейтральные карты (22.12.2026); v18 — яблоки, улей в дупле, листоед, тьма (22.12.2026); v17 — дятел делает дело и улетает (21.12.2026); v16 — гусеницы: омела, кокон, бабочка (18.12.2026); v15 — кукушка не трогает белку // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -115,7 +115,7 @@ function renderPests() {
     const x = all.length > 16 ? k * step : tg.colX(col);
     const ty = game.cards[c].type;
     const chip = document.createElement('span');
-    chip.className = 'chip' + cls + (no ? ' no' : '');
+    chip.className = 'chip' + cls + (no ? ' no' : '') + (NEUTRAL.has(ty) ? ' neu' : '');
     chip.title = S.names[ty] + (no ? ` — ${S.effects.pestNoSit}` : '');
     chip.style.left = `${x}px`;
     chip.style.top = '0px';
