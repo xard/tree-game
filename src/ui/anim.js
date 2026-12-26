@@ -8,10 +8,12 @@
 import { eventText } from '../i18n.js';
 import { iconOf } from './log.js';
 import {
-  COLS, boardH, drawBoard, drawFire, drawFacing, drawSprite, entPlacements, posRect, spriteSize, LEAF_SEASON,
+  COLS, boardH, drawBoard, drawFire, drawFacing, drawSprite, entPlacements, posRect, spriteSize, LEAF_SEASON, GROUND, pondLevel, drawPond,
 } from './render.js';
 import { seasonOf } from '../engine/cards.js';
 import { hasArt } from './art.js';
+import { MEETINGS, dropsComing } from '../engine/engine.js';
+import { bossScene, drawDrops } from './anim-boss.js';
 
 const TRUNK_COL = 3;
 
@@ -41,9 +43,9 @@ function branchIndex(s) {
   return m;
 }
 const branchRect = (C, { i, side, k }) => ({
-  x: (TRUNK_COL + (side === 'L' ? -(k + 1) : k + 1)) * C, y: (9 - i) * C, w: C, h: C,
+  x: (TRUNK_COL + (side === 'L' ? -(k + 1) : k + 1)) * C, y: (GROUND - 1 - i) * C, w: C, h: C,
 });
-const trunkRect = (C, i) => ({ x: TRUNK_COL * C, y: (9 - i) * C, w: C, h: C });
+const trunkRect = (C, i) => ({ x: TRUNK_COL * C, y: (GROUND - 1 - i) * C, w: C, h: C });
 
 // Что изменилось между двумя снимками.
 function diff(g, step, C, waitLabel) {
@@ -106,10 +108,10 @@ function diff(g, step, C, waitLabel) {
 
 // --- виды движения
 
-const FLYERS = new Set(['bird', 'woodpecker', 'bee', 'cuckoo', 'eagle', 'butterfly', 'chick', 'crow', 'crowChick', 'eagleChick', 'owl']);
-const WALKERS = new Set(['beaver', 'bear', 'moose', 'hedgehog', 'vole']);
+export const FLYERS = new Set(['bird', 'woodpecker', 'bee', 'cuckoo', 'eagle', 'butterfly', 'chick', 'crow', 'crowChick', 'eagleChick', 'owl']);
+const WALKERS = new Set(['beaver', 'bear', 'moose', 'hedgehog', 'vole', 'bossBear', 'fox', 'boar']);
 const CRAWLERS = new Set(['beetle', 'caterpillarGreen', 'caterpillarBlack', 'leafBeetle']);
-const LIVING_T = new Set([...FLYERS, ...WALKERS, ...CRAWLERS, 'snake', 'squirrel']);
+export const LIVING_T = new Set([...FLYERS, ...WALKERS, ...CRAWLERS, 'snake', 'squirrel']);
 // съеден тем, кто указан в причине
 const EATEN = new Set(['snake', 'bird', 'woodpecker', 'cuckoo', 'chick', 'caterpillar', 'hedgehog', 'moose', 'vole', 'crow', 'owl']);
 // превращается на месте
@@ -133,17 +135,20 @@ const HIT = new Set([
   'beaverGnaws', 'beetleEats', 'caterpillarEats', 'hungryBites', 'burn', 'snakeBites', 'bearSweeps', 'beaverEatsBush',
   'woodpeckerEats', 'birdEats', 'snakeEatsEgg', 'bearEatsHoney', 'mooseBark', 'mooseNuts', 'hedgehogEats', 'fireBranches', 'lightningBranch', 'trunkLost', 'branchCellLost',
   'fungusRots', 'crowBreaks', 'crowTearsLeaves', 'crowSteals', 'voleGnaws', 'voleEatsNuts', 'lightningTop', 'cuckooEatsNut', 'owlEats', 'leafBeetleEats', 'bearHive',
+  'bossWood', 'bossBreak', 'bossBark', 'bossHive',
 ]);
 
 // Как уходит с поля: по причине и по виду.
 function leaveKind(it, ev) {
-  if (!ev) return 'fade';
+  if (!ev) return it.boss && LIVING_T.has(it.type) ? 'leave' : 'fade';
   if (ev.via === 'eaten') return 'eaten';
   if (ev.via === 'trunk' || ev.via === 'branch' || ev.via === 'bush') return 'fall';
   const c = ev.cause;
   if (c === 'wind') return 'blown';
   if (c === 'trampled') return 'trampled';
   if (c === 'downpour') return 'washed';
+  if (c === 'flood') return 'flood';
+  if (c === 'driven') return LIVING_T.has(it.type) ? 'leave' : 'fade';
   if (c === 'eagle') return ev.carried ? 'carried' : 'leave';
   if (c === 'bear' || c === 'fire' || c === 'lightning' || c === 'thunder' && !LIVING_T.has(it.type)) return 'fall';
   if (c === 'cuckoo' && LIVING_T.has(it.type)) return 'leave'; // белку прогнали
@@ -152,15 +157,15 @@ function leaveKind(it, ev) {
   return LIVING_T.has(it.type) ? 'leave' : 'fade';
 }
 
-const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
-const lerp = (a, b, t) => a + (b - a) * t;
-const clamp = (t) => Math.max(0, Math.min(1, t));
+export const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const clamp = (t) => Math.max(0, Math.min(1, t));
 
 // Путь ухода существа к краю поля: летит вверх, идёт по земле, ползёт, уползает.
-function leavePath(it, t, W, C) {
+export function leavePath(it, t, W, C) {
   const dir = it.x + it.size / 2 < W / 2 ? -1 : 1;
   const edge = dir < 0 ? -it.size : W;
-  const gy = 10 * C + C - it.size; // земля
+  const gy = GROUND * C + C - it.size; // земля
   const ty = it.type;
   if (FLYERS.has(ty)) {
     const e = ease(t);
@@ -181,10 +186,10 @@ function leavePath(it, t, W, C) {
 }
 
 // Путь прихода: летит с неба, идёт по земле от края и лезет вверх по стволу.
-function arrivePath(it, t, W, C) {
+export function arrivePath(it, t, W, C) {
   const dir = it.x + it.size / 2 < W / 2 ? -1 : 1;
   const edge = dir < 0 ? -it.size : W;
-  const gy = 10 * C + C - it.size;
+  const gy = GROUND * C + C - it.size;
   if (FLYERS.has(it.type)) {
     const e = ease(t);
     return { dir: -dir, x: lerp(edge, it.x, e), y: lerp(-it.size, it.y, Math.sqrt(e)) - Math.abs(Math.sin(t * Math.PI * 8)) * C * 0.08 * (1 - e) };
@@ -246,7 +251,7 @@ function hangDraw(g, it, k) {
 }
 
 // щепки, листики, капли мёда — разлетаются от центра и падают
-function chips(g, cx, cy, t, C, kind, seed = 0) {
+export function chips(g, cx, cy, t, C, kind, seed = 0) {
   const [c1, c2] = CHIPS[kind] || CHIPS.wood;
   const sz = Math.max(2, Math.round(C / 12));
   for (let k = 0; k < 10; k++) {
@@ -287,8 +292,8 @@ function flapSprite(sprite, now) {
   if (f && hasArt(`${sprite}~4`)) f += 2; // кадры 1–2 — птица сидит и шевелится, 3–4 — раскрытое крыло в полёте
   return f && hasArt(`${sprite}~${f}`) ? `${sprite}~${f}` : sprite;
 }
-function drawMover(g, it, now, dir, x, y, size, alpha = 1) {
-  const sp = FLYERS.has(it.type) ? flapSprite(it.sprite || it.type, now) : it.sprite || it.type;
+export function drawMover(g, it, now, dir, x, y, size, alpha = 1) {
+  const sp = FLYERS.has(it.type) ? flapSprite(it.sprite || it.type, now) : it.type === 'bossBear' ? `bossBear~${1 + (Math.floor(now / 160) % 2)}` : it.sprite || it.type;
   drawFacing(g, sp, x, y, size, alpha, dir < 0);
 }
 
@@ -310,15 +315,20 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const hits = step.events.filter((e) => HIT.has(e.type)).map((e) => ({ e, r: hitRect(e, d, C) })).filter((h) => h.r);
   const fire = step.cur.fx.wildfire || step.cur.fx.fireRing || step.prev.fx.wildfire;
   const visiting = step.events.some((e) => e.type === 'debuffBack' && e.what && e.what !== 'hurricane');
-  if (!d.changes && !d.weather && !hits.length && !visiting) {
+  const W = COLS * C;
+  const H = boardH(C);
+  // 26.12.2026: супер-дебафы, пруд и капли силы
+  const boss = bossScene(step, d, C, W);
+  const lv0 = pondLevel(step.prev);
+  const lv1 = pondLevel(step.cur);
+  const drops = dropMoves(step, d, C, boss);
+  if (!d.changes && !d.weather && !hits.length && !visiting && !boss && lv0 === lv1 && !drops.length) {
     if (!caption) return null;
-    const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut', 'hurricane', 'wolfHowls', 'voleGnaws', 'debuffSwap', 'dark', 'applesRot', 'applesBlown', 'fungusDies', 'iceStarts', 'thawNoGrow', 'nutsBlown', 'bearBlown'].includes(e.type));
+    const show = step.events.some((e) => ['growBlocked', 'fireOut', 'frozen', 'extraMoves', 'nut', 'hurricane', 'wolfHowls', 'voleGnaws', 'debuffSwap', 'dark', 'applesRot', 'applesBlown', 'fungusDies', 'iceStarts', 'thawNoGrow', 'nutsBlown', 'bearBlown', 'noForce', 'flooded', 'reveal', 'force'].includes(e.type));
     if (!show) return null;
     const scene = step.events.some((e) => e.type === 'wolfHowls' || e.type === 'hurricane' || (e.type === 'dark' && e.lost));
     if (!fire && !scene) return { caption, ms: TURN_PH.has(step.cur.ph) ? 900 : 1200, hold: 0, draw: stillDraw(g, step.cur, C, uiFor) };
   }
-  const W = COLS * C;
-  const H = boardH(C);
   const small = spriteSize(g, C / 2);
   const isWeather = !!d.weather;
   const pop = step.events.some((e) => POP_EVENTS.has(e.type));
@@ -326,7 +336,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const played = step.events.some((e) => e.type === 'play');
 
   // сыграли кору, лист, ветку: карта прилетела — сразу готовый вид, без исчезновения и роста заново
-  if (played && !d.removed.length && !d.moved.length && !isWeather && !hits.length && !step.events.some((e) => e.by)) {
+  if (played && !drops.length && !boss && !d.removed.length && !d.moved.length && !isWeather && !hits.length && !step.events.some((e) => e.by)) {
     return { caption, ms: 450, hold: 0, draw: stillDraw(g, step.cur, C, uiFor) };
   }
 
@@ -365,12 +375,12 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const crowEv = step.events.find((e) => e.type === 'crowBreaks' || e.type === 'crowTearsLeaves' || e.type === 'crowSteals' || e.type === 'crowTakesApple');
   // гости (13-й круг): звери, которые на поле не садятся — приходят, едят или поворачивают назад, уходят
   const visitors = [];
-  const cellR = (col) => ({ x: col * C, y: 10 * C, w: C, h: C });
+  const cellR = (col) => ({ x: col * C, y: GROUND * C, w: C, h: C });
   if (crowEv) visitors.push({ type: 'crow', r: hitRect(crowEv, d, C) || cellR(TRUNK_COL), mode: 'eat' });
   for (const ev of step.events) {
     if (ev.type === 'debuffBack' && ev.what && ev.what !== 'hurricane') {
       const still = ev.what === 'fungus';
-      visitors.push({ type: ev.what, r: FLYERS.has(ev.what) ? { x: TRUNK_COL * C, y: 8 * C, w: C, h: C } : cellR(TRUNK_COL), mode: still ? 'fizzle' : 'back' });
+      visitors.push({ type: ev.what, r: FLYERS.has(ev.what) ? { x: TRUNK_COL * C, y: (GROUND - 2) * C, w: C, h: C } : cellR(TRUNK_COL), mode: still ? 'fizzle' : 'back' });
     } else if (ev.type === 'eggsGone') visitors.push({ type: ev.what, r: cellR(1), mode: 'eat' });
     else if (ev.type === 'cuckooEatsNut') visitors.push({ type: 'cuckoo', r: hitRect(ev, d, C) || cellR(2), mode: 'eat' });
     else if (ev.type === 'foxVisits' || ev.type === 'boarDigs') visitors.push({ type: ev.type === 'foxVisits' ? 'fox' : 'boar', r: cellR(TRUNK_COL), mode: ev.n ? 'eat' : 'back' }); // tree-v33: лиса и кабан у корня
@@ -384,8 +394,8 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const visitEat = visitors.some((v) => v.mode === 'eat');
 
   const moved = d.moved.filter((m) => !actors.has(m.a.id));
-  const hidePrev = new Set([...d.removed.map((x) => x.it.id), ...d.moved.map((x) => x.a.id), ...actors.keys(), ...visitHide]);
-  const hideCur = new Set([...d.added.map((x) => x.it.id), ...d.moved.map((x) => x.b.id), ...actors.keys()]);
+  const hidePrev = new Set([...d.removed.map((x) => x.it.id), ...d.moved.map((x) => x.a.id), ...actors.keys(), ...visitHide, ...(boss ? boss.hide : [])]);
+  const hideCur = new Set([...d.added.map((x) => x.it.id), ...d.moved.map((x) => x.b.id), ...actors.keys(), ...(boss ? boss.hide : [])]);
   // 23.12.2026 (владелец: «экран мерцает, остальные существа пропадают»): поле под анимацией живое — кадры
   // существ, прогноз и метки перерисовываются, пока шаг идёт, а не застывают и не исчезают
   const prevImg = offscreen(W, H, dpr);
@@ -393,37 +403,55 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
   const bg = offscreen(W, H, dpr);
   const needBg = d.sink >= 0 || d.grownTrunk.length || d.grownBranch.length || d.leafNew.length;
   let painted = -1;
+  // 26.12.2026: «до» и осевшее дерево рисуются без неба и земли — небо не рвётся, стоящие у корня не срезаются
+  const sinking = d.sink >= 0;
+  const onGround = (m) => [...m.values()].filter((it) => it.y + it.size > (GROUND + 0.3) * C).map((it) => it.id);
+  const onTree = (m) => [...m.values()].filter((it) => it.y + it.size <= (GROUND + 0.3) * C).map((it) => it.id);
+  const hidePrevTree = new Set([...hidePrev, ...onGround(d.pp)]);
+  const hideCurTree = new Set([...hideCur, ...onGround(d.cp)]);
+  const hideCurGround = new Set([...hideCur, ...onTree(d.cp)]);
+  const ground = sinking ? offscreen(W, H, dpr) : null;
   const paint = (now) => {
     if (painted >= 0 && now - painted < REPAINT_MS) return;
     const first = painted < 0;
     painted = now;
-    if (first || d.sink >= 0) drawBoard(prevImg.g, step.prev, C, { ...uiFor(step.prev, now), hide: hidePrev, noFire: true });
-    drawBoard(curImg.g, step.cur, C, { ...uiFor(step.cur, now), hide: hideCur, noFire: true });
+    if (first || d.sink >= 0) drawBoard(prevImg.g, step.prev, C, { ...uiFor(step.prev, now), ghosts: [], hide: hidePrevTree, noFire: true, noFlood: true, noBg: true });
+    if (sinking) {
+      drawBoard(curImg.g, step.cur, C, { ...uiFor(step.cur, now), ghosts: [], hide: hideCurTree, noFire: true, noFlood: true, noBg: true });
+      drawBoard(ground.g, step.cur, C, { ...uiFor(step.cur, now), hide: hideCurGround, noFire: true, noFlood: true, noBg: true, noTree: true });
+    } else drawBoard(curImg.g, step.cur, C, { ...uiFor(step.cur, now), hide: hideCur, noFire: true, noFlood: true });
     if (first || needBg) drawBoard(bg.g, step.cur, C, { ...uiFor(step.cur, now), bgOnly: true });
   };
+
+  // капля сначала долетает до места, потом клетка вырастает или вредитель уходит
+  const dropFirst = drops.some((x) => x.kind !== 'gain');
+  const skip = boss ? boss.hide : new Set();
+  // две пчелы сделали улей на кусте: кружат над кустом, улей проступает, и только потом — капля
+  const hiveBush = step.events.some((e) => e.type === 'hiveAppears' && e.bush) ? d.moved.find((m) => m.b.sprite === 'bushHive') : null;
 
   const draw = (t, now) => {
     paint(now);
     // погода: сначала знак погоды, потом её последствия
-    const te = isWeather ? clamp((t - 0.3) / 0.6) : t;
+    const te = isWeather ? clamp((t - 0.3) / 0.6) : boss ? boss.te(t) : dropFirst ? clamp((t - 0.35) / 0.65) : t;
     const e = ease(te);
     g.clearRect(0, 0, W, H);
     // основа: поле «после»; если ствол осел — верх «до» съезжает вниз
     if (d.sink >= 0) {
       const n = d.lostTrunk.length;
-      const yTop = (9 - d.sink) * C; // верх потерянной клетки
+      const yTop = (GROUND - 1 - d.sink) * C; // верх потерянной клетки
       blit(g, bg.c, dpr, { x: 0, y: 0, w: W, h: H });
       blit(g, curImg.c, dpr, { x: 0, y: yTop + C, w: W, h: H - yTop - C });
       blit(g, prevImg.c, dpr, { x: 0, y: 0, w: W, h: yTop - (n - 1) * C }, 0, e * C * n);
+      blit(g, ground.c, dpr, { x: 0, y: 0, w: W, h: H });
     } else {
       blit(g, curImg.c, dpr, { x: 0, y: 0, w: W, h: H });
     }
     // огонь горит
     const fs = te < 0.5 && d.sink >= 0 ? step.prev : step.cur;
-    if (fs.fx.wildfire && fs.trunk.length) drawFire(g, TRUNK_COL * C, 9 * C, C, now);
+    if (fs.fx.wildfire && fs.trunk.length) drawFire(g, TRUNK_COL * C, (GROUND - 1) * C, C, now);
     if (fs.fx.fireRing) {
-      drawFire(g, 0, 10 * C, C, now, 0.9);
-      drawFire(g, (COLS - 1) * C, 10 * C, C, now + 333, 0.9);
+      drawFire(g, 0, GROUND * C, C, now, 0.9);
+      drawFire(g, (COLS - 1) * C, GROUND * C, C, now + 333, 0.9);
     }
     // выросшее: ствол растёт снизу вверх, ветка вытягивается от ствола, лист и кора проявляются
     for (const i of d.grownTrunk) {
@@ -469,13 +497,16 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
       g.globalAlpha = Math.max(0, 1 - eb);
       g.translate(r.x + C / 2, r.y + C / 2 + eb * eb * C * 2.2);
       g.rotate((v.side === 'L' ? -1 : 1) * eb * 0.9);
-      g.drawImage(prevImg.c, r.x * dpr, r.y * dpr, C * dpr, C * dpr, -C / 2, -C / 2, C, C);
+      // основание ветки нарисовано на клетке ствола — отваливается вместе с веткой, без просвета
+      const st = v.k === 0 && !d.lostTrunk.includes(v.i) ? C * 0.19 : 0;
+      const x0 = v.side === 'L' ? 0 : -st;
+      g.drawImage(prevImg.c, (r.x + x0) * dpr, r.y * dpr, (C + st) * dpr, C * dpr, x0 - C / 2, -C / 2, C + st, C);
       g.restore();
     }
     // опавшие листья — кружатся вниз (ветер уносит в сторону)
     const windy = (d.weather && d.weather.what === 'wind') || !!storm;
     const leafSs = LEAF_SEASON[seasonOf(Math.min(step.prev.turn, 32))];
-    for (const v of d.leafGone) {
+    if (!boss || !boss.ownLeaves) for (const v of d.leafGone) {
       const r = branchRect(C, v);
       const ln = v.slot + leafSs;
       const sway = Math.sin(e * Math.PI * 3) * C * 0.25;
@@ -488,6 +519,26 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     }
     // переместившиеся — прыжок (летуны — с взмахами)
     for (const { a, b } of moved) {
+      if (skip.has(a.id)) continue;
+      if (hiveBush && hiveBush.b === b) {
+        const k = ease(clamp((t - 0.25) / 0.35));
+        drawSprite(g, a.sprite, a.x, a.y, a.size);
+        if (k > 0) drawSprite(g, b.sprite, b.x, b.y, b.size, k);
+        const out = clamp((t - 0.5) / 0.2); // улей готов — пчёлы залетают внутрь
+        if (out < 1) for (let i = 0; i < 2; i++) {
+          const an = now / 170 + i * Math.PI;
+          const rr = C * 0.5 * (1 - out);
+          const sz = C * 0.45 * (1 - out * 0.5);
+          drawMover(g, { type: 'bee' }, now, Math.sin(an) > 0 ? -1 : 1, b.x + b.size / 2 + Math.cos(an) * rr - sz / 2, b.y + b.size * 0.35 + Math.sin(an) * rr * 0.6 - sz / 2, sz);
+        }
+        continue;
+      }
+      if (a.x === b.x && a.y === b.y && a.size === b.size && a.type === 'bush') {
+        // куст объеден — стоит на месте, меняется только вид
+        drawSprite(g, a.sprite, a.x, a.y, a.size, 1 - e);
+        drawSprite(g, b.sprite, b.x, b.y, b.size);
+        continue;
+      }
       if (b.sprite === 'cocoon' && a.sprite !== 'cocoon') {
         // 18.12.2026: гусеница заворачивается в кокон — шёлк обматывает её сверху вниз
         const k = clamp((te - 0.15) / 0.7);
@@ -507,6 +558,11 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         // гусеница ползёт к ветке и спускается на нитке
         if (te < 0.7) drawSprite(g, a.sprite, lerp(a.x, b.x, ease(te / 0.7)), lerp(a.y, b.y - b.size * 0.5, ease(te / 0.7)), lerp(a.size, b.size, te / 0.7));
         else hangDraw(g, b, (te - 0.7) / 0.3);
+        continue;
+      }
+      if (sinking && Math.abs(a.x - b.x) < 1 && Math.abs(b.y - a.y - C * d.lostTrunk.length) < 2 && a.sprite === b.sprite) {
+        // ствол осел: сидящий опускается вместе с ним, а не подпрыгивает
+        drawFacing(g, a.sprite, b.x, lerp(a.y, b.y, e), a.size, 1, a.flip);
         continue;
       }
       const fly = FLYERS.has(a.type);
@@ -529,6 +585,8 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     }
     // ушедшие
     for (const { it, ev } of d.removed) {
+      if (skip.has(it.id)) continue; // его рисует сцена супер-дебафа
+      if (hiveBush && ev && ev.cause === 'hive') continue; // пчела кружит над кустом — нарисована выше
       if (visitHide.has(it.id)) continue; // его рисует сцена гостя
       if (actors.get(it.id)?.kind === 'peck') {
         // дятел сначала долбит (рисует блок «действия»), потом улетает
@@ -605,6 +663,12 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         if (k > 0 && k < 1) chips(g, it.x + it.size / 2, it.y + it.size * 0.7, k, C * 0.6, 'leaf', 5);
         continue;
       }
+      if (kind === 'flood') {
+        // вода поднимает и уносит влево, покачивая
+        const up = Math.min(1, te * 2) * C * 0.4;
+        drawFacing(g, it.sprite, it.x - e * (it.x + it.size), it.y - up + Math.sin(te * 14) * C * 0.06, it.size, 1, true);
+        continue;
+      }
       if (kind === 'blown') drawSprite(g, it.sprite, it.x + e * C * 4, it.y - Math.sin(e * Math.PI) * C * 0.6, it.size, a);
       else if (kind === 'washed') drawSprite(g, it.sprite, it.x + Math.sin(e * 9) * C * 0.1, it.y + e * e * (H - it.y), it.size, a);
       else if (kind === 'carried') {
@@ -636,13 +700,14 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     if (eaglePos) drawMover(g, { type: 'eagle' }, now, 1, eaglePos.x, eaglePos.y, C);
     // появившиеся
     for (const { it } of d.added) {
+      if (skip.has(it.id)) continue;
       if (played) {
         drawFacing(g, it.sprite, it.x, it.y, it.size, 1, it.flip);
         continue;
       }
       if (it.type === 'nutsFallen' && nutFall) {
         // орехи падают из дупла на корень и подпрыгивают
-        const r = posRect(nutFall.pos, C) || { x: TRUNK_COL * C, y: 9 * C };
+        const r = posRect(nutFall.pos, C) || { x: TRUNK_COL * C, y: (GROUND - 1) * C };
         const k = clamp(te / 0.7);
         const bounce = te > 0.7 ? -Math.abs(Math.sin(((te - 0.7) / 0.3) * Math.PI)) * C * 0.25 : 0;
         const x = lerp(r.x + C / 2, it.x, k);
@@ -780,6 +845,8 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         if (te >= 0.45 && te < 0.95) drawSprite(g, 'nut', x + t0.size * 0.55, y + t0.size * 0.45, t0.size * 0.6);
       }
     }
+    if (boss) boss.draw(g, t, now);
+    drawPond(g, C, lerp(lv0, lv1, e), now);
     // удары: рамка, тряска, значок
     // если пришёл гость — удар виден, когда он долетел или дошёл
     const th = visitors.length ? clamp((te - 0.35) / 0.4) : te;
@@ -800,6 +867,7 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
         drawSprite(g, ic, r.x + r.w / 2 - s / 2, r.y - s * 0.35 - s / 2, s, pulse);
       }
     }
+    if (drops.length) drawDrops(g, drops, (boss && boss.meal) || hiveBush ? clamp((t - 0.6) / 0.4) : t, C, now);
     if (wolfEv) drawWolf(g, te, W, C);
     if (storm) drawStorm(g, te, W, C);
     for (const v of visitors) drawVisitor(g, te, v, W, C, now);
@@ -826,18 +894,43 @@ function prepareStep(g, step, C, dpr, uiFor, lang) {
     });
   };
   // время шага: погода медленнее и с задержкой, чтобы успеть прочитать (решение 07.12.2026)
-  const ms = isWeather ? 2500 : wolfEv || storm || visitors.length ? 2200 : d.changes || actors.size || eagle ? 900 : hits.length ? 900 : 1200;
+  const ms = isWeather ? 2500 : boss ? boss.ms : hiveBush ? 2600 : drops.length ? 1500 : wolfEv || storm || visitors.length ? 2200 : d.changes || actors.size || eagle ? 900 : hits.length ? 900 : 1200;
   const hold = isWeather ? 1500 : 250;
   // 13-й круг: смена хода, рост и раздача на 25% быстрее
   const k = TURN_PH.has(step.cur.ph) ? 0.75 : 1;
   return { caption, ms: ms * k, hold: hold * k, draw };
+}
+// Капли силы в этом шаге: 'gain' — встреча дала каплю (падает к корням), 'grow' — капля поднимается по стволу
+// к новой клетке, 'drive' — капля летит в вредителя.
+function dropMoves(step, d, C, boss) {
+  const out = [];
+  const n = Math.max(0, dropsComing(step.cur).drops - dropsComing(step.prev).drops);
+  const root = { x: (TRUNK_COL + 0.5) * C, y: (GROUND + 0.8) * C };
+  if (n && step.events.some((e) => MEETINGS.has(e.type))) {
+    const ev = step.events.filter((e) => MEETINGS.has(e.type)).pop();
+    const by = ev.by && (d.cp.get(ev.by) || d.pp.get(ev.by));
+    const who = ev.what && [...d.pp.values()].find((x) => x.boss);
+    const p = (boss && boss.meal) || (ev.pos && posRect(ev.pos, C)) || (by && { x: by.x, y: by.y, w: by.size, h: by.size }) || (who && { x: who.x, y: who.y, w: who.size, h: who.size });
+    if (p) for (let k = 0; k < Math.min(n, 4); k++) out.push({ kind: 'gain', k, n, from: { x: p.x + p.w / 2, y: p.y + p.h / 2 }, to: root });
+  }
+  const gr = step.events.find((e) => e.type === 'grow' && e.force);
+  if (gr && d.grownTrunk.length) {
+    const top = { x: root.x, y: (GROUND - 1 - Math.max(...d.grownTrunk) + 0.6) * C };
+    for (let k = 0; k < gr.force; k++) out.push({ kind: 'grow', k, n: gr.force, from: root, to: top });
+  }
+  const dr = step.events.find((e) => e.type === 'driven');
+  if (dr) {
+    const v = d.removed.find((x) => (x.it.boss && LIVING_T.has(x.it.type)) || (x.ev && x.ev.cause === 'driven'));
+    if (v) for (let k = 0; k < (dr.n || 1); k++) out.push({ kind: 'drive', k, n: dr.n || 1, from: root, to: { x: v.it.x + v.it.size / 2, y: v.it.y + v.it.size / 2 } });
+  }
+  return out;
 }
 const TURN_PH = new Set(['end', 'grow', 'deal']);
 const REPAINT_MS = 90;
 
 // Волк: бежит по земле к стволу, садится и воет (дуги звука), убегает в другую сторону.
 function drawWolf(g, t, W, C) {
-  const gy = 10 * C;
+  const gy = GROUND * C;
   const stop = C * 0.9; // между муравейником и ежом, чтобы не закрывать их
   let x;
   let y = gy;
@@ -892,7 +985,7 @@ function drawVisitor(g, t, v, W, C, now) {
     return;
   }
   const fly = FLYERS.has(type);
-  const gy = 10 * C + C - sz;
+  const gy = GROUND * C + C - sz;
   const cx = r.x + r.w / 2;
   const left = from ? from.x + from.size / 2 <= cx : cx < W / 2;
   const s0 = left ? -1 : 1; // с какой стороны пришёл
@@ -969,14 +1062,14 @@ function drawVisitor(g, t, v, W, C, now) {
 function drawStorm(g, t, W, C) {
   const sz = C * 2.4;
   const x = lerp(-sz, W, ease(t)) + Math.sin(t * Math.PI * 6) * C * 0.2;
-  const y = 10 * C + C - sz;
+  const y = GROUND * C + C - sz;
   drawSprite(g, 'hurricane', x, y, sz, Math.min(1, Math.sin(t * Math.PI) * 2));
   g.save();
   g.globalAlpha = Math.sin(t * Math.PI) * 0.6;
   g.strokeStyle = '#ffffff';
   g.lineWidth = Math.max(1, C / 20);
   for (let k = 0; k < 10; k++) {
-    const yy = (((k * 37) % 100) / 100) * 10 * C;
+    const yy = (((k * 37) % 100) / 100) * GROUND * C;
     const xx = (((k * 61) % 100) / 100) * W + t * W * 1.5 - W * 0.6;
     g.beginPath();
     g.moveTo(xx, yy);
@@ -987,7 +1080,7 @@ function drawStorm(g, t, W, C) {
 }
 
 function drawWeather(g, ev, t, W, C, events, d) {
-  const H = 10 * C;
+  const H = GROUND * C;
   const a = Math.sin(Math.min(1, t) * Math.PI);
   const big = C * 2;
   // 22.12.2026 (п. 13 владельца): знак погоды — в небе слева вверху, а не на стволе посреди дерева

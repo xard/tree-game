@@ -1,5 +1,5 @@
 // Отрисовка поля на canvas. Читает GameState, ничего в нём не меняет.
-// Сетка: 7 колонок (L3 L2 L1 T R1 R2 R3) × 11 рядов (10 рядов ствола + корень).
+// Сетка: 7 колонок (L3 L2 L1 T R1 R2 R3) × 13 рядов (12 рядов ствола + корень).
 
 import { SIZE, PALETTE, SPRITES } from './sprites.js';
 import * as B from '../engine/board.js';
@@ -9,9 +9,11 @@ import { artSprite, sceneCanvas, clearArtCache, idleFrame, hasArt, A as ART_SIZE
 import './art-birds.js';
 import './art-beasts.js';
 import './art-icons.js';
+import './art-boss.js';
 
 export const COLS = 7;
-export const ROWS = 11;
+export const ROWS = 13;
+export const GROUND = ROWS - 1; // ряд земли; над ним 12 клеток ствола
 // Под землёй — полоса в полклетки: те, кто сидит у нижней клетки ствола, в ряд (решение 03.12.2026).
 export const stripH = (C) => C / 2;
 export const boardH = (C) => ROWS * C + stripH(C);
@@ -58,15 +60,15 @@ function artCanvas(name, outline) {
   const s = artSprite(ALIAS[name] || name);
   if (!s) return null;
   const c = document.createElement('canvas');
-  c.width = ART_SIZE;
-  c.height = ART_SIZE;
+  c.width = s.w;
+  c.height = s.h;
   const g = c.getContext('2d', { willReadFrequently: true });
-  const img = g.createImageData(ART_SIZE, ART_SIZE);
-  const on = (x, y) => x >= 0 && y >= 0 && x < ART_SIZE && y < ART_SIZE && !!s.px[y * ART_SIZE + x];
+  const img = g.createImageData(s.w, s.h);
+  const on = (x, y) => x >= 0 && y >= 0 && x < s.w && y < s.h && !!s.px[y * s.w + x];
   const o = [255, 243, 196];
-  for (let y = 0; y < ART_SIZE; y++) for (let x = 0; x < ART_SIZE; x++) {
-    const i = (y * ART_SIZE + x) * 4;
-    const c0 = s.px[y * ART_SIZE + x];
+  for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
+    const i = (y * s.w + x) * 4;
+    const c0 = s.px[y * s.w + x];
     if (c0) { img.data[i] = c0[0]; img.data[i + 1] = c0[1]; img.data[i + 2] = c0[2]; img.data[i + 3] = 255; }
     else if (outline && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) { img.data[i] = o[0]; img.data[i + 1] = o[1]; img.data[i + 2] = o[2]; img.data[i + 3] = 150; }
   }
@@ -151,9 +153,11 @@ export function drawFire(g, x, y, C, time, alpha = 0.85) {
 
 export const CARD_ICON = { branch: 'cardBranch', leaf: 'cardLeaf', bark: 'cardBark', trunk: 'cardTrunk' };
 
+const outlined = (name) => { const n = name.split('~')[0]; return LIVING.has(n) || n === 'bossBear'; };
+
 // Существа на поле рисуются с обводкой (решение 03.12.2026: бобр и медведь сливались со стволом).
 export function drawSprite(g, name, x, y, size, alpha = 1) {
-  const c = spriteCanvas(name, LIVING.has(name.split('~')[0]));
+  const c = spriteCanvas(name, outlined(name));
   if (!c) return;
   if (alpha !== 1) g.globalAlpha = alpha;
   // координаты — по физическим пикселям экрана, чтобы пиксели спрайта не «плыли»
@@ -169,7 +173,7 @@ export function drawFacing(g, name, x, y, size, alpha = 1, flip = false) {
   g.save();
   g.translate(Math.round(x * k) / k + size, 0);
   g.scale(-1, 1);
-  const c = spriteCanvas(name, LIVING.has(name.split('~')[0]));
+  const c = spriteCanvas(name, outlined(name));
   if (alpha !== 1) g.globalAlpha = alpha;
   if (c) g.drawImage(c, 0, Math.round(y * k) / k, size, size);
   g.restore();
@@ -187,11 +191,11 @@ export const LEAF_SEASON = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn
 // --- геометрия
 
 export function cellPos(s, cellId, C) {
-  if (cellId === 'root') return { x: TRUNK_COL * C, y: 10 * C };
-  if (cellId === 'bush') return { x: (TRUNK_COL + 1) * C, y: 10 * C };
+  if (cellId === 'root') return { x: TRUNK_COL * C, y: GROUND * C };
+  if (cellId === 'bush') return { x: (TRUNK_COL + 1) * C, y: GROUND * C };
   const loc = B.locate(s, cellId);
   if (!loc) return null;
-  return { x: (TRUNK_COL + loc.x) * C, y: (10 - loc.row) * C };
+  return { x: (TRUNK_COL + loc.x) * C, y: (GROUND - loc.row) * C };
 }
 
 // Прямоугольник цели хода (для подсветки и попадания пальцем).
@@ -200,19 +204,19 @@ export function targetRect(s, type, t, C) {
     const loc = B.locate(s, t.cell);
     const k = s.trunk[loc.i][t.side].length;
     const col = t.side === 'L' ? TRUNK_COL - (k + 1) : TRUNK_COL + (k + 1);
-    return { x: col * C, y: (10 - loc.row) * C, w: C, h: C };
+    return { x: col * C, y: (GROUND - loc.row) * C, w: C, h: C };
   }
   if (t.cell === 'root') {
     const col = type === 'grass' ? 1 : type === 'hedgehog' ? 2 : type === 'anthill' ? 0 : type === 'worm' ? COLS - 1 : TRUNK_COL + 1;
-    return { x: col * C, y: 10 * C, w: C, h: C };
+    return { x: col * C, y: GROUND * C, w: C, h: C };
   }
   if (t.cell === 'bush') {
-    if (type === 'flower') return { x: (TRUNK_COL + 2 + t.slot) * C, y: 10 * C, w: C, h: C };
+    if (type === 'flower') return { x: (TRUNK_COL + 2 + t.slot) * C, y: GROUND * C, w: C, h: C };
     if (type === 'bee') {
       const f = s.ents[t.obj];
-      return { x: (TRUNK_COL + 2 + (f ? f.slot : 0)) * C, y: 10 * C, w: C, h: C };
+      return { x: (TRUNK_COL + 2 + (f ? f.slot : 0)) * C, y: GROUND * C, w: C, h: C };
     }
-    return { x: (TRUNK_COL + 1) * C, y: 10 * C, w: C, h: C };
+    return { x: (TRUNK_COL + 1) * C, y: GROUND * C, w: C, h: C };
   }
   const p = cellPos(s, t.cell, C);
   if (!p) return null;
@@ -223,13 +227,13 @@ export function targetRect(s, type, t, C) {
 // Прямоугольник места по записи журнала { kind, row, side, k }.
 export function posRect(pos, C) {
   if (!pos) return null;
-  if (pos.kind === 'trunk') return { x: TRUNK_COL * C, y: (10 - pos.row) * C, w: C, h: C };
+  if (pos.kind === 'trunk') return { x: TRUNK_COL * C, y: (GROUND - pos.row) * C, w: C, h: C };
   if (pos.kind === 'branch') {
     const col = TRUNK_COL + (pos.side === 'L' ? -(pos.k + 1) : pos.k + 1);
-    return { x: col * C, y: (10 - pos.row) * C, w: C, h: C };
+    return { x: col * C, y: (GROUND - pos.row) * C, w: C, h: C };
   }
-  if (pos.kind === 'bush') return { x: (TRUNK_COL + 1) * C, y: 10 * C, w: C, h: C };
-  if (pos.kind === 'root') return { x: TRUNK_COL * C, y: 10 * C, w: C, h: C };
+  if (pos.kind === 'bush') return { x: (TRUNK_COL + 1) * C, y: GROUND * C, w: C, h: C };
+  if (pos.kind === 'root') return { x: TRUNK_COL * C, y: GROUND * C, w: C, h: C };
   return null;
 }
 
@@ -255,7 +259,7 @@ export function threatCells(s) {
 
 export function cellRect(s, cellId, C) {
   if (cellId === 'strip') return { x: 0, y: ROWS * C, w: COLS * C, h: stripH(C) };
-  if (cellId === 'bush') return { x: (TRUNK_COL + 1) * C, y: 10 * C, w: C, h: C };
+  if (cellId === 'bush') return { x: (TRUNK_COL + 1) * C, y: GROUND * C, w: C, h: C };
   const p = cellPos(s, cellId, C);
   return p ? { x: p.x, y: p.y, w: C, h: C } : null;
 }
@@ -265,12 +269,12 @@ export function cellAt(s, px, py, C) {
   const col = Math.floor(px / C);
   const rowIdx = Math.floor(py / C);
   if (py >= ROWS * C) return waitingEnts(s).length ? 'strip' : null;
-  if (rowIdx === 10) {
+  if (rowIdx === GROUND) {
     if (col === TRUNK_COL) return 'root';
     if (col >= TRUNK_COL + 1) return B.bush(s) ? 'bush' : 'root';
     return 'root';
   }
-  const row = 10 - rowIdx;
+  const row = GROUND - rowIdx;
   const t = s.trunk[row - 1];
   if (!t) return null;
   if (col === TRUNK_COL) return t.id;
@@ -288,15 +292,18 @@ export function drawBoard(g, s, C, ui = {}) {
   const season = seasonOf(Math.min(s.turn, 32));
   const sIcon = SEASON_ICON[season];
   const half = spriteSize(g, C / 2);
+  // 26.12.2026: слои для анимации осевшего ствола: noBg — без неба и земли, noTree — только то, что на земле
+  const layer = !!ui.noBg;
+  if (layer) g.clearRect(0, 0, W, H);
   // фон новой графики: небо, дымка, дальний лес, земля — один холст на сезон
-  g.drawImage(sceneCanvas(season, COLS, ROWS), 0, 0, W, H);
+  if (!layer) g.drawImage(sceneCanvas(season, COLS, ROWS), 0, 0, W, H);
   // 12-й круг: сезон и погода этого хода на фоне (за деревом)
-  if (!ui.noAmbience) {
+  if (!ui.noAmbience && !layer) {
     const fcType = s.phase !== 'over' && s.fc && s.fc.weather ? weatherShown(s.cards[s.fc.weather].type, season) : null;
-    drawAmbience(g, { season, weather: fcType, t: ui.time, W, Hs: 10 * C, C });
+    drawAmbience(g, { season, weather: fcType, t: ui.time, W, Hs: GROUND * C, C });
   }
-  // название сезона в левом верхнем углу (верхний ряд никогда не занят: 10-я клетка — сразу победа)
-  if (ui.seasonName) {
+  // название сезона в левом верхнем углу (верхний ряд никогда не занят: 12-я клетка — сразу победа)
+  if (ui.seasonName && !layer) {
     drawSprite(g, sIcon, 4, 4, half);
     const fs = Math.max(11, Math.floor(C / 3.2));
     g.font = `bold ${fs}px monospace`;
@@ -310,12 +317,12 @@ export function drawBoard(g, s, C, ui = {}) {
   g.fillStyle = 'rgba(0,0,0,0.18)';
   g.font = `${Math.max(9, Math.floor(C / 5))}px monospace`;
   g.textBaseline = 'top';
-  for (let r = 1; r <= 10; r++) g.fillText(String(r), TRUNK_COL * C + 2, (10 - r) * C + 2);
+  if (!layer) for (let r = 1; r <= GROUND; r++) g.fillText(String(r), TRUNK_COL * C + 2, (GROUND - r) * C + 2);
   // место следующего роста
-  if (s.trunk.length < 10) {
+  if (s.trunk.length < GROUND && !layer) {
     g.strokeStyle = 'rgba(80,50,20,0.35)';
     g.setLineDash([C / 8, C / 8]);
-    g.strokeRect(TRUNK_COL * C + C * 0.25, (10 - (s.trunk.length + 1)) * C + 2, C * 0.5, C - 4);
+    g.strokeRect(TRUNK_COL * C + C * 0.25, (GROUND - (s.trunk.length + 1)) * C + 2, C * 0.5, C - 4);
     g.setLineDash([]);
   }
 
@@ -323,8 +330,8 @@ export function drawBoard(g, s, C, ui = {}) {
   const hide = ui.hide || null;
 
   // ствол и ветки (существа и предметы — ниже, одним проходом)
-  s.trunk.forEach((t, i) => {
-    const y = (9 - i) * C;
+  if (!ui.noTree) s.trunk.forEach((t, i) => {
+    const y = (GROUND - 1 - i) * C;
     const x = TRUNK_COL * C;
     for (const side of ['L', 'R']) {
       t[side].forEach((b, k) => {
@@ -353,11 +360,11 @@ export function drawBoard(g, s, C, ui = {}) {
       if (n) badge(g, `↓${n}`, x, y + C - Math.max(9, Math.floor(C / 4)) - 2, C);
     }
   });
-  drawSprite(g, 'root', TRUNK_COL * C, 10 * C, C);
+  if (!layer || ui.noTree) drawSprite(g, 'root', TRUNK_COL * C, GROUND * C, C);
 
   // существа и предметы
   const pl = entPlacements(g, s, C, ui.waitLabel);
-  if (pl.stripLabel && waitingEnts(s).some((e) => !(hide && hide.has(e.id)))) {
+  if (pl.stripLabel && (!layer || ui.noTree) && waitingEnts(s).some((e) => !(hide && hide.has(e.id)))) {
     const sh = stripH(C);
     g.font = `bold ${Math.max(9, Math.floor(sh / 2.2))}px monospace`;
     g.textBaseline = 'middle';
@@ -365,6 +372,7 @@ export function drawBoard(g, s, C, ui = {}) {
     g.fillText(pl.stripLabel, 4, ROWS * C + sh / 2);
   }
   drawPlacements(g, pl.items, hide, C, ui.time);
+  if (s.flood && !ui.noFlood) drawPond(g, C, pondLevel(s), ui.time);
   // 14-й круг (решение владельца 16.12.2026): вредители этого хода — бледно, в оранжевой пунктирной рамке, там, где сядут
   // кто будет ждать у ствола — правее тех, кто там уже стоит
   let sx = Math.max(0, ...pl.items.filter((it) => it.y >= ROWS * C && !(hide && hide.has(it.id))).map((it) => it.x + it.size + (it.twin || 0))) + 4;
@@ -379,7 +387,7 @@ export function drawBoard(g, s, C, ui = {}) {
   }
 
   // что пропало за прошлый ход: метки на тех местах, где оно было
-  for (const m of ui.lost || []) {
+  if (!layer) for (const m of ui.lost || []) {
     const r = posRect(m.pos, C);
     if (!r) continue;
     if (m.icon && !occupied(s, m.pos)) drawSprite(g, m.icon, r.x, r.y, C, 0.55);
@@ -391,7 +399,7 @@ export function drawBoard(g, s, C, ui = {}) {
   }
 
   // что пострадает, когда игрок закончит ход: оранжевая пунктирная рамка и «!»
-  if (!ui.noThreats) {
+  if (!ui.noThreats && !ui.noTree) {
     for (const cellId of threatCells(s)) {
       const r = cellRect(s, cellId, C);
       if (!r) continue;
@@ -412,17 +420,18 @@ export function drawBoard(g, s, C, ui = {}) {
 
   // эффекты
   if (s.fx.fireRing && !ui.noFire) {
-    drawFire(g, 0, 10 * C, C, ui.time, 0.9);
-    drawFire(g, (COLS - 1) * C, 10 * C, C, ui.time == null ? null : ui.time + 333, 0.9);
+    drawFire(g, 0, GROUND * C, C, ui.time, 0.9);
+    drawFire(g, (COLS - 1) * C, GROUND * C, C, ui.time == null ? null : ui.time + 333, 0.9);
   }
   // гололёд (10-й круг): сосульки по краям земли
+  if (layer && !ui.noTree) return;
   if (s.fx.ice === s.turn) {
-    drawSprite(g, 'ice', 0, 10 * C, C);
-    drawSprite(g, 'ice', (COLS - 1) * C, 10 * C, C);
+    drawSprite(g, 'ice', 0, GROUND * C, C);
+    drawSprite(g, 'ice', (COLS - 1) * C, GROUND * C, C);
   }
   if (s.fx.smoke) {
     const tt = ui.time || 0;
-    for (let r = 0; r < 10; r += 2) {
+    for (let r = 0; r < GROUND; r += 2) {
       const dx = Math.sin(tt / 1400 + r) * C * 0.35;
       drawSprite(g, 'smoke', (r % 4 === 0 ? 1 : 5) * C + dx, r * C - ((tt / 60) % C) * 0.3, C, 0.45);
       drawSprite(g, 'smoke', TRUNK_COL * C - dx, (r + 1) * C, C, 0.3);
@@ -497,11 +506,12 @@ export function entPlacements(g, s, C, waitLabel) {
     if (extra.perch != null) y = extra.perch - (size * (footRow(e.type) + 1)) / ART_SIZE;
     items.push({ id: e.id, type: e.type, sprite: e.type, x, y, size, ...extra });
   };
+  bossPlacements(s, C, items);
   // ствол: белка в дупле по центру, остальные — стопкой (кроме нижней клетки)
   const away = new Set([...waitingEnts(s), ...bushBeavers(s)].map((e) => e.id));
   s.trunk.forEach((t, i) => {
     const x = TRUNK_COL * C;
-    const y = (9 - i) * C;
+    const y = (GROUND - 1 - i) * C;
     // 18.12.2026: орёл-сторож сидит на самой верхушке — над верхней клеткой ствола, даже если ствол
     // с тех пор вырос или осел (клетка, на которую он сел, могла оказаться ниже)
     const guard = (e) => e.type === 'eagle' && e.guard;
@@ -531,23 +541,23 @@ export function entPlacements(g, s, C, waitLabel) {
   // корень
   for (const e of B.ents(s)) {
     if (e.at !== 'root' && e.at !== 'bush') continue;
-    if (e.type === 'grass') put(e, 1 * C, 10 * C, C);
-    else if (e.type === 'anthill') put(e, 0, 10 * C, C); // муравейник — левый край земли
-    else if (e.type === 'hedgehog') put(e, 2 * C, 10 * C, C); // ёж — между травой и стволом
-    else if (e.type === 'worm') put(e, (COLS - 1) * C, 10 * C, C); // 13-й круг: клубок червей — правый край земли
+    if (e.type === 'grass') put(e, 1 * C, GROUND * C, C);
+    else if (e.type === 'anthill') put(e, 0, GROUND * C, C); // муравейник — левый край земли
+    else if (e.type === 'hedgehog') put(e, 2 * C, GROUND * C, C); // ёж — между травой и стволом
+    else if (e.type === 'worm') put(e, (COLS - 1) * C, GROUND * C, C); // 13-й круг: клубок червей — правый край земли
     else if (e.type === 'nutsFallen') {
       // 10-й круг: орехи копятся кучей — число над кучей
       const n = e.n ?? 2;
-      put(e, 2 * C, 10 * C + C - small, small, { sprite: 'nut', twin: n > 1 ? small / 2 : 0, tag: n > 1 ? { text: `×${n}`, x: 2 * C + small * 1.5 - C, y: 10 * C + C - small - Math.max(9, Math.floor(C / 4)) - 3 } : null });
+      put(e, 2 * C, GROUND * C + C - small, small, { sprite: 'nut', twin: n > 1 ? small / 2 : 0, tag: n > 1 ? { text: `×${n}`, x: 2 * C + small * 1.5 - C, y: GROUND * C + C - small - Math.max(9, Math.floor(C / 4)) - 3 } : null });
     }
-    else if (e.type === 'bush') put(e, (TRUNK_COL + 1) * C, 10 * C, C, { sprite: e.eaten ? 'bushBitten' : 'bush', badge: e.eaten ? `${e.eaten}/2` : null });
-    else if (e.type === 'flower' && e.at === 'bush') put(e, (TRUNK_COL + 2 + (e.slot || 0)) * C, 10 * C, C);
-    else if (e.type === 'bee' && e.at === 'bush') put(e, (TRUNK_COL + 1) * C + C - small, 10 * C, small); // пчела на кусте (опыт tree-v32)
+    else if (e.type === 'bush') put(e, (TRUNK_COL + 1) * C, GROUND * C, C, { sprite: e.hive ? 'bushHive' : e.eaten ? 'bushBitten' : 'bush', badge: e.eaten ? `${e.eaten}/2` : null });
+    else if (e.type === 'flower' && e.at === 'bush') put(e, (TRUNK_COL + 2 + (e.slot || 0)) * C, GROUND * C, C);
+    else if (e.type === 'bee' && e.at === 'bush') put(e, (TRUNK_COL + 1) * C + C - small, GROUND * C, small); // пчела на кусте (опыт tree-v32)
     else if (e.type === 'applesFallen') {
       // 22.12.2026: упавшие яблоки — кучкой у корня, число над кучей
       const n = e.t ? e.t.length : 1;
       const ax = TRUNK_COL * C + C - small * 1.3; // у корня справа (ёж и орехи — слева)
-      put(e, ax, 10 * C + C - small, small, { sprite: 'appleFallen', twin: n > 1 ? small / 2 : 0, tag: n > 1 ? { text: `×${n}`, x: ax + small * 1.5 - C, y: 10 * C + C - small - Math.max(9, Math.floor(C / 4)) - 3 } : null });
+      put(e, ax, GROUND * C + C - small, small, { sprite: 'appleFallen', twin: n > 1 ? small / 2 : 0, tag: n > 1 ? { text: `×${n}`, x: ax + small * 1.5 - C, y: GROUND * C + C - small - Math.max(9, Math.floor(C / 4)) - 3 } : null });
     }
   }
   // упавшие яйца — кучкой справа внизу во 2-й клетке земли (решение владельца 10.12.2026)
@@ -555,7 +565,7 @@ export function entPlacements(g, s, C, waitLabel) {
   const ge = s.groundEggs || 0;
   const step = Math.round(small * 0.6);
   const ex = 1 * C + Math.round(C * 0.08);
-  const ey = 10 * C + C - small - Math.round(C * 0.04);
+  const ey = GROUND * C + C - small - Math.round(C * 0.04);
   for (let i = 0; i < ge; i++) {
     const k = Math.min(i, 2);
     const it = { id: `groundEgg${i + 1}`, type: 'groundEgg', sprite: 'egg', x: ex + k * step, y: ey, size: small };
@@ -564,7 +574,7 @@ export function entPlacements(g, s, C, waitLabel) {
   }
   // бобры у куста: сидят справа от куста вплотную, мордой к нему (рисунок зеркальный)
   const bb = C; // 22.12.2026: бобр у куста — в полный рост (размер задаёт CREATURE_SCALE)
-  for (const e of bushBeavers(s)) put(e, (TRUNK_COL + 2) * C - bb * 0.3, 10 * C + C - bb, bb, { grp: 'bushBeaver', cnt: 'small', flip: true });
+  for (const e of bushBeavers(s)) put(e, (TRUNK_COL + 2) * C - bb * 0.3, GROUND * C + C - bb, bb, { grp: 'bushBeaver', cnt: 'small', flip: true });
   // полоса под деревом: кто сходит, когда вы закончите ход
   const waiting = waitingEnts(s);
   let stripLabel = null;
@@ -592,6 +602,48 @@ export function entPlacements(g, s, C, waitLabel) {
     }
   }
   return { items, stripLabel };
+}
+
+// 26.12.2026: супер-дебафы стоят на земле справа, позади всех. Это не существа партии (в s.ents их нет),
+// поэтому у них свои id «boss:…» — приход, уход и движение считаются по ним так же, как у остальных.
+export const CROW_X = [4.7, 5.35, 6.0, 4.05];
+function bossPlacements(s, C, items) {
+  const b = s.boss;
+  if (!b) return;
+  const at = (id, type, sprite, x, size, flip) => items.push({ id: `boss:${id}`, type, sprite, x: Math.min(x * C, COLS * C - size * C), y: (ROWS - size) * C, size: size * C, flip, boss: true });
+  if (b.type === 'beavers') {
+    if (b.dam) at('dam', 'dam', `dam${Math.min(3, b.dam)}`, 5.5, 1.5);
+    at('b2', 'beaver', 'beaver', 5.0, 0.95, true);
+    at('b3', 'beaver', 'beaver', 4.15, 0.62, false);
+    at('b1', 'beaver', 'beaver', 4.45, 1.1, true);
+  } else if (b.type === 'bear') at('bear', 'bossBear', 'bossBear', 5.1, 1.85, true);
+  else for (let k = 0; k < b.n; k++) at(`c${k + 1}`, 'crow', 'crow', CROW_X[k], 0.85, true);
+}
+
+// Пруд за плотиной: 1 — полный, 0 — воды нет. С каждым ходом воды меньше.
+export const pondLevel = (s) => (s.flood ? 0.4 + 0.6 * Math.min(1, (s.boss?.pond ?? 4) / 4) : 0);
+export function drawPond(g, C, level, time = 0) {
+  if (level <= 0) return;
+  const px = Math.max(1, Math.round(C / 16));
+  const h = Math.round((C * 0.62 * level) / px) * px;
+  const top = ROWS * C - h;
+  const right = 5.75 * C; // до плотины
+  g.save();
+  g.globalAlpha = 0.72;
+  g.fillStyle = '#2f7fae';
+  g.fillRect(0, top, right, h);
+  g.globalAlpha = 0.8;
+  g.fillStyle = '#1f5f8c';
+  g.fillRect(0, top + h * 0.6, right, h * 0.4);
+  const n = Math.floor(right / px);
+  for (let i = 0; i < n; i++) {
+    const w = Math.sin(i * 0.35 + (time || 0) / 420) + Math.sin(i * 0.13 - (time || 0) / 700);
+    g.globalAlpha = 0.9;
+    g.fillStyle = w > 0.6 ? '#e6fbff' : '#8fd0ea';
+    g.fillRect(i * px, top - (w > 0.6 ? px : 0), px, px);
+    if ((i * 7) % 23 === 0) { g.fillStyle = '#a9dcf0'; g.fillRect(((i * px + (time || 0) / 60) % right), top + h * 0.4, px * 3, px); }
+  }
+  g.restore();
 }
 
 function branchPlacements(g, s, b, x, y, C, small, put) {

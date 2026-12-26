@@ -1,11 +1,12 @@
 // Интерфейс: связывает движок, отрисовку и DOM.
 // Партия хранится как seed + список действий и при перезагрузке переигрывается (движок детерминирован).
 
-import { createGame, applyAction, legalTargets, canEnd, noTargetReason, setTracer, cardPrice, bigCrown } from '../engine/engine.js';
+import { createGame, applyAction, legalTargets, canEnd, noTargetReason, setTracer, cardPrice, dropsComing, forcePrice, goalHeight, canDrive, driveList, BOSS_ACTS, DAM_LOGS } from '../engine/engine.js';
+import { RULES } from '../engine/rules.js';
 import { buildSteps, playSteps } from './anim.js';
 import { HAND_MAX, seasonOf, LIVING, weatherShown, NEUTRAL } from '../engine/cards.js';
 import * as B from '../engine/board.js';
-import { STRINGS, detectLang, fmt, countPhrase } from '../i18n.js';
+import { STRINGS, detectLang, fmt, countPhrase, dropsPhrase } from '../i18n.js';
 import { renderLogInto, richText, iconImg, placeText, clearIconCache } from './log.js';
 import {
   COLS, ROWS, drawBoard, drawTrack, clearSpriteCache, targetRect, cellRect, cellAt, CARD_ICON, boardH, trackGeom, waitingGroups, bushBeavers,
@@ -13,13 +14,8 @@ import {
 } from './render.js';
 
 const $ = (id) => document.getElementById(id);
-// 15-й круг (решение владельца 17.12.2026, вариант Б): свет, цены карт, прогноз вредителей на 2 хода.
-const PLAY_CFG = {
-  sap: { start: 2, base: 4, winterBase: 3, perLeaf: 1, grow: 2, cap: 10, price: { branch: 1, leaf: 0, bark: 1, grass: 1, bush: 3, flower: 1, bee: 1, nest: 1, bird: 3, woodpecker: 3, squirrel: 3, hedgehog: 3, anthill: 3, owl: 4, worm: 4 } },
-  forecast2: true,
-};
-const newGame = (sd) => createGame(sd, { cfg: PLAY_CFG });
-const SAVE_KEY = 'tree-save-v20'; // v20 — лиса, кабан, кукушка крадёт яйцо, 5-5-6-6, пчела на кусте (23.12.2026); v19 — цепочки исправлены, белка ест трутовик, лось ест куст, нейтральные карты (22.12.2026); v18 — яблоки, улей в дупле, листоед, тьма (22.12.2026); v17 — дятел делает дело и улетает (21.12.2026); v16 — гусеницы: омела, кокон, бабочка (18.12.2026); v15 — кукушка не трогает белку // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
+const newGame = (sd) => createGame(sd, { cfg: RULES });
+const SAVE_KEY = 'tree-save-v21'; // v21 — капли силы, закрытые карты, супер-дебафы, высота 12 (26.12.2026); v20 — лиса, кабан, кукушка крадёт яйцо, 5-5-6-6, пчела на кусте (23.12.2026); v19 — цепочки исправлены, белка ест трутовик, лось ест куст, нейтральные карты (22.12.2026); v18 — яблоки, улей в дупле, листоед, тьма (22.12.2026); v17 — дятел делает дело и улетает (21.12.2026); v16 — гусеницы: омела, кокон, бабочка (18.12.2026); v15 — кукушка не трогает белку // v12 — 15-й круг: свет и цены карт — старые записи ходов не совпадут
 
 let lang = detectLang();
 let S = STRINGS[lang];
@@ -49,6 +45,7 @@ function newSeed() {
 function startGame(sd) {
   seed = sd;
   actions = [];
+  flipped.clear();
   game = newGame(seed);
   selected = null;
   info = null;
@@ -93,34 +90,36 @@ const snap = (st) => {
 
 // 14-й круг (решение владельца 16.12.2026): где сядут вредители этого хода, если закончить ход сейчас
 let pestCache = null;
-// 22.12.2026 (владелец): прогноз вредителей — один ряд под шкалой погоды, без надписей. Кто придёт
-// в конце этого хода — значки заканчиваются под клеткой текущего хода; кто через ход — начинаются
-// под следующей клеткой. Если у края не помещается — ряд сдвигается целиком.
+// 26.12.2026 (владелец): кто придёт — не видно, карты лежат рубашкой вверх. Открывают их сова (все) и приманки
+// (тех, кого манят). Ряд заканчивается под клеткой текущего хода; только что открытая карта переворачивается.
+const flipped = new Set(); // какие открытые карты уже показаны
+const seenCards = () => new Set((game.fc && game.fc.seen) || []);
 function renderPests() {
   const pb = $('pests');
   pb.textContent = '';
   if (!game || game.phase === 'over') return;
   const tg = trackGeom(COLS * C);
   const pp = pestPreview();
-  const now = pp ? pp.cards.map((c) => ({ c, no: game.cards[c].type !== 'hurricane' && !pp.sat.has(c), cls: '' })) : [];
-  const next = game.phase === 'player' && game.fc && game.fc.next && game.turn < 32 ? game.fc.next.map((c) => ({ c, no: false, cls: ' next' })) : [];
-  const all = [...now, ...next];
-  if (!all.length) return;
+  if (!pp) return;
+  const seen = seenCards();
+  const cards = pp.cards;
   const cur = (game.turn - 1) % 16;
-  let start = now.length ? cur - now.length + 1 : cur + 1;
-  start = Math.max(0, Math.min(start, 16 - all.length));
-  const step = all.length > 16 ? (16 * tg.cw) / all.length : tg.cw;
-  all.forEach(({ c, no, cls }, k) => {
-    const col = start + k;
-    const x = all.length > 16 ? k * step : tg.colX(col);
+  const start = Math.max(0, Math.min(cur - cards.length + 1, 16 - cards.length));
+  cards.forEach((c, k) => {
+    const open = seen.has(c);
     const ty = game.cards[c].type;
+    const no = open && ty !== 'hurricane' && !pp.sat.has(c);
     const chip = document.createElement('span');
-    chip.className = 'chip' + cls + (no ? ' no' : '') + (NEUTRAL.has(ty) ? ' neu' : '');
-    chip.title = S.names[ty] + (no ? ` — ${S.effects.pestNoSit}` : '');
-    chip.style.left = `${x}px`;
+    chip.className = 'chip' + (open ? (no ? ' no' : '') + (NEUTRAL.has(ty) ? ' neu' : '') : ' shut');
+    if (open && !flipped.has(c)) {
+      flipped.add(c);
+      if (animSpeed && !stillMotion.matches) chip.classList.add('flip');
+    }
+    chip.title = open ? S.names[ty] + (no ? ` — ${S.effects.pestNoSit}` : '') : S.effects.shut;
+    chip.style.left = `${tg.colX(start + k)}px`;
     chip.style.top = '0px';
-    chip.style.width = chip.style.height = `${step - 1}px`;
-    const im = iconImg(ty, 20);
+    chip.style.width = chip.style.height = `${tg.cw - 1}px`;
+    const im = iconImg(open ? ty : 'cardBack', 20);
     if (im) chip.append(im);
     pb.append(chip);
   });
@@ -347,7 +346,8 @@ function baseUi(st, now) {
 function ghostItems() {
   const pp = pestPreview();
   if (!pp || !pp.after) return [];
-  const card = new Map(B.ents(pp.after).filter((e) => pp.cards.includes(e.card)).map((e) => [e.id, e.card]));
+  const seen = seenCards(); // закрытую карту поле не выдаёт
+  const card = new Map(B.ents(pp.after).filter((e) => pp.cards.includes(e.card) && seen.has(e.card)).map((e) => [e.id, e.card]));
   return entPlacements($('board').getContext('2d'), pp.after, C).items.filter((it) => card.has(it.id)).map((it) => ({ ...it, card: card.get(it.id) }));
 }
 function liveUi(keepLost) {
@@ -435,11 +435,12 @@ function renderStatus() {
   if (game.fx.snakeFast) fx.push(E.snakeFast);
   if (game.boost.buff) fx.push(E.birdBoost);
   if (game.boost.debuff) fx.push(E.pestBoost);
+  if (game.boss) fx.push(`${S.bossNames[game.boss.type]}: ${bossShort()}`);
   if (game.moveBonus < 0) fx.push(E.frozen);
   if (game.moveBonus > 0) fx.push(E.extra);
   if (game.fx.ice === game.turn) fx.push(E.ice);
   // что держит рост ствола (рост — в начале следующего хода)
-  const holders = [...new Set(B.ents(game).filter((e) => ['beaver', 'beetle', 'vole'].includes(e.type)).map((e) => e.type))];
+  const holders = [...new Set(B.ents(game).filter((e) => ['beaver', 'beetle', 'fungus', 'leafBeetle', 'vole'].includes(e.type) && e.born < game.turn).map((e) => e.type))];
   if (holders.length && game.phase !== 'over') fx.push(fmt(E.noGrow, { what: holders.map((t) => S.counts[t][0]).join(', ') }));
   if (game.phase !== 'over' && game.fc && game.fc.weather) fx.push(fmt(E.forecast, { what: S.names[weatherShown(game.cards[game.fc.weather].type, seasonOf(Math.min(game.turn, 32)))] }));
   $('effects').textContent = fx.join(' · ');
@@ -506,30 +507,89 @@ function fitOverlay(variants) {
 // Свет: сколько есть, сколько придёт, хватит ли на рост ствола
 function renderLight() {
   const SP = game.cfg.sap;
+  const F = game.cfg.force;
   const el = $('light');
   el.textContent = '';
-  if (!SP) return;
+  if (!SP || !F) return;
   const E = S.effects;
   const leaves = B.allLeaves(game).length;
   const income = SP.base + Math.floor(SP.perLeaf * leaves);
-  el.append(iconCanvas('sun', 18));
-  const b = document.createElement('b');
-  b.textContent = `${E.light}: ${game.sap}/${SP.cap}`;
-  el.append(b);
-  const parts = [fmt(E.lightIn, { n: income }), fmt(E.lightGrow, { n: SP.grow })];
-  // сколько клеток ствола вырастет в начале следующего хода и хватит ли на них света (если ничего не изменится)
+  const coming = dropsComing(game).drops;
+  const force = game.force || 0;
+  const count = (icon, name, have, cap_, plus, title) => {
+    const w = document.createElement('span');
+    w.className = `cnt ${icon}`;
+    w.append(iconCanvas(icon, 18));
+    const b = document.createElement('b');
+    b.textContent = `${name} ${have}/${cap_}`;
+    w.append(b);
+    if (plus) w.append(` +${plus}`);
+    w.title = title;
+    el.append(w);
+    return w;
+  };
+  count('sun', E.light, game.sap, SP.cap, income, fmt(E.lightTitle, { base: SP.base, leaves, cap: SP.cap, grow: SP.grow }));
+  const fw = count('drop', E.force, force, F.cap, coming, fmt(E.forceTitle, { cap: F.cap, free: F.free }));
+  const key = `${force}|${coming}`;
+  if (forceShown !== null && forceShown !== key && animSpeed && !stillMotion.matches) fw.classList.add('pulse');
+  forceShown = key;
+  // сколько клеток ствола вырастет в начале следующего хода и на сколько хватит света и силы
   if (game.phase === 'player' && game.trunk.length) {
-    const crown = bigCrown(game);
-    const worm = B.entsOfType(game, 'worm').length ? 1 : 0;
-    const want = 1 + (crown ? 1 : 0) + worm;
-    const next = Math.min(SP.cap, game.sap + income);
-    const can = Math.min(want, Math.floor(next / SP.grow));
-    if (can < want) parts.push(can ? fmt(E.lightShort, { n: can, of: want }) : E.lightNoGrow);
+    const h = game.trunk.length;
+    const want = Math.min(goalHeight(game) - h, 1 + (B.entsOfType(game, 'worm').length ? 1 : 0));
+    let sap = Math.min(SP.cap, game.sap + income);
+    let f = Math.min(F.cap, force + coming);
+    let can = 0;
+    let lack = '';
+    let needF = 0;
+    for (let k = 0; k < want; k++) needF += forcePrice(game, h + k);
+    while (can < want) {
+      const p = forcePrice(game, h + can);
+      if (f < p) { lack = E.lackForce; break; }
+      if (sap < SP.grow) { lack = E.lackLight; break; }
+      f -= p;
+      sap -= SP.grow;
+      can++;
+    }
+    const line = document.createElement('span');
+    line.className = 'need' + (lack ? ' short' : '');
+    const price = needF ? fmt(E.priceBoth, { light: SP.grow * want, drops: dropsPhrase(lang, needF) }) : fmt(E.priceLight, { light: SP.grow * want });
+    line.textContent = `${want > 1 ? E.growTwo : E.growOne}: ${price} — ${!lack ? E.enough : can ? fmt(E.partly, { lack }) : lack}`;
+    el.append(line);
   }
-  const sp = document.createElement('span');
-  sp.textContent = parts.join(' · ');
-  el.append(sp);
-  el.title = fmt(E.lightTitle, { base: SP.base, leaves, cap: SP.cap, grow: SP.grow });
+}
+let forceShown = null;
+
+// Что супер-дебаф сделает в конце этого хода — по тем же правилам, что в движке.
+function bossShort() {
+  const b = game.boss;
+  const T = S.bossNow;
+  const left = BOSS_ACTS - b.acts;
+  if (b.type === 'beavers') {
+    if (b.dam >= DAM_LOGS) return b.pond > 1 ? fmt(T.pond, { n: b.pond - 1 }) : T.pondLast;
+    return fmt(T.dam, { n: b.dam, of: DAM_LOGS });
+  }
+  if (b.type === 'bear') return fmt(T.bear, { n: left, fed: b.fed });
+  return fmt(T.crows, { n: left, k: b.n });
+}
+function bossNext() {
+  const b = game.boss;
+  const T = S.bossNow;
+  const has = (...t) => B.entsOfType(game, ...t).length > 0;
+  const bush = B.bush(game);
+  const branch = B.allBranchCells(game).length > 0;
+  const bark = game.trunk.some((x) => x.bark);
+  if (b.type === 'beavers') {
+    if (b.dam >= DAM_LOGS) return '';
+    return bush?.hive ? T.hiveScares : bush ? T.eatBush : branch ? T.woodBranch : bark ? T.woodBark : T.woodTrunk;
+  }
+  if (b.type === 'bear') {
+    if (has('apple', 'applesFallen', 'nutsFallen') || game.groundEggs) return b.fed ? T.fedLast : T.fedFirst;
+    if (bush?.hive) return T.hiveBush;
+    if (has('hive')) return T.hiveHollow;
+    return has('worm', 'anthill', 'hedgehog', 'bush', 'grass') ? T.dig : bark ? T.bark : branch ? T.breakBranch : T.breakTrunk;
+  }
+  return has('owl') ? T.owlScares : fmt(T.crowsTake, { k: b.n });
 }
 
 // Значок — картинкой, а не холстом: холсты телефон очищает при входе в полноэкранный режим.
@@ -560,7 +620,7 @@ function renderHand() {
     // длинное название («Дождевые черви») на телефоне в две строки — иконка чуть меньше, чтобы текст не вылезал
     btn.appendChild(iconCanvas(type, document.body.classList.contains('wide') ? 32 : S.names[type].length > 11 ? 22 : 28));
     const label = document.createElement('span');
-    label.textContent = S.names[type];
+    label.textContent = S.names[type].replace(/^(Wood|Hedge)(?=pecker|hog)/, '$1\u00AD').replace(/^Мура(?=вейник)/, 'Мура\u00AD'); // мягкий перенос на узкой карте
     btn.appendChild(label);
     if (game.cfg.sap) {
       const pr = cardPrice(game, type);
@@ -618,6 +678,7 @@ function describeCell(cellId, brief = false) {
   const parts = [];
   const N = S.names;
   if (cellId === 'root' || cellId === 'bush') {
+    if (game.boss) parts.push(S.bossNames[game.boss.type]);
     for (const e of B.ents(game)) if (e.at === 'root' || e.at === 'bush') parts.push(N[e.type] || e.type);
     for (const e of bushBeavers(game)) parts.push(N[e.type] || e.type);
     if (game.groundEggs) parts.push(fmt(S.pop.groundEggs, { n: game.groundEggs }));
@@ -695,7 +756,9 @@ function onBoardTap(ev) {
       return;
     }
   }
-  const cell = cellAt(game, px, py, C);
+  let cell = cellAt(game, px, py, C);
+  // супер-дебаф выше клетки: нажатие на его верх — тоже он
+  if (!cell && game.boss && entPlacements($('board').getContext('2d'), game, C).items.some((it) => it.boss && px >= it.x && px < it.x + it.size && py >= it.y)) cell = 'root';
   selected = null;
   // в ряду «У ствола» — какое именно существо нажато
   let strip = null;
@@ -726,11 +789,13 @@ function popRows(cellId, strip) {
   const P = S.pop;
   const rows = [];
   const about = (t) => S.desc[t] || S.debuffDo[t] || S.about[t] || '';
+  const hiveBush = (e) => e.type === 'bush' && e.hive;
   const entRow = (e, n = 1) => ({
-    icon: CARD_ICON[e.type] || (e.type === 'nutsFallen' ? 'nut' : e.type === 'applesFallen' ? 'appleFallen' : e.type),
-    name: n > 1 ? countPhrase(lang, e.type, n) : N[e.type] || e.type,
-    now: e.hungry ? S.debuffDo.hungry : entNote(e),
+    icon: hiveBush(e) ? 'bushHive' : CARD_ICON[e.type] || (e.type === 'nutsFallen' ? 'nut' : e.type === 'applesFallen' ? 'appleFallen' : e.type),
+    name: n > 1 ? countPhrase(lang, e.type, n) : hiveBush(e) ? P.bushHive : N[e.type] || e.type,
+    now: e.hungry ? S.debuffDo.hungry : hiveBush(e) ? P.bushHiveNote : entNote(e),
     about: e.hungry ? '' : about(e.type),
+    drive: game.phase === 'player' && game.cfg.drive && canDrive(e.type) ? { id: e.id, cost: game.cfg.drive.cost } : null,
   });
   if (cellId === 'strip') {
     for (const g of waitingGroups(game)) {
@@ -742,6 +807,13 @@ function popRows(cellId, strip) {
     return { title: P.strip, rows };
   }
   if (cellId === 'root' || cellId === 'bush') {
+    if (game.boss) {
+      const D = { beavers: 'beaver', bear: 'bossBear', crows: 'crow' };
+      rows.push({
+        icon: D[game.boss.type], name: S.bossNames[game.boss.type], now: [bossShort(), bossNext()].filter(Boolean).join('. '), about: S.bossAbout[game.boss.type],
+        drive: game.phase === 'player' ? { id: 'boss', cost: game.cfg.drive.boss } : null,
+      });
+    }
     const wait = new Set(waitingEnts(game).map((e) => e.id));
     for (const e of B.ents(game)) if ((e.at === 'root' || e.at === 'bush') && !wait.has(e.id) && e.type !== 'beaver') rows.push(entRow(e));
     for (const e of bushBeavers(game)) rows.push(entRow(e));
@@ -753,7 +825,7 @@ function popRows(cellId, strip) {
   const loc = B.locate(game, cellId);
   const title = loc ? placeText(S, loc).replace(/^./, (c) => c.toUpperCase()) : '';
   if (t) {
-    rows.push({ icon: 'cardTrunk', name: N.trunk, now: fmt(P.trunkCell, { h: game.trunk.length }), about: '' });
+    rows.push({ icon: 'cardTrunk', name: N.trunk, now: fmt(P.trunkCell, { h: game.trunk.length, of: goalHeight(game) }), about: '' });
     if (t.bark) rows.push({ icon: 'cardBark', name: N.bark, now: P.barkNote, about: '' });
     if (t.hollow) rows.push({ icon: 'hollow', name: N.hollow, now: fmt(P.hollowNote, { n: t.hollow.nuts || 0 }), about: S.about.hollow });
   }
@@ -830,6 +902,20 @@ function openPop(cellId, strip, px, py) {
       ab.className = 'pab';
       richText(ab, r.about, lang, [r.icon]);
       tx.appendChild(ab);
+    }
+    if (r.drive) {
+      const ok = driveList(game).some((d) => d.id === r.drive.id);
+      const bt = document.createElement('button');
+      bt.type = 'button';
+      bt.className = 'drive';
+      bt.disabled = !ok;
+      bt.append(iconCanvas('drop', 14), fmt(S.pop.drive, { n: r.drive.cost }));
+      if (!ok) bt.append(` — ${fmt(S.pop.driveShort, { n: game.force || 0 })}`);
+      bt.onclick = (ev) => {
+        ev.stopPropagation();
+        act({ type: 'drive', id: r.drive.id });
+      };
+      tx.appendChild(bt);
     }
     row.appendChild(tx);
     p.appendChild(row);

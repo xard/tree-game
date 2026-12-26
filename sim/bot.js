@@ -1,6 +1,6 @@
 // Боты для headless-симулятора. Бот видит только публичное API движка.
 
-import { applyAction, legalTargets, cardPrice } from '../src/engine/engine.js';
+import { applyAction, legalTargets, cardPrice, driveList } from '../src/engine/engine.js';
 import { HAND_MAX, seasonOf } from '../src/engine/cards.js';
 import * as B from '../src/engine/board.js';
 
@@ -27,6 +27,8 @@ export function randomBot(seed) {
     },
     turn(s) {
       for (let guard = 0; guard < 20; guard++) {
+        const dl = driveList(s);
+        if (dl.length && r() < 0.25) { s = applyAction(s, { type: 'drive', id: dl[Math.floor(r() * dl.length)].id }); continue; }
         const playable = s.hand.filter((c) => legalTargets(s, c).length);
         if (!playable.length || r() < 0.1) break;
         const card = playable[Math.floor(r() * playable.length)];
@@ -153,6 +155,7 @@ export function greedyBot(seed) {
       return best;
     },
     turn(s) {
+      for (const k of ['beaver', 'beetle', 'fungus', 'leafBeetle', 'vole']) { const d = driveList(s).find((x) => x.type === k && s.force > x.cost); if (d) s = applyAction(s, { type: 'drive', id: d.id }); }
       const hold = holdSet(s);
       for (let guard = 0; guard < 20; guard++) {
         const playable = s.hand

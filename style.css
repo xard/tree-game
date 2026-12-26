@@ -158,11 +158,6 @@ body.wide #actions { margin-top: 6px; }
 #pests .chip.no { opacity: 0.5; text-decoration: line-through; border-style: dotted; }
 
 /* играбельная копия: свет, цены карт, вторая полоса прогноза */
-#pests2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; color: #e8d9b0; padding: 0 2px 3px; opacity: 0.8; }
-#pests2:empty { display: none; }
-#pests2 .lab { font-weight: 600; }
-#pests2 .chip { display: inline-flex; align-items: center; gap: 3px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 207, 122, 0.45); border-radius: 4px; padding: 1px 5px 1px 2px; }
-#pests2 .chip img { width: 18px; height: 18px; image-rendering: pixelated; }
 #light { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 12px; color: #ffe08a; }
 #light b { font-size: 14px; color: #ffd23f; }
 #light span { opacity: 0.85; }
@@ -175,28 +170,44 @@ body.wide #actions { margin-top: 6px; }
 /* tree-v23: значки картинками; на телефоне полосы прогноза — одни значки в одну строку */
 img.ic { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
 #light img.ic, .card .price img.ic { display: inline-block; }
-body:not(.wide) #pests, body:not(.wide) #pests2 { flex-wrap: nowrap; gap: 3px; min-height: 0; padding: 1px 2px; overflow: hidden; font-size: 11px; }
-body:not(.wide) #pests .lab, body:not(.wide) #pests2 .lab { white-space: nowrap; }
-body:not(.wide) #pests .chip, body:not(.wide) #pests2 .chip { padding: 0 1px; flex: none; }
-body:not(.wide) #pests .chip > span, body:not(.wide) #pests2 .chip > span { display: none; }
+body:not(.wide) #pests{ flex-wrap: nowrap; gap: 3px; min-height: 0; padding: 1px 2px; overflow: hidden; font-size: 11px; }
+body:not(.wide) #pests .lab{ white-space: nowrap; }
+body:not(.wide) #pests .chip{ padding: 0 1px; flex: none; }
+body:not(.wide) #pests .chip > span{ display: none; }
 body:not(.wide) #light { font-size: 11px; gap: 0 6px; line-height: 1.25; }
 
 /* tree-v29 (22.12.2026): на телефоне поле одного размера весь матч — строки прогноза и света занимают
    постоянное место (пустые — невидимы), карты всегда в один ряд */
-body:not(.wide) #pests, body:not(.wide) #pests2 { height: 22px; box-sizing: border-box; }
-body:not(.wide) #pests:empty, body:not(.wide) #pests2:empty { display: flex; visibility: hidden; }
-body:not(.wide) #pests .chip img, body:not(.wide) #pests2 .chip img { width: 18px; height: 18px; }
+body:not(.wide) #pests{ height: 22px; box-sizing: border-box; }
+body:not(.wide) #pests:empty{ display: flex; visibility: hidden; }
+body:not(.wide) #pests .chip img{ width: 18px; height: 18px; }
 body:not(.wide) #hand { flex-wrap: nowrap; overflow: hidden; }
 body:not(.wide) #light { height: 34px; overflow: hidden; align-content: flex-start; }
 body:not(.wide) #hand.tight .card { padding: 3px 1px; }
-body:not(.wide) #hand.tight .card span { font-size: 8px; line-height: 1.05; letter-spacing: -0.02em; overflow-wrap: anywhere; } /* больше 5 карт — пока не сбросите лишние */
+body:not(.wide) #hand.tight .card span { font-size: 8px; line-height: 1.05; letter-spacing: -0.02em; overflow-wrap: break-word; hyphens: manual; } /* больше 5 карт — пока не сбросите лишние */
 
 /* 22.12.2026: прогноз вредителей — колонками под клетками погоды, без надписей */
 #pests, body:not(.wide) #pests { display: block; position: relative; flex: none; padding: 0; min-height: 0; overflow: visible; gap: 0; }
 #pests:empty, body:not(.wide) #pests:empty { display: block; visibility: visible; }
 #pests .chip, body:not(.wide) #pests .chip { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 1px; gap: 0; border-radius: 3px; }
 #pests .chip img, body:not(.wide) #pests .chip img { width: 100%; height: 100%; }
-#pests .chip.next { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 207, 122, 0.45); opacity: 0.8; }
 #pests .chip.no { text-decoration: none; }
 #pests .chip.neu { background: rgba(120, 190, 255, 0.16); border: 1px dashed #7cc4ff; }
-#pests .chip.next.neu { background: rgba(120, 190, 255, 0.06); border: 1px solid rgba(124, 196, 255, 0.5); }
+
+/* tree-v35: закрытые карты, сила, «Прогнать» */
+#pests .chip.shut, body:not(.wide) #pests .chip.shut { background: none; border: 0; padding: 0; }
+#pests .chip.flip { animation: cardFlip 0.55s ease-out; }
+@keyframes cardFlip { 0% { transform: scaleX(1) rotateY(180deg); filter: brightness(0.4); } 50% { transform: scaleX(0.05); filter: brightness(1.6); } 100% { transform: none; filter: none; } }
+#light .cnt { display: inline-flex; align-items: center; gap: 3px; opacity: 1; white-space: nowrap; }
+#light .drop, #light .drop b { color: #8fd8ff; }
+#light .need { flex-basis: 100%; }
+#light .need.short { color: #ffb08a; opacity: 1; }
+#light .pulse { animation: dropPulse 0.7s ease-out; transform-origin: left center; }
+@keyframes dropPulse { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 100% { transform: scale(1); } }
+body:not(.wide) #light { gap: 0 8px; }
+body:not(.wide) #light b { font-size: 12px; }
+body:not(.wide) #light .cnt img, body:not(.wide) #light .cnt canvas { width: 15px; height: 15px; }
+body:not(.wide) #light .need { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pop button.drive { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 4px; padding: 6px 10px; border: 1px solid #2b7fb0; border-radius: 5px; background: #d8f0ff; color: #0d4566; font: inherit; font-weight: 700; cursor: pointer; }
+#pop button.drive:disabled { opacity: 0.55; cursor: default; }
+@media (prefers-reduced-motion: reduce) { #pests .chip.flip, #light .pulse { animation: none; } }

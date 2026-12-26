@@ -304,9 +304,82 @@ function finish(s, result, reason = null) {
   log(s, 'gameOver', { result, reason });
 }
 
+// ---------------------------------------------------------------- капли силы, закрытые карты (26.12.2026)
+
+// Приманка: карта вредителя открывается, если на поле есть то, за чем он идёт. Возвращает, что его манит.
+export function baitFor(s, ty) {
+  const first = (...x) => x.find((k) => B.entsOfType(s, k).length > 0) || null;
+  const nest = () => (emptyNests(s).length > 0 ? 'nest' : null);
+  const eggs = () => (s.groundEggs > 0 ? 'egg' : null);
+  switch (ty) {
+    case 'bear': return (B.bush(s)?.hive ? 'hive' : null) || first('hive', 'apple', 'applesFallen') || eggs();
+    case 'moose': return first('bush', 'apple', 'applesFallen');
+    case 'beaver': return first('bush');
+    case 'vole': return first('worm', 'nutsFallen', 'applesFallen') || eggs();
+    case 'boar': return first('worm', 'nutsFallen', 'applesFallen', 'grass', 'vole');
+    case 'fox': return first('vole', 'hedgehog') || eggs();
+    case 'snake': return eggs();
+    case 'crow': return nest() || first('apple', 'nutsFallen');
+    case 'eagle': case 'cuckoo': return nest();
+    default: return null;
+  }
+}
+
+// Карты вредителей закрыты. Их открывают сова (все) и приманки (тех, кого манят). Открытая карта больше не закрывается.
+function revealFc(s) {
+  const m = s.cfg.fcHide;
+  if (!m || !s.fc?.debuffs) return;
+  const seen = new Set(s.fc.seen || []);
+  const owl = m.owl && B.entsOfType(s, 'owl').length > 0;
+  for (const c of s.fc.debuffs) {
+    if (seen.has(c)) continue;
+    const what = s.cards[c].type;
+    const by = owl ? 'owl' : m.bait ? baitFor(s, what) : null;
+    if (!by) continue;
+    seen.add(c);
+    log(s, 'reveal', { what, by, card: c });
+  }
+  s.fc.seen = [...seen];
+}
+
+// Встречи: жители дерева помогли друг другу. Каждая даёт каплю силы, вторая и дальше за ход — ещё по одной.
+const LINKS = ['pollinate', 'hiveAppears', 'birdEats', 'woodpeckerEats', 'squirrelEatsFungus', 'hedgehogEats', 'hedgehogChases', 'owlEats', 'beeScaresBush', 'chickOut', 'birdLaysEgg', 'bossFed', 'bossScared'];
+export const MEETINGS = new Set(LINKS);
+const linkSum = (s) => LINKS.reduce((n, k) => n + (s.stats.events[k] || 0), 0);
+// сколько встреч случилось с начала этого хода и сколько капель они дадут
+export function dropsComing(s) {
+  if (!s.cfg.force) return { meetings: 0, drops: 0 };
+  const n = linkSum(s) - (s.linkBase || 0);
+  return { meetings: n, drops: n + (s.cfg.force.chain ? Math.max(0, n - 1) : 0) };
+}
+function gainForce(s) {
+  const F = s.cfg.force;
+  if (!F) return;
+  const { meetings, drops } = dropsComing(s);
+  s.linkBase = linkSum(s);
+  const was = s.force ?? F.start ?? 0;
+  s.force = Math.min(F.cap, was + drops);
+  if (drops) log(s, 'force', { meetings, n: s.force - was, over: was + drops - s.force, have: s.force });
+}
+// цена следующей клетки ствола в каплях; h — сколько клеток уже есть
+export function forcePrice(s, h = s.trunk.length) {
+  const F = s.cfg.force;
+  if (!F || h < F.free) return 0;
+  let c = 1;
+  for (const [from, price] of F.tiers || []) if (h >= from) c = price;
+  return c;
+}
+export const goalHeight = (s) => s.cfg.tall || TRUNK_MAX;
+
 // ---------------------------------------------------------------- ход
 
 function startTurn(s) {
+  gainForce(s);
+  if (s.boss === undefined) s.boss = null;
+  if (s.cfg.bosses && !s.bossPlan) {
+    const A = s.cfg.bossAt;
+    s.bossPlan = { beavers: A.beavers + randInt(s, 3), bear: A.bear + randInt(s, 4), crows: A.crows + randInt(s, 4) };
+  }
   s.ph = 'grow';
   if (s.turn === 25) {
     // конец осени: дым и быстрая змея заканчиваются
@@ -335,7 +408,7 @@ function startTurn(s) {
     if (w && w.born < s.turn) { growTrunk(s, 'worm'); removeEnt(s, w.id, 'deck', 'done'); log(s, 'wormDone'); }
   }
   cp(s);
-  if (s.trunk.length >= TRUNK_MAX) return finish(s, 'win', 'grown');
+  if (s.trunk.length >= goalHeight(s)) return finish(s, 'win', 'grown');
   // 2. Раздача: 1 ветка + 2 бафа (Q-1)
   s.ph = 'deal';
   give(s, draw(s, 'branch'), 'deal');
@@ -355,6 +428,7 @@ function startTurn(s) {
       s.fc.next = s.fcNext;
     } else s.fc.debuffs = drawPestForecast(s);
   }
+  revealFc(s);
   s.phase = 'player';
   cp(s);
 }
@@ -370,15 +444,20 @@ export function bigCrown(s) {
 }
 
 function growTrunk(s, why = null) {
-  if (s.trunk.length >= TRUNK_MAX) return;
-  if (s.cfg.sap && s.trunk.length && why !== 'rain') { if (s.sap < s.cfg.sap.grow) return; s.sap -= s.cfg.sap.grow; }
+  if (s.trunk.length >= goalHeight(s)) return;
+  const h = s.trunk.length;
+  const pay = why !== 'rain' || s.cfg.force?.rain ? forcePrice(s, h) : 0;
+  if (pay && (s.force || 0) < pay) return void log(s, 'noForce', { need: pay, have: s.force || 0, why: why || undefined });
+  if (s.flood) return void log(s, 'flooded', { why: why || undefined });
+  if (s.cfg.sap && h && why !== 'rain') { if (s.sap < s.cfg.sap.grow) return; s.sap -= s.cfg.sap.grow; }
   const c = draw(s, 'trunk');
   if (!c) return;
   const t = { id: 't' + ++s.seq, card: c, bark: null, hollow: null, L: [], R: [] };
   s.trunk.push(t);
   // 18.12.2026: орёл-сторож всегда на самой верхушке — ствол вырос, орёл пересел выше
   for (const e of B.entsOfType(s, 'eagle')) if (e.guard) e.at = t.id;
-  log(s, 'grow', { cell: t.id, row: s.trunk.length, why: why || undefined });
+  if (pay) s.force -= pay;
+  log(s, 'grow', { cell: t.id, row: s.trunk.length, why: why || undefined, force: pay || undefined });
 }
 
 // тихое начало (Q-37): пожар возвращается в колоду, тянется другая погода
@@ -401,10 +480,12 @@ function growthBlocked(s) {
   const g = s.cfg.growthBlock;
   if (!g.length || !s.trunk.length || s.trunk.length < s.cfg.blockMinTrunk) return null;
   const bp = s.cfg.blockPests ? new Set(s.cfg.blockPests) : PESTS;
-  if (g.includes('pest') && Object.values(s.ents).some((e) => bp.has(e.type))) return 'pest';
+  // честный порядок: вредитель держит рост, только если у игрока уже был ход на ответ
+  const lim = s.cfg.fair ? s.turn - 1 : Infinity;
+  if (g.includes('pest') && Object.values(s.ents).some((e) => bp.has(e.type) && (e.born ?? -1) < lim)) return 'pest';
   if (g.includes('fire') && s.fx.wildfire) return 'fire';
   // полёвка подгрызает корень: пока она у корня (со следующего хода после прихода), ствол не растёт
-  if (B.entsOfType(s, 'vole').some((v) => v.born < s.turn)) return 'vole';
+  if (B.entsOfType(s, 'vole').some((v) => v.born < (s.cfg.fair ? s.turn - 1 : s.turn))) return 'vole';
   if (g.includes('winter') && seasonOf(s.turn) === 'winter') return 'winter';
   return null;
 }
@@ -413,13 +494,40 @@ function growthBlocked(s) {
 function pestList(s) {
   if (s.noLog) return undefined;
   return B.ents(s)
-    .filter((e) => PESTS.has(e.type))
+    .filter((e) => PESTS.has(e.type) && (!s.cfg.fair || (e.born ?? -1) < s.turn - 1))
     .sort((a, b) => a.seq - b.seq)
     .map((e) => ({ what: e.type, hungry: !!e.hungry, bush: e.type === 'beaver' && !!B.bush(s), pos: where(s, e.at) }));
 }
 
+// Кого можно прогнать каплями силы прямо сейчас: обычного вредителя — за 1, супер-дебаф — за 2.
+const DRIVE = new Set(['snake', 'cuckoo', 'beaver', 'beetle', 'caterpillarGreen', 'caterpillarBlack', 'bear', 'moose', 'vole', 'crow', 'leafBeetle', 'fungus']);
+export const canDrive = (type) => DRIVE.has(type);
+export function driveList(s) {
+  const D = s.cfg.drive;
+  if (!D || s.phase !== 'player') return [];
+  const f = s.force || 0;
+  const out = [];
+  if (f >= D.cost) for (const e of B.ents(s)) if (DRIVE.has(e.type)) out.push({ id: e.id, type: e.type, cost: D.cost });
+  if (s.boss && f >= D.boss) out.push({ id: 'boss', type: s.boss.type, cost: D.boss });
+  return out;
+}
+
+// копия партии: список карт и настройки не меняются, их не копируем
+function deep(x) {
+  if (x === null || typeof x !== 'object') return x;
+  if (Array.isArray(x)) return x.map(deep);
+  const o = {};
+  for (const k in x) o[k] = deep(x[k]);
+  return o;
+}
+function cloneState(s) {
+  const o = {};
+  for (const k in s) o[k] = k === 'cards' || k === 'cfg' ? s[k] : deep(s[k]);
+  return o;
+}
+
 export function applyAction(state, action) {
-  const s = structuredClone(state);
+  const s = cloneState(state);
   if (s.phase === 'over') throw new Error('game over');
   s.ph = 'player';
   switch (action.type) {
@@ -429,6 +537,15 @@ export function applyAction(state, action) {
         throw new Error('illegal target');
       }
       playCard(s, action.card, action.target);
+      revealFc(s);
+      break;
+    }
+    case 'drive': {
+      const l = driveList(s).find((x) => x.id === action.id);
+      if (!l) throw new Error('illegal drive');
+      s.force -= l.cost;
+      if (l.id === 'boss') { log(s, 'driven', { what: l.type, n: l.cost }); s.flood = false; s.boss = null; }
+      else { log(s, 'driven', { what: l.type, n: l.cost, cell: s.ents[l.id].at }); removeEnt(s, l.id, 'discard', 'driven'); }
       break;
     }
     case 'discard': {
@@ -503,7 +620,7 @@ function finishTurn(s) {
   // Решение владельца 03.12.2026 (заменяет Q-34): ствол потерял все клетки — поражение.
   if (!s.trunk.length) return finish(s, 'lose', 'noTrunk');
   // дождь весной и летом мог дорастить ствол до 10 — победа сразу
-  if (s.trunk.length >= TRUNK_MAX) return finish(s, 'win', 'grown');
+  if (s.trunk.length >= goalHeight(s)) return finish(s, 'win', 'grown');
   if (s.turn >= TURNS) return finish(s, 'lose', 'time');
   s.turn++;
   startTurn(s);
@@ -511,10 +628,12 @@ function finishTurn(s) {
 
 // ---------------------------------------------------------------- фаза игрока
 
+const ROOT_CARDS = new Set(['bush', 'grass', 'worm', 'anthill', 'hedgehog']);
 export function legalTargets(s, cardId) {
   if (s.phase !== 'player' || !s.hand.includes(cardId)) return [];
   const type = s.cards[cardId].type;
   if (s.cfg.sap && s.sap < cardPrice(s, type)) return [];
+  if (s.flood && ROOT_CARDS.has(type)) return []; // у корня вода
   const out = [];
   const smoke = s.fx.smoke; // Q-35: в дым живые не садятся, карты остаются на руке
   const cells = B.allBranchCells(s);
@@ -558,7 +677,7 @@ export function legalTargets(s, cardId) {
       for (const f of B.entsOfType(s, 'flower')) if (!B.contents(s, f.id).length) out.push({ cell: f.at, obj: f.id });
       for (const t of s.trunk) if (t.hollow && !hollowBusy(s, t.id)) out.push({ cell: t.id });
       { const bu = s.cfg.beeBush && B.bush(s); // tree-v32: пчела на куст — ход отпугивает бобра и лося
-        if (bu && !B.entsOfType(s, 'bee').some((x) => x.in === bu.id)) out.push({ cell: 'bush', obj: bu.id }); }
+        if (bu && !bu.hive && B.entsOfType(s, 'bee').filter((x) => x.in === bu.id).length < (s.cfg.bushHive ? 2 : 1)) out.push({ cell: 'bush', obj: bu.id }); }
       break;
     case 'bark':
       for (const t of s.trunk) if (!t.bark) out.push({ cell: t.id }); // Q-15: максимум 1
@@ -615,7 +734,8 @@ export function noTargetReason(s, cardId) {
   if (legalTargets(s, cardId).length) return null;
   if (s.phase !== 'player') return 'phase';
   const type = s.cards[cardId].type;
-  if (s.cfg.sap && s.sap < cardPrice(s, type)) return 'light'; // играбельная копия: не хватает света
+  if (s.cfg.sap && s.sap < cardPrice(s, type)) return 'light'; // не хватает света
+  if (s.flood && ROOT_CARDS.has(type)) return 'flood';
   const cells = B.allBranchCells(s);
   const smokeBlocks = ['bird', 'bee', 'woodpecker', 'squirrel', 'hedgehog', 'owl'];
   if (s.fx.smoke && smokeBlocks.includes(type)) return 'smoke';
@@ -685,6 +805,15 @@ function playCard(s, cardId, target) {
         const bee = addEnt(s, 'bee', 'bush', { card: cardId, in: target.obj, guard: true });
         cp(s);
         for (const x of B.entsOfType(s, 'beaver', 'moose')) { removeEnt(s, x.id, 'deck', 'beeBush'); log(s, 'beeScaresBush', { what: x.type, by: bee.id }); }
+        // две пчелы на кусте — в кусте улей
+        const two = B.entsOfType(s, 'bee').filter((x) => x.guard);
+        if (s.cfg.bushHive && two.length >= 2) {
+          for (const x of two) removeEnt(s, x.id, 'deck', 'hive');
+          s.ents[target.obj].hive = true;
+          log(s, 'hiveAppears', { cell: 'bush', bush: true });
+          cp(s);
+          if (s.boss?.type === 'beavers') bossGone(s, 'bossScared', { why: 'hive' });
+        }
       } else if (target.obj) addEnt(s, 'bee', target.cell, { card: cardId, in: target.obj });
       else addEnt(s, 'bee', target.cell, { card: cardId, slot: 'hollow' }); // в дупло — на следующий ход улей
       break;
@@ -802,7 +931,139 @@ function owlHunt(s, e) {
 
 // ---------------------------------------------------------------- фаза существ
 
+// Супер-дебафы (26.12.2026): приходят один раз за партию, действуют до пяти ходов, стоят рядом с деревом.
+const POND_STOPS = new Set(['beaver', 'bear', 'snake', 'moose', 'vole', 'boar', 'fox', 'wolf']);
+export const BOSS_ACTS = 5;
+export const DAM_LOGS = 3;
+function bossGone(s, ev, data = {}) {
+  log(s, ev, { what: s.boss.type, ...data });
+  s.boss = null;
+}
+function bossPhase(s) {
+  if (!s.cfg.bosses) return;
+  s.ph = 'boss';
+  for (const k of s.cfg.bosses) {
+    if (!s.bossPlan[k] || s.bossPlan[k] > s.turn || s.boss) continue;
+    s.bossPlan[k] = 0;
+    s.boss = { type: k, acts: 0, dam: 0, n: 1, fed: 0 };
+    log(s, 'bossCome', { what: k });
+    cp(s);
+    return;
+  }
+  if (!s.boss || !s.trunk.length) return;
+  s.boss.acts++;
+  BOSS[s.boss.type](s, s.boss);
+  cp(s);
+}
+const BOSS = {
+  // Семья бобров: три бревна — плотина; пруд смывает всё у корня, ствол не растёт, пока вода не сойдёт.
+  beavers(s, b) {
+    if (b.dam >= DAM_LOGS) {
+      if (--b.pond > 0) return void log(s, 'pond', { n: b.pond });
+      s.flood = false;
+      return bossGone(s, 'bossDone');
+    }
+    const bu = B.bush(s);
+    if (bu?.hive) return bossGone(s, 'bossScared', { why: 'hive' });
+    if (bu) { log(s, 'bossDistracted', { what: 'beavers' }); return removeEnt(s, bu.id, 'discard', 'beavers'); }
+    const i = s.trunk.findIndex((x) => x.L.length || x.R.length);
+    const bark = s.trunk.findIndex((x) => x.bark);
+    const n = b.dam + 1;
+    if (i >= 0) {
+      const t = s.trunk[i];
+      const d = t.L.length >= t.R.length ? 'L' : 'R';
+      const k = t[d].length - 1;
+      log(s, 'bossWood', { obj: 'branch', cell: t[d][k].id, n });
+      removeBranchFrom(s, i, d, k, 'deck', 'beavers');
+    } else if (bark >= 0) {
+      const t = s.trunk[bark];
+      log(s, 'bossWood', { obj: 'bark', cell: t.id, n });
+      cardTo(s, t.bark, 'discard');
+      t.bark = null;
+    } else {
+      log(s, 'bossWood', { obj: 'trunk', cell: s.trunk[0].id, n });
+      loseTrunkCell(s, 0, 'beavers');
+    }
+    if (++b.dam < DAM_LOGS) return undefined;
+    cp(s);
+    b.pond = 4;
+    s.flood = true;
+    log(s, 'damBuilt');
+    for (const x of B.ents(s)) if (s.ents[x.id] && x.at === 'root') removeEnt(s, x.id, 'deck', 'flood');
+    s.fx.wildfire = false;
+    return undefined;
+  },
+  // Стая ворон: каждый ход на одну больше (до четырёх), каждая уносит что-то одно.
+  crows(s, b) {
+    if (B.entsOfType(s, 'owl').length) return bossGone(s, 'bossScared', { why: 'owl' });
+    let got = 0;
+    for (let k = 0; k < b.n; k++) {
+      const nest = emptyNests(s)[0];
+      const food = B.entsOfType(s, 'apple', 'applesFallen', 'nutsFallen')[0];
+      if (s.groundEggs > 0) { log(s, 'crowsTake', { obj: 'egg', cell: 'root' }); s.groundEggs--; }
+      else if (food) { log(s, 'crowsTake', { obj: food.type, cell: food.at }); removeEnt(s, food.id, 'deck', 'crows'); }
+      else if (nest) { log(s, 'crowsTake', { obj: 'nest', cell: nest.at }); removeEnt(s, nest.id, 'deck', 'crows'); }
+      else {
+        const c = B.allBranchCells(s).find((x) => x.leafTop || x.leafBottom);
+        if (!c) break;
+        const slot = c.leafTop ? 'leafTop' : 'leafBottom';
+        log(s, 'crowsTake', { obj: 'leaf', cell: c.id });
+        cardTo(s, c[slot], 'deck');
+        c[slot] = null;
+      }
+      got++;
+    }
+    if (!got) return bossGone(s, 'bossHungry');
+    b.n = Math.min(4, b.n + 1);
+    return b.acts >= BOSS_ACTS ? (cp(s), bossGone(s, 'bossDone')) : undefined;
+  },
+  // Медведь-хозяин: сыт с двух угощений; нечего есть — разоряет корень, сдирает кору, ломает ветки.
+  bear(s, b) {
+    const one = (...types) => B.entsOfType(s, ...types)[0];
+    const apples = one('applesFallen', 'apple');
+    const nuts = one('nutsFallen');
+    const food = apples ? 'apple' : s.groundEggs > 0 ? 'egg' : nuts ? 'nuts' : null;
+    if (food) {
+      log(s, 'bossFed', { what: 'bear', obj: food, cell: apples ? apples.at : 'root', n: b.fed + 1 });
+      if (apples) removeEnt(s, apples.id, 'deck', 'bear');
+      else if (food === 'egg') s.groundEggs--;
+      else removeEnt(s, nuts.id, 'none', 'bear');
+      if (++b.fed >= 2) { cp(s); return bossGone(s, 'bossFull'); }
+    } else {
+      const bu = B.bush(s);
+      const hive = one('hive');
+      const dig = one('worm', 'anthill', 'hedgehog', 'bush', 'grass');
+      if (bu?.hive) {
+        log(s, 'bossHive', { cell: 'bush' });
+        removeEnt(s, bu.id, 'discard', 'bear');
+        cp(s);
+        return bossGone(s, 'bossScared', { why: 'bees' });
+      }
+      if (hive) {
+        const i = s.trunk.findIndex((x) => x.id === hive.at);
+        log(s, 'bossHive', { cell: hive.at });
+        removeEnt(s, hive.id, 'discard', 'bear');
+        if (i >= 0) loseTrunkCell(s, i, 'bear');
+        cp(s);
+        return bossGone(s, 'bossScared', { why: 'bees' });
+      }
+      const barks = s.trunk.filter((x) => x.bark).slice(0, 2);
+      if (dig) { log(s, 'bossDig', { obj: dig.type, cell: 'root' }); removeEnt(s, dig.id, 'discard', 'bear'); }
+      else if (barks.length) for (const x of barks) { log(s, 'bossBark', { cell: x.id }); cardTo(s, x.bark, 'discard'); x.bark = null; }
+      else {
+        let q = null;
+        s.trunk.forEach((x, i) => { for (const d of ['L', 'R']) if (x[d].length && (!q || x[d].length > q.n)) q = { i, d, n: x[d].length }; });
+        log(s, 'bossBreak', { obj: q ? 'branch' : 'trunk', cell: q ? s.trunk[q.i][q.d][q.n - 1].id : s.trunk[0].id });
+        if (q) removeBranchFrom(s, q.i, q.d, q.n - 1, 'discard', 'bear');
+        else loseTrunkCell(s, 0, 'bear');
+      }
+    }
+    return b.acts >= BOSS_ACTS ? (cp(s), bossGone(s, 'bossDone')) : undefined;
+  },
+};
+
 function creaturePhase(s) {
+  bossPhase(s);
   s.ph = 'creatures';
   // Q-36: снег (−1) и зимнее солнце (+1) складываются и гасят друг друга.
   const moves = Math.max(0, 1 + s.moveBonus);
@@ -1800,9 +2061,10 @@ function placeDebuff(s, c, type) {
   if (type === 'hurricane') return hurricane(s, c); // ураган — не зверь: ни дым, ни огонь, ни орёл ему не мешают
   if (s.fx.smoke && type !== 'beetle' && type !== 'fungus') return back('smoke'); // Q-35; tree-v29: короеду и трутовику дым не мешает
   if (s.fx.fireRing && ['beaver', 'bear', 'snake'].includes(type)) return back('fireRing');
+  if (s.flood && POND_STOPS.has(type)) return back('pond');
   if (s.fx.ice === s.turn && s.cfg.iceBlock.includes(type)) return back('ice');
   if (B.eagleGuard(s) && type === 'snake') return back('eagle');
-  if ((type === 'beaver' || type === 'moose') && B.entsOfType(s, 'bee').some((x) => x.guard)) return back('beeBush');
+  if ((type === 'beaver' || type === 'moose') && (B.entsOfType(s, 'bee').some((x) => x.guard) || B.bush(s)?.hive)) return back('beeBush');
   if (B.entsOfType(s, 'owl').length && ['crow', 'vole'].includes(type)) return back('owl');
   const bottom = s.trunk[0];
   const ant = B.entsOfType(s, 'anthill')[0];

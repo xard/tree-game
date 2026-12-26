@@ -45,11 +45,19 @@ const ICON = {
   butterflyDark: 'butterflyBlack', dark: 'smoke',
   // tree-v33
   foxVisits: 'fox', foxEats: 'fox', foxScaresHog: 'fox', foxChases: 'fox', boarDigs: 'boar', boarEats: 'boar', cuckooStealsEgg: 'cuckoo',
+  // tree-v35: сила, закрытые карты, супер-дебафы
+  force: 'drop', noForce: 'drop', flooded: 'log', driven: null, reveal: null,
+  bossCome: null, bossWood: 'beaver', damBuilt: 'dam3', pond: 'dam3', bossDistracted: 'beaver', crowsTake: 'crow', bossFed: 'bossBear',
+  bossHive: 'bossBear', bossDig: 'bossBear', bossBark: 'bossBear', bossBreak: 'bossBear',
+  bossScared: null, bossDone: null, bossHungry: null, bossFull: null,
 };
+// супер-дебаф в событии — своей картинкой
+const BOSS_ICON = { beavers: 'beaver', crows: 'crow', bear: 'bossBear' };
 const CAUSE_ICON = {
   thunder: 'lightning', wind: 'wind', downpour: 'rain', fire: 'fire', lightning: 'lightning', sun: 'sun', bear: 'bear',
   beaver: 'beaver', beetle: 'beetle', caterpillarGreen: 'caterpillarGreen', caterpillarBlack: 'caterpillarBlack',
   wolf: 'wolf', fox: 'fox', foxScare: 'fox', foxChase: 'fox', boar: 'boar', cuckooSteal: 'cuckoo', scared: 'snake', ants: 'anthill', anthill: 'anthill', crow: 'crow', mistletoe: 'mistletoeDry', fungus: 'fungus', bees: 'hive', leafBeetle: 'leafBeetle',
+  beavers: 'beaver', crows: 'crow', flood: 'dam3', driven: 'drop',
 };
 
 const GOOD = new Set([
@@ -60,6 +68,7 @@ const GOOD = new Set([
   'wolfChases', 'hedgehogEats', 'hedgehogChases', 'snakeFed', 'mooseLeaves', 'fungusDies',
   'eggFalls', 'eggsGone', 'eggsStay', 'eggIdle', 'caterpillarLeaves', 'bearBlown', 'iceStarts', 'owlEats',
   'appleGrows', 'appleFalls', 'appleEaten', 'leafBeetleLeaves',
+  'force', 'driven', 'bossFed', 'bossScared', 'bossDone', 'bossHungry', 'bossFull',
 ]);
 const BAD = new Set([
   'trunkLost', 'branchCellLost', 'burn', 'barkBurnt', 'fireStarts', 'fireBranches', 'lightningBranch', 'barkStripped', 'hungryBites',
@@ -72,17 +81,18 @@ const BAD = new Set([
   'nutsBlown', 'lightningTop', 'thawNoGrow', 'wormsEaten', 'wormsGone',
   'foxScaresHog', 'cuckooStealsEgg',
   'applesRot', 'crowTakesApple', 'applesBlown', 'bearHive', 'beesScare', 'leafBeetleEats', 'butterflyDark', 'dark',
+  'noForce', 'flooded', 'bossCome', 'bossWood', 'damBuilt', 'bossDistracted', 'crowsTake', 'bossHive', 'bossDig', 'bossBark', 'bossBreak',
 ]);
 // причины ухода, которые показываются сводной строкой «кто ушёл»
 const MASS = new Set([
   'thunder', 'wind', 'downpour', 'fire', 'lightning', 'sun', 'bear', 'beaver', 'beetle', 'caterpillarGreen',
-  'caterpillarBlack', 'nothingToEat', 'noBark', 'noTrunk', 'noFlowers', 'lost', 'wolf', 'ants', 'anthill',
+  'caterpillarBlack', 'nothingToEat', 'noBark', 'noTrunk', 'noFlowers', 'lost', 'wolf', 'ants', 'anthill', 'flood',
 ]);
 // эти причины называются сами по себе, даже если вещь ушла вместе с клеткой
 const OWN_CAUSE = new Set(['thunder', 'wind', 'downpour', 'fire', 'lightning', 'sun']);
 // погода, после которой надо сказать, если никого не задело
 const SWEEP_WEATHER = new Set(['lightning:spring', 'wind:winter']);
-const PH_HEAD = new Set(['player', 'creatures', 'debuff', 'weather', 'end']);
+const PH_HEAD = new Set(['player', 'boss', 'creatures', 'debuff', 'weather', 'end']);
 
 export function placeText(S, pos) {
   if (!pos) return '';
@@ -106,8 +116,9 @@ function tone(e) {
 export function iconOf(e) {
   if (e.type === 'butterflyOut' || e.type === 'butterflyOutFull') return e.what === 'caterpillarBlack' ? 'butterflyBlack' : 'butterflyGreen';
   if (ICON[e.type]) return ICON[e.type];
+  if (e.type.startsWith('boss') && BOSS_ICON[e.what]) return BOSS_ICON[e.what];
   if (e.type === 'hungryDone') return e.what;
-  if (e.what) return CARD_ICON[e.what] || e.what;
+  if (e.what) return CARD_ICON[e.what] || BOSS_ICON[e.what] || e.what;
   return null;
 }
 

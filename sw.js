@@ -1,5 +1,5 @@
 // Офлайн-кеш. При изменении файлов игры поднимайте VERSION.
-const VERSION = 'tree-v34';
+const VERSION = 'tree-v35';
 const FILES = [
   './',
   'index.html',
@@ -12,6 +12,7 @@ const FILES = [
   'src/engine/board.js',
   'src/engine/cards.js',
   'src/engine/rng.js',
+  'src/engine/rules.js',
   'src/ui/app.js',
   'src/ui/log.js',
   'src/ui/anim.js',
@@ -21,6 +22,8 @@ const FILES = [
   'src/ui/art-birds.js',
   'src/ui/art-beasts.js',
   'src/ui/art-icons.js',
+  'src/ui/art-boss.js',
+  'src/ui/anim-boss.js',
   'src/ui/ambience.js',
   'fonts/Rubik.ttf',
 ];

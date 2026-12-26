@@ -121,7 +121,7 @@ test('журнал 8-го круга: полёвка держит рост, ит
   assert.match(g[0].text, /у корня полёвка грызёт корни/);
   assert.deepEqual(g[0].icons, ['vole']);
   const t10 = buildLog(s, 'ru', 40).find((t) => t.turn === 10);
-  assert.match(t10.sum.text, /^Ствол 3 из 10, без изменений/);
+  assert.match(t10.sum.text, /^Ствол 3 из 12, без изменений/);
   assert.match(t10.sum.text, /пришли: лось/);
 });
 
